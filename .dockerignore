@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+data
+.cache
+docs
+*.log
+.DS_Store

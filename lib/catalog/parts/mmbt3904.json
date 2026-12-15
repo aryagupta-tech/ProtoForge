@@ -1,0 +1,20 @@
+{
+  "id": "mmbt3904", "mpn": "MMBT3904", "manufacturer": "CJ (Jiangsu Changjing)", "lcsc": "C20526",
+  "category": "transistor", "capability_tags": ["transistor_npn"],
+  "description": "General-purpose NPN transistor, 40 V, 200 mA, SOT-23",
+  "footprint": "sot23",
+  "pins": [
+    {"name": "B", "number": "1", "functions": ["passive"], "voltage_domain": null},
+    {"name": "E", "number": "2", "functions": ["passive"], "voltage_domain": null},
+    {"name": "C", "number": "3", "functions": ["passive"], "voltage_domain": null}
+  ],
+  "supply_voltage_min": null, "supply_voltage_max": 40, "logic_voltage": null,
+  "current_typ_mA": 0, "current_max_mA": 200, "output_current_max_mA": null,
+  "i2c_addresses": [], "dimensions_mm": {"l": 2.9, "w": 1.3, "h": 1.0}, "value": null,
+  "price_usd": [{"qty": 1, "unit_usd": 0.02}, {"qty": 100, "unit_usd": 0.01}],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "datasheet_url": "https://datasheet.lcsc.com/lcsc/1810171117_Jiangsu-Changjing-Electronics-Technology-Co---Ltd--MMBT3904_C20526.pdf",
+  "arduino_library": null, "support_parts": [],
+  "notes": "current_max_mA is the collector current rating, not supply draw.",
+  "verified": false, "verify_todo": ["price_usd"]
+}

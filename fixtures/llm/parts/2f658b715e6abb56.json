@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Only MCU candidate; I2C for sensors/display, PWM for passive buzzer, native USB for USB-C power, $2.20\"},\n\"choices\": [\n{\"catalog_id\": \"scd40\", \"functions\": [\"sense_co2\"], \"rationale\": \"Only CO2 candidate; NDIR 400-2000 ppm covers the 1000 ppm alert threshold, I2C, $24.00 (T/RH not used since it self-heats and reads warm). Use SCD40's on-chip T/RH only for its compensation, not display.\", \"qty\": 1},\n{\"catalog_id\": \"sht40\", \"functions\": [\"sense_temperature\", \"sense_humidity\"], \"rationale\": \"+/-0.2 C / +/-1.8 %RH accuracy for display, I2C, $1.60; avoids SCD40 self-heating error\", \"qty\": 1},\n{\"catalog_id\": \"ssd1306_oled_module\", \"functions\": [\"display_text\"], \"rationale\": \"0.96in 128x64 OLED shows T/RH/CO2 text, I2C, 3.3 V, $2.50\", \"qty\": 1},\n{\"catalog_id\": \"buzzer_mlt8530\", \"functions\": [\"audible_alert\"], \"rationale\": \"Passive buzzer driven by ESP32-C3 PWM at ~2.7 kHz resonance for the >1000 ppm alert, $0.30\", \"qty\": 1}\n],\n\"unmet\": []\n}",
+  "recorded_at": "2026-12-15T08:01:15.544Z"
+}

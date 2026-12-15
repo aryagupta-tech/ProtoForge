@@ -1,0 +1,28 @@
+{
+  "id": "scd40", "mpn": "SCD40-D-R2", "manufacturer": "Sensirion", "lcsc": null,
+  "category": "sensor", "capability_tags": ["sense_co2", "sense_temperature", "sense_humidity", "i2c"],
+  "description": "Photoacoustic NDIR CO2 sensor, 400-2000 ppm (+/-50 ppm +5% of reading), I2C",
+  "footprint": "custom:scd4x_lga20",
+  "pins": [
+    {"name": "VDD", "number": "VDD", "functions": ["power"], "voltage_domain": "3V3"},
+    {"name": "VDDH", "number": "VDDH", "functions": ["power"], "voltage_domain": "3V3"},
+    {"name": "GND", "number": "GND", "functions": ["ground"], "voltage_domain": null},
+    {"name": "SDA", "number": "SDA", "functions": ["i2c_sda"], "voltage_domain": "3V3"},
+    {"name": "SCL", "number": "SCL", "functions": ["i2c_scl"], "voltage_domain": "3V3"}
+  ],
+  "supply_voltage_min": 2.4, "supply_voltage_max": 5.5, "logic_voltage": 3.3,
+  "current_typ_mA": 15, "current_max_mA": 205, "output_current_max_mA": null,
+  "i2c_addresses": ["0x62"], "dimensions_mm": {"l": 10.1, "w": 10.1, "h": 6.5}, "value": null,
+  "price_usd": [{"qty": 1, "unit_usd": 24.0}, {"qty": 10, "unit_usd": 21.0}],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "datasheet_url": "https://sensirion.com/media/documents/48C4B7FB/64C134E7/Sensirion_SCD4x_Datasheet.pdf",
+  "arduino_library": {"name": "Sensirion I2C SCD4x", "version": "1.1.0", "include": "#include <SensirionI2cScd4x.h>",
+    "init_snippet": "SensirionI2cScd4x scd4x;\n// in setup():\nscd4x.begin(Wire, SCD41_I2C_ADDR_62);\nscd4x.stopPeriodicMeasurement();\nscd4x.startPeriodicMeasurement();"},
+  "support_parts": [
+    {"catalog_id": "cap_100nf_0603", "qty": 1, "purpose": "VDD decoupling"},
+    {"catalog_id": "cap_10uf_0603", "qty": 1, "purpose": "bulk cap for ~200 mA measurement pulses"}
+  ],
+  "notes": "Measurement pulses draw a large peak current; supply must not droop. Needs airflow (vent). Self-heats, so its own T/RH readings run warm.",
+  "verified": false,
+  "verify_todo": ["lcsc", "pins[].number (LGA pad numbers)", "current_max_mA (peak)", "footprint", "arduino_library version + address macro name", "price_usd"]
+}

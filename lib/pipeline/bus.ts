@@ -1,0 +1,30 @@
+/** In-memory per-project event log + subscribers. Late SSE subscribers get the full history first. */
+import type { StageEvent } from '@/lib/schemas'
+
+type Listener = (e: StageEvent) => void
+const logs = new Map<string, { events: StageEvent[]; listeners: Set<Listener>; done: boolean }>()
+
+function entry(id: string) {
+  let e = logs.get(id)
+  if (!e) logs.set(id, (e = { events: [], listeners: new Set(), done: false }))
+  return e
+}
+
+export function emit(projectId: string, event: StageEvent): void {
+  const e = entry(projectId)
+  e.events.push(event)
+  if (event.type === 'run_finished') e.done = true
+  for (const l of e.listeners) l(event)
+}
+
+export function resetRun(projectId: string): void {
+  const e = entry(projectId)
+  e.events = []
+  e.done = false
+}
+
+export function subscribe(projectId: string, listener: Listener): { history: StageEvent[]; done: boolean; unsubscribe: () => void } {
+  const e = entry(projectId)
+  e.listeners.add(listener)
+  return { history: [...e.events], done: e.done, unsubscribe: () => e.listeners.delete(listener) }
+}
