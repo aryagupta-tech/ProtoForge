@@ -8,8 +8,8 @@
 @import url("./base.css");
 
 :root {
-  --font-body: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Geist Mono", ui-monospace, monospace;
   --control: 40px;
   --radius-control: 12px;
 }
