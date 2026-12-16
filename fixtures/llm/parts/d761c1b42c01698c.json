@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "deepseek-v4p1-flash-1214-ultrafast",
+  "raw": "{\"mcu\":{\"catalog_id\":\"esp32_c3_mini_1\",\"rationale\":\"ESP32-C3-MINI-1: I2C for sensors/OLED, PWM/LEDC for passive buzzer, native USB-Serial/JTAG for USB-C, 3.0-3.6 V, $2.20.\"},\"choices\":[{\"functions\":[\"sense_co2\"],\"catalog_id\":\"scd40\",\"qty\":1,\"rationale\":\"SCD40: photoacoustic NDIR CO2 400-2000 ppm, +/-50 ppm +5%, I2C, 2.4-5.5 V, $24; covers 1000 ppm alert threshold.\"},{\"functions\":[\"sense_temperature\",\"sense_humidity\"],\"catalog_id\":\"sht40\",\"qty\":1,\"rationale\":\"SHT40: +/-0.2 C and +/-1.8 %RH typ, I2C, 1.08-3.6 V, $1.60; avoids SCD40 self-heating error on T/RH.\"},{\"functions\":[\"display_text\"],\"catalog_id\":\"ssd1306_oled_module\",\"qty\":1,\"rationale\":\"SSD1306 0.96in 128x64 I2C OLED module: displays T/RH/CO2 text, 3.3-5 V, $2.50.\"},{\"functions\":[\"audible_alert\"],\"catalog_id\":\"buzzer_mlt8530\",\"qty\":1,\"rationale\":\"MLT-8530: passive magnetic buzzer, ~2.7 kHz resonance, PWM-driven, 2.5-4.5 V, $0.30.\"}],\"unmet\":[]}",
+  "recorded_at": "2026-12-16T14:06:55.550Z"
+}

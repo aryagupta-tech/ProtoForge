@@ -1,0 +1,113 @@
+{
+  "id": "ws2812b_5050",
+  "mpn": "WS2812B",
+  "manufacturer": "Worldsemi",
+  "lcsc": null,
+  "category": "led",
+  "capability_tags": [
+    "rgb_led",
+    "led_addressable"
+  ],
+  "description": "Addressable RGB LED with integrated driver, 5050 package, single-wire data, daisy-chainable",
+  "footprint": "led5050",
+  "pins": [
+    {
+      "name": "VDD",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "DOUT",
+      "number": "2",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "$NEXT"
+    },
+    {
+      "name": "VSS",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "DIN",
+      "number": "4",
+      "functions": [
+        "data_in"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "$SIG"
+    }
+  ],
+  "supply_voltage_min": 3.5,
+  "supply_voltage_max": 5.3,
+  "logic_voltage": 5,
+  "current_typ_mA": 1,
+  "current_max_mA": 60,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 5,
+    "w": 5,
+    "h": 1.6
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.12
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.07
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
+  "datasheet_url": "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf",
+  "arduino_library": {
+    "name": "Adafruit NeoPixel",
+    "version": "1.12.3",
+    "include": "#include <Adafruit_NeoPixel.h>",
+    "init_snippet": "Adafruit_NeoPixel pixels(LED_COUNT, PIN_LED_DATA, NEO_GRB + NEO_KHZ800);\n// in setup():\npixels.begin();\npixels.setBrightness(40);"
+  },
+  "mcu_signal": {
+    "name": "LED_DATA",
+    "needs": "gpio",
+    "chain": true
+  },
+  "mech": {
+    "feature": "led",
+    "edge": null,
+    "mount_height_mm": 1.6
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling per LED",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    }
+  ],
+  "notes": "Data input high threshold is 0.7 x VDD (3.5 V at 5 V supply): a 3.3 V GPIO is out of spec; it often works, a level shifter or a 3.7 V-ish supply fixes it. Each LED draws up to ~60 mA at full white.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pin numbering for the exact variant",
+    "current_max_mA",
+    "arduino_library.version",
+    "price_usd"
+  ]
+}

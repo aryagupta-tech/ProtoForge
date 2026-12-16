@@ -1,19 +1,72 @@
 {
-  "id": "diode_1n4148w", "mpn": "1N4148W", "manufacturer": "Changjiang Electronics Tech (CJ)", "lcsc": "C81598",
-  "category": "transistor", "capability_tags": ["diode_signal", "flyback"],
+  "id": "diode_1n4148w",
+  "mpn": "1N4148W",
+  "manufacturer": "Changjiang Electronics Tech (CJ)",
+  "lcsc": "C81598",
+  "category": "transistor",
+  "capability_tags": [
+    "diode_signal",
+    "flyback"
+  ],
   "description": "Fast switching signal diode, 100 V, 150 mA, SOD-123",
   "footprint": "sod123",
   "pins": [
-    {"name": "A", "number": "2", "functions": ["passive"], "voltage_domain": null},
-    {"name": "K", "number": "1", "functions": ["passive"], "voltage_domain": null}
+    {
+      "name": "A",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "K",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
   ],
-  "supply_voltage_min": null, "supply_voltage_max": 100, "logic_voltage": null,
-  "current_typ_mA": 0, "current_max_mA": 150, "output_current_max_mA": null,
-  "i2c_addresses": [], "dimensions_mm": {"l": 2.7, "w": 1.6, "h": 1.1}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 0.02}, {"qty": 100, "unit_usd": 0.01}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": null,
+  "supply_voltage_max": 100,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 150,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 2.7,
+    "w": 1.6,
+    "h": 1.1
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.02
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.01
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://datasheet.lcsc.com/lcsc/1811151415_Changjiang-Electronics-Tech--CJ--1N4148W_C81598.pdf",
-  "arduino_library": null, "support_parts": [],
+  "arduino_library": null,
+  "support_parts": [],
   "notes": "category is 'transistor' as the catalog has no discrete-semiconductor category yet.",
-  "verified": false, "verify_todo": ["lcsc", "pin numbering (K=1?)", "price_usd"]
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pin numbering (K=1?)",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.1
+  }
 }

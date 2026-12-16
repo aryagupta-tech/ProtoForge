@@ -1,17 +1,73 @@
 {
-  "id": "res_4k7_0603", "mpn": "0603WAF4701T5E", "manufacturer": "UNI-ROYAL", "lcsc": "C23162",
-  "category": "resistor", "capability_tags": ["resistor", "passive"],
-  "description": "4.7 kOhm 1% 0603 thick-film resistor", "footprint": "0603",
-  "pins": [
-    {"name": "1", "number": "1", "functions": ["passive"], "voltage_domain": null},
-    {"name": "2", "number": "2", "functions": ["passive"], "voltage_domain": null}
+  "id": "res_4k7_0603",
+  "mpn": "0603WAF4701T5E",
+  "manufacturer": "UNI-ROYAL",
+  "lcsc": "C23162",
+  "category": "resistor",
+  "capability_tags": [
+    "resistor",
+    "passive"
   ],
-  "supply_voltage_min": null, "supply_voltage_max": null, "logic_voltage": null,
-  "current_typ_mA": 0, "current_max_mA": 0, "output_current_max_mA": null,
-  "i2c_addresses": [], "dimensions_mm": {"l": 1.6, "w": 0.8, "h": 0.8}, "value": "4.7k",
-  "price_usd": [{"qty": 1, "unit_usd": 0.002}, {"qty": 100, "unit_usd": 0.002}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "description": "4.7 kOhm 1% 0603 thick-film resistor",
+  "footprint": "0603",
+  "pins": [
+    {
+      "name": "1",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "2",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 1.6,
+    "w": 0.8,
+    "h": 0.8
+  },
+  "value": "4.7k",
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.002
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.002
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://www.lcsc.com/product-detail/C23162.html",
-  "arduino_library": null, "support_parts": [], "notes": "JLCPCB basic part (no extended-part fee) - confirm.",
-  "verified": false, "verify_todo": ["lcsc", "mpn", "voltage rating (caps)", "price_usd"]
+  "arduino_library": null,
+  "support_parts": [],
+  "notes": "JLCPCB basic part (no extended-part fee) - confirm.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "mpn",
+    "voltage rating (caps)",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 0.8
+  }
 }

@@ -11,10 +11,42 @@ import { catalog } from '@/lib/catalog'
 import { createProject, getProject } from '@/lib/db'
 import { providersFromEnv } from '@/lib/llm'
 import { subscribe } from '@/lib/pipeline/bus'
-import { runPipeline } from '@/lib/pipeline/orchestrator'
-import type { StageEvent } from '@/lib/schemas'
+import { existsSync, readFileSync } from 'node:fs'
+import { getBlob } from '@/lib/blobs'
+import { artifactPath, runPipeline } from '@/lib/pipeline/orchestrator'
+import { STAGES, type StageEvent, type StageId } from '@/lib/schemas'
 
 const app = new Hono().basePath('/api')
+
+const TYPES: Record<string, string> = { stl: 'model/stl', zip: 'application/zip' }
+
+/** Full stage artifact as stored on disk (the SSE stream carries a trimmed copy). */
+app.get('/projects/:id/artifacts/:stage', (c) => {
+  const stage = c.req.param('stage') as StageId
+  if (!STAGES.includes(stage) || !getProject(c.req.param('id'))) return c.json({ error: 'not found' }, 404)
+  const p = artifactPath(c.req.param('id'), stage)
+  if (!existsSync(p)) return c.json({ error: 'not built yet' }, 404)
+  return c.body(readFileSync(p, 'utf8'), 200, { 'Content-Type': 'application/json' })
+})
+
+app.get('/blobs/:name', (c) => {
+  const name = c.req.param('name')
+  const data = getBlob(name)
+  if (!data) return c.json({ error: 'not found' }, 404)
+  const ext = name.split('.').pop()!
+  return c.body(new Uint8Array(data), 200, { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable' })
+})
+
+app.get('/projects/:id/export.zip', (c) => {
+  const p = artifactPath(c.req.param('id'), 'export')
+  if (!existsSync(p)) return c.json({ error: 'the package is not built yet' }, 404)
+  const { zip } = JSON.parse(readFileSync(p, 'utf8')) as { zip: string }
+  const spec = JSON.parse(readFileSync(artifactPath(c.req.param('id'), 'spec'), 'utf8')) as { name: string }
+  const data = getBlob(zip)
+  if (!data) return c.json({ error: 'package file missing' }, 404)
+  const file = `${spec.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'protoforge'}.zip`
+  return c.body(new Uint8Array(data), 200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${file}"` })
+})
 
 app.get('/health', (c) => {
   const cat = catalog()

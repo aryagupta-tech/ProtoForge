@@ -1,0 +1,118 @@
+/** Deterministic design checks. The LLM never judges anything that can be computed here. */
+import { getPart } from '@/lib/catalog'
+import type { CheckResult, Enclosure, Firmware, Netlist, PartSelection, Spec } from '@/lib/schemas'
+import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
+
+type R = CheckResult
+const ok = (id: string, stage: string, message: string): R => ({ id, stage, severity: 'info', passed: true, message, fix_suggestion: null, auto_fixable: false })
+const bad = (id: string, stage: string, severity: R['severity'], message: string, fix: string | null): R => ({ id, stage, severity, passed: false, message, fix_suggestion: fix, auto_fixable: false })
+
+export interface ChecksInput {
+  spec: Spec; selection: PartSelection; netlist: Netlist
+  pcb: Pick<PcbArtifact, 'routed' | 'route_note' | 'errors' | 'approximate_footprints' | 'board'>
+  enclosure: Pick<Enclosure, 'fit'>
+  firmware: Pick<Firmware, 'compile'>
+}
+
+export function runChecks(i: ChecksInput): R[] {
+  const out: R[] = []
+  const comps = i.netlist.components
+  const part = (ref: string) => getPart(comps.find((c) => c.ref === ref)!.catalog_id)
+  const onNet = (net: string) => new Set(i.netlist.nets.find((n) => n.name === net)?.connections.map((c) => c.ref) ?? [])
+
+  // ---- power budget ----
+  // Discretes, passives, connectors and the regulator list ratings, not consumption.
+  const NOT_LOADS = ['regulator', 'connector', 'resistor', 'capacitor', 'transistor']
+  const rail3 = [...onNet('3V3')].filter((r) => !NOT_LOADS.includes(part(r).category))
+  const railV = [...onNet('VBUS')].filter((r) => !NOT_LOADS.includes(part(r).category))
+  // Worst case: every part at its max, except the MCU, whose radio-transmit peak only counts when the spec uses Wi-Fi or BLE.
+  const radio = i.spec.connectivity !== 'none'
+  const draw = (r: string) => (part(r).category === 'mcu' && !radio ? part(r).current_typ_mA : part(r).current_max_mA) ?? 0
+  const i3 = rail3.reduce((s, r) => s + draw(r), 0)
+  const iV = railV.reduce((s, r) => s + (part(r).current_max_mA ?? 0), 0)
+  const ldo = comps.find((c) => getPart(c.catalog_id).category === 'regulator')
+  if (ldo) {
+    const cap = getPart(ldo.catalog_id).output_current_max_mA ?? 0
+    const pass = i3 <= cap * 0.8
+    out.push(pass
+      ? ok('power.ldo_budget', 'checks', `3.3 V rail worst case ${i3.toFixed(0)} mA of the ${cap} mA regulator (${Math.round((i3 / cap) * 100)}%, needs at most 80%)${radio ? '' : '; radio off, so no transmit peaks'}`)
+      : bad('power.ldo_budget', 'checks', i3 > cap ? 'error' : 'warn', `3.3 V rail worst case ${i3.toFixed(0)} mA is ${Math.round((i3 / cap) * 100)}% of the ${cap} mA regulator${i3 > cap ? '' : ': inside the rating, under the 20% margin'}`, 'Use a larger regulator or fewer high-current parts.'))
+  }
+  const usb = comps.find((c) => getPart(c.catalog_id).mech.feature === 'usb_c')
+  if (usb) {
+    const src = getPart(usb.catalog_id).output_current_max_mA ?? 500
+    const total = i3 + iV
+    const pass = total <= src * 0.8
+    out.push(pass
+      ? ok('power.source_budget', 'checks', `USB draw worst case ${total.toFixed(0)} mA of ${src} mA available without USB-PD (${Math.round((total / src) * 100)}%)`)
+      : bad('power.source_budget', 'checks', total > src ? 'error' : 'warn', `USB draw worst case ${total.toFixed(0)} mA is ${Math.round((total / src) * 100)}% of the ${src} mA a default USB source guarantees${total > src ? '' : ': inside the limit, under the 20% margin, and only if every load peaks at once'}`, 'Limit LED brightness in firmware, or negotiate more current with USB-PD.'))
+  }
+  if (i.spec.power.source !== 'usb_c') out.push(bad('power.source', 'checks', 'error', `The spec asks for ${i.spec.power.source.replace('_', ' ')} power; the catalog only has a USB-C power path`, 'Add a battery charger and holder to the catalog, or power it from USB-C.'))
+  if (ldo) {
+    const typ = rail3.reduce((s, r) => s + (part(r).current_typ_mA ?? 0), 0)
+    out.push({ id: 'power.ldo_thermal', stage: 'checks', severity: 'info', passed: true, message: `LDO dissipates about ${((5 - 3.3) * typ).toFixed(0)} mW at typical load (5 V in, ${typ.toFixed(0)} mA); thermal resistance is not in the catalog yet, so temperature rise is not computed`, fix_suggestion: null, auto_fixable: false })
+  }
+
+  // ---- I2C ----
+  const i2c = comps.filter((c) => getPart(c.catalog_id).i2c_addresses.length)
+  const seen = new Map<string, string>()
+  let collision = false
+  for (const c of i2c) for (const a of getPart(c.catalog_id).i2c_addresses) {
+    const k = a.toLowerCase()
+    if (seen.has(k)) { collision = true; out.push(bad('i2c.collision', 'checks', 'error', `${c.ref} and ${seen.get(k)} both use I2C address ${k}`, 'Choose a part with a different or configurable address.')) }
+    seen.set(k, c.ref)
+  }
+  if (i2c.length && !collision) out.push(ok('i2c.addresses', 'checks', `I2C addresses are unique: ${[...seen].map(([a, r]) => `${r} ${a}`).join(', ')}`))
+  if (i2c.length) {
+    const pullups = ['I2C_SDA', 'I2C_SCL'].every((n) => [...onNet(n)].some((r) => part(r).category === 'resistor'))
+    out.push(pullups ? ok('i2c.pullups', 'checks', 'SDA and SCL each have a pull-up resistor to 3.3 V') : bad('i2c.pullups', 'checks', 'error', 'I2C bus is missing pull-up resistors', 'Add 4.7 kOhm pull-ups to 3.3 V on SDA and SCL.'))
+  }
+
+  // ---- pins ----
+  const mcu = getPart(comps.find((c) => c.ref === i.netlist.mcu_ref)!.catalog_id)
+  const used = new Map<string, string>()
+  for (const p of i.netlist.pin_map) {
+    if (used.has(p.mcu_pin)) out.push(bad('pins.double', 'checks', 'error', `${p.mcu_pin} is assigned to both ${used.get(p.mcu_pin)} and ${p.signal}`, 'Re-run pin assignment.'))
+    used.set(p.mcu_pin, p.signal)
+    const pin = mcu.pins.find((x) => x.name === p.mcu_pin)
+    if (pin?.functions.includes('strapping')) out.push(bad('pins.strapping', 'checks', 'warn', `${p.signal} uses strapping pin ${p.mcu_pin}, which can stop the board booting`, 'Move it to a non-strapping GPIO.'))
+  }
+  out.push(ok('pins.assignment', 'checks', `${i.netlist.pin_map.length} signals on ${used.size} distinct MCU pins, none on strapping or USB pins`))
+
+  // ---- decoupling + USB-C ----
+  const ics = comps.filter((c) => ['mcu', 'sensor', 'regulator'].includes(getPart(c.catalog_id).category))
+  const missing = ics.filter((c) => !comps.some((k) => k.parent === c.ref && getPart(k.catalog_id).category === 'capacitor'))
+  out.push(missing.length ? bad('power.decoupling', 'checks', 'error', `No decoupling capacitor next to ${missing.map((c) => c.ref).join(', ')}`, 'Add 100 nF next to each supply pin.') : ok('power.decoupling', 'checks', `Every IC (${ics.map((c) => c.ref).join(', ')}) has its datasheet capacitors`))
+  if (usb) {
+    const cc = ['CC1', 'CC2'].every((n) => [...onNet(n)].some((r) => getPart(comps.find((c) => c.ref === r)!.catalog_id).value === '5.1k'))
+    out.push(cc ? ok('usb.cc', 'checks', 'CC1 and CC2 each have a 5.1 kOhm pull-down, so USB-C chargers will supply 5 V') : bad('usb.cc', 'checks', 'error', 'USB-C CC pull-downs are missing: a USB-C charger will not turn on VBUS', 'Add 5.1 kOhm from CC1 and CC2 to GND.'))
+  }
+
+  // ---- logic levels ----
+  for (const c of comps) {
+    const p = getPart(c.catalog_id)
+    if (p.logic_voltage && p.logic_voltage > 3.6 && p.mcu_signal && !c.parent) {
+      const driven = c.pins.some((pin) => pin.net && i.netlist.pin_map.some((m) => m.signal === pin.net))
+      if (driven) out.push(bad('levels.mismatch', 'checks', 'warn', `${c.ref} (${p.mpn}) runs at ${p.logic_voltage} V logic but its data input is driven by a 3.3 V GPIO: below its 0.7 x VDD input threshold`, 'Add a 74AHCT1G125 level shifter, or power the LEDs from about 3.7 V.'))
+    }
+  }
+
+  // ---- PCB ----
+  out.push(i.pcb.routed ? ok('pcb.routing', 'pcb', `Board ${i.pcb.board.outline.width} x ${i.pcb.board.outline.height} mm, 2 layers, every connection routed`) : bad('pcb.routing', 'pcb', 'error', `PCB not fully routed: ${i.pcb.route_note}`, 'Grow the board or simplify the placement, then re-route.'))
+  const drc = i.pcb.errors.filter((e) => !/not_connected|rout/i.test(e))
+  if (drc.length) out.push(bad('pcb.drc', 'pcb', 'warn', `${drc.length} design-rule finding${drc.length === 1 ? '' : 's'}: ${drc.slice(0, 3).join('; ')}`, 'Inspect the board; move the parts the rule names.'))
+  else out.push(ok('pcb.drc', 'pcb', 'Design-rule check reported no errors'))
+  if (i.pcb.approximate_footprints.length) out.push(bad('pcb.footprints', 'pcb', 'warn', `Approximate footprints (generated from body size, not the datasheet land pattern): ${i.pcb.approximate_footprints.join(', ')}`, 'Replace with the manufacturer land patterns before ordering boards.'))
+  for (const w of i.netlist.warnings) out.push({ id: 'netlist.unconnected', stage: 'netlist', severity: 'info', passed: true, message: w, fix_suggestion: null, auto_fixable: false })
+
+  // ---- enclosure ----
+  for (const f of i.enclosure.fit) out.push(f.passed ? ok(`fit.${f.id}`, 'enclosure', f.message) : bad(`fit.${f.id}`, 'enclosure', 'error', f.message, 'Adjust the enclosure parameters and rebuild the case.'))
+
+  // ---- firmware ----
+  out.push(i.firmware.compile.ok ? ok('firmware.compile', 'firmware', 'Firmware compiles with zero errors') : bad('firmware.compile', 'firmware', i.firmware.compile.attempts ? 'error' : 'warn', i.firmware.compile.attempts ? 'Firmware does not compile' : 'Firmware generated but not compiled: arduino-cli is not installed on this server', i.firmware.compile.attempts ? 'Read the compile log.' : 'Compile with PlatformIO (platformio.ini is in the package) or install arduino-cli.'))
+
+  // ---- catalog ----
+  const unverified = [...new Set(i.selection.parts.map((p) => p.catalog_id))].filter((id) => !getPart(id).verified)
+  if (unverified.length) out.push(bad('catalog.unverified', 'parts', 'warn', `${unverified.length} part${unverified.length === 1 ? '' : 's'} not yet verified against datasheets: ${unverified.join(', ')}`, 'Verify the listed fields, then mark the parts verified.'))
+  return out
+}

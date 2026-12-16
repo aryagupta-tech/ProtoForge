@@ -22,9 +22,23 @@ export const Net = z.object({
 })
 export type Net = z.infer<typeof Net>
 
+export const NetlistComponent = z.object({
+  ref: z.string(),
+  catalog_id: z.string(),
+  mpn: z.string(),
+  value: z.string().nullable(),
+  role: z.string(),
+  category: z.string(),
+  parent: z.string().nullable(),
+  pins: z.array(z.object({ number: z.string(), name: z.string(), net: z.string().nullable() })),
+})
+export type NetlistComponent = z.infer<typeof NetlistComponent>
+
 export const Netlist = z.object({
-  components: z.array(z.object({ ref: z.string(), catalog_id: z.string() })),
+  components: z.array(NetlistComponent),
   nets: z.array(Net),
-  pin_map: z.array(z.object({ signal: z.string(), mcu_pin: z.string(), rationale: Rationale })),
+  pin_map: z.array(z.object({ signal: z.string(), mcu_pin: z.string(), rationale: Rationale, source: z.enum(['llm', 'rule']) })),
+  mcu_ref: z.string(),
+  warnings: z.array(z.string()),
 })
 export type Netlist = z.infer<typeof Netlist>

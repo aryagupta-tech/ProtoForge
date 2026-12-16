@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Only MCU candidate; native USB for 1000 Hz HID keyboard/macro reports, GPIO for 4 debounced buttons, $2.20.\"},\n\"choices\": [\n{\"catalog_id\": \"tact_switch_6x6\", \"qty\": 4, \"functions\": [\"button_input\"], \"rationale\": \"TS-1187A momentary tactile, $0.04 each, read with MCU internal pull-ups; 4 units for the 4 macro keys.\"},\n{\"catalog_id\": \"ws2812b_5050\", \"qty\": 4, \"functions\": [\"rgb_led\", \"rgb_led\"], \"rationale\": \"WS2812B addressable RGB, daisy-chain 4 on one GPIO for per-key color at 60 Hz, $0.12 each.\"}\n],\n\"unmet\": [\n{\"function\": \"rgb_led\", \"reason\": \"Marginal voltage compatibility: WS2812B requires 3.5–5.3 V supply while the ESP32-C3 GPIO is 3.3 V, below the 0.7xVDD data threshold. It is the only RGB LED candidate, so it is selected, but a level shifter or ~3.7 V LED supply rail (added automatically as support circuitry) is needed for reliable operation.\"}\n]\n}",
+  "recorded_at": "2026-12-16T14:05:16.072Z"
+}

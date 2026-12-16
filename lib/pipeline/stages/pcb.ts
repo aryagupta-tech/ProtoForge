@@ -1,0 +1,118 @@
+import { getPart } from '@/lib/catalog'
+import { place, type Placement } from '@/lib/pcb/place'
+import { runPcbWorker, type WorkerInput, type WorkerOutput } from '@/lib/pcb/run'
+import type { BoardGeometry, Netlist } from '@/lib/schemas'
+import type { Stage } from '../types'
+
+export interface PcbArtifact {
+  board: BoardGeometry
+  placement: Placement
+  routed: boolean
+  route_note: string
+  traces: number
+  connections: number
+  errors: string[]
+  warnings: string[]
+  approximate_footprints: string[]
+  pcb_svg: string
+  schematic_svg: string
+  gerbers: Record<string, string>
+  drill: string
+  pick_place: WorkerOutput['pick_place']
+  attempts: number
+  ms: number
+}
+
+function workerInput(net: Netlist, pl: Placement, route: boolean): WorkerInput {
+  const byRef = new Map(net.components.map((c) => [c.ref, c]))
+  return {
+    width: pl.width, height: pl.height, holes: pl.holes, route,
+    parts: pl.parts.map((p) => {
+      const c = byRef.get(p.ref)!
+      const part = getPart(c.catalog_id)
+      return {
+        ref: p.ref, mpn: part.mpn, x: p.x, y: p.y, rotation: p.rotation, builtin: p.builtin,
+        footprint: part.footprint, body: { l: part.dimensions_mm.l, w: part.dimensions_mm.w }, edge: p.edge,
+        pins: c.pins,
+      }
+    }),
+  }
+}
+
+function geometry(pl: Placement): BoardGeometry {
+  const edge_features: BoardGeometry['edge_features'] = []
+  for (const p of pl.parts) {
+    const part = getPart(p.catalog_id)
+    const f = p.feature
+    if (!f || f === 'antenna') continue
+    if (f === 'usb_c') {
+      edge_features.push({ ref: p.ref, kind: 'usb_c', edge: 'left', center: { x: 0, y: p.y }, opening: { w: part.dimensions_mm.w, h: part.dimensions_mm.h }, z_center: part.dimensions_mm.h / 2 })
+    } else {
+      const win = part.mech.window_mm
+      const opening =
+        f === 'display_window' && win ? { w: win.w, h: win.h }
+        : f === 'vent' ? { w: part.dimensions_mm.l + 6, h: part.dimensions_mm.w + 6 }
+        : f === 'buzzer' ? { w: 3, h: 3 }
+        : f === 'led' ? { w: 3, h: 3 }
+        : { w: part.dimensions_mm.l + 0.6, h: part.dimensions_mm.w + 0.6 }
+      edge_features.push({ ref: p.ref, kind: f, edge: 'face', center: { x: p.x, y: p.y }, opening, z_center: p.height })
+    }
+  }
+  return {
+    outline: { width: pl.width, height: pl.height },
+    thickness: 1.6,
+    mounting_holes: pl.holes.map((h) => ({ center: { x: h.x, y: h.y }, diameter: h.d })),
+    components: pl.parts.map((p) => ({ ref: p.ref, center: { x: p.x, y: p.y }, size: { w: p.w, h: p.h }, height: p.height, side: 'top' as const })),
+    edge_features,
+  }
+}
+
+export const pcbStage: Stage<Netlist, PcbArtifact> = {
+  id: 'pcb',
+  version: 2,
+  async run(net, ctx) {
+    let pl = place(net)
+    ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
+    const approx = pl.parts.filter((p) => !p.builtin).map((p) => `${p.ref} (${getPart(p.catalog_id).mpn})`)
+    if (approx.length) ctx.log(`approximate footprints, verify before fab: ${approx.join(', ')}`)
+
+    let out: WorkerOutput | null = null
+    let attempts = 0
+    let note = ''
+    for (let i = 0; i < 3; i++) {
+      attempts++
+      try {
+        ctx.log(`autorouting attempt ${attempts} on ${pl.width} x ${pl.height} mm`)
+        const r = await runPcbWorker(workerInput(net, pl, true))
+        const routeErrors = r.errors.filter((e) => /rout|not_connected/i.test(e))
+        ctx.log(`routed ${r.routed.traces} traces in ${(r.ms / 1000).toFixed(1)} s, ${routeErrors.length} routing errors`)
+        out = r
+        if (!routeErrors.length) { note = 'fully autorouted'; break }
+        note = `${routeErrors.length} connection(s) left unrouted`
+      } catch (e) {
+        ctx.log(`attempt ${attempts} failed: ${(e as Error).message.split('\n')[0]}`)
+      }
+      // Grow the board 10% and spread the parts with it.
+      const k = 1.1
+      pl = {
+        ...pl, width: Math.ceil(pl.width * k), height: Math.ceil(pl.height * k),
+        parts: pl.parts.map((p) => ({ ...p, x: p.x * k, y: p.y * k })),
+        holes: pl.holes.map((h) => ({ ...h, x: h.x === pl.width - 3.5 ? Math.ceil(pl.width * k) - 3.5 : h.x, y: h.y === pl.height - 3.5 ? Math.ceil(pl.height * k) - 3.5 : h.y })),
+      }
+    }
+    if (!out) {
+      ctx.log('routing did not finish; producing the placed, unrouted board so the rest of the package can build')
+      out = await runPcbWorker(workerInput(net, pl, false))
+      note = 'placement only: autorouting did not complete'
+    }
+    return {
+      artifact: {
+        board: geometry(pl), placement: pl, routed: note === 'fully autorouted', route_note: note,
+        traces: out.routed.traces, connections: out.routed.connections, errors: out.errors, warnings: out.warnings,
+        approximate_footprints: approx, pcb_svg: out.pcb_svg, schematic_svg: out.schematic_svg,
+        gerbers: out.gerbers, drill: out.drill, pick_place: out.pick_place, attempts, ms: out.ms,
+      },
+      provider: null,
+    }
+  },
+}

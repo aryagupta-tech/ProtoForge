@@ -1,28 +1,133 @@
 {
-  "id": "usb_c_16p", "mpn": "TYPE-C-31-M-12", "manufacturer": "Korean Hroparts Elec", "lcsc": "C165948",
-  "category": "connector", "capability_tags": ["power_input_usb_c", "connector_usb_c", "usb_data"],
+  "id": "usb_c_16p",
+  "mpn": "TYPE-C-31-M-12",
+  "manufacturer": "Korean Hroparts Elec",
+  "lcsc": "C165948",
+  "category": "connector",
+  "capability_tags": [
+    "power_input_usb_c",
+    "connector_usb_c",
+    "usb_data"
+  ],
   "description": "USB Type-C 2.0 receptacle, 16-pin, SMD, mid/top mount",
   "footprint": "custom:usb_c_16p_hro",
   "pins": [
-    {"name": "VBUS", "number": "A4B9", "functions": ["power"], "voltage_domain": "VBUS"},
-    {"name": "GND", "number": "A1B12", "functions": ["ground"], "voltage_domain": null},
-    {"name": "CC1", "number": "A5", "functions": ["cc"], "voltage_domain": null},
-    {"name": "CC2", "number": "B5", "functions": ["cc"], "voltage_domain": null},
-    {"name": "DP", "number": "A6B6", "functions": ["usb_dp"], "voltage_domain": "3V3"},
-    {"name": "DM", "number": "A7B7", "functions": ["usb_dm"], "voltage_domain": "3V3"},
-    {"name": "SHIELD", "number": "S", "functions": ["ground"], "voltage_domain": null}
+    {
+      "name": "VBUS",
+      "number": "A4B9",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS"
+    },
+    {
+      "name": "GND",
+      "number": "A1B12",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "CC1",
+      "number": "A5",
+      "functions": [
+        "cc"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "CC2",
+      "number": "B5",
+      "functions": [
+        "cc"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "DP",
+      "number": "A6B6",
+      "functions": [
+        "usb_dp"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "DM",
+      "number": "A7B7",
+      "functions": [
+        "usb_dm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SHIELD",
+      "number": "S",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
   ],
-  "supply_voltage_min": null, "supply_voltage_max": null, "logic_voltage": null,
-  "current_typ_mA": 0, "current_max_mA": 0, "output_current_max_mA": 500,
-  "i2c_addresses": [], "dimensions_mm": {"l": 7.3, "w": 8.94, "h": 3.26}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 0.25}, {"qty": 10, "unit_usd": 0.2}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": 500,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 7.3,
+    "w": 8.94,
+    "h": 3.26
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.25
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.2
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://datasheet.lcsc.com/lcsc/1811131825_Korean-Hroparts-Elec-TYPE-C-31-M-12_C165948.pdf",
   "arduino_library": null,
   "support_parts": [
-    {"catalog_id": "res_5k1_0603", "qty": 2, "purpose": "CC1/CC2 pull-downs (Rd) so a USB-C source enables 5 V"}
+    {
+      "catalog_id": "res_5k1_0603",
+      "qty": 1,
+      "purpose": "CC1 pull-down (Rd) so a USB-C source enables 5 V",
+      "nets": {
+        "1": "CC1",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_5k1_0603",
+      "qty": 1,
+      "purpose": "CC2 pull-down (Rd) so a USB-C source enables 5 V",
+      "nets": {
+        "1": "CC2",
+        "2": "GND"
+      }
+    }
   ],
   "notes": "output_current_max_mA = 500 mA: the safe assumption for a default-USB source without USB-PD negotiation. Must sit on a board edge; receptacle overhang per drawing.",
   "verified": false,
-  "verify_todo": ["dimensions_mm and edge overhang", "pin pad grouping", "footprint", "price_usd"]
+  "verify_todo": [
+    "dimensions_mm and edge overhang",
+    "pin pad grouping",
+    "footprint",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "usb_c",
+    "edge": "any",
+    "mount_height_mm": 3.26
+  }
 }

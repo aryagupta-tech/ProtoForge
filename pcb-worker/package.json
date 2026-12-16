@@ -1,0 +1,14 @@
+{
+  "name": "protoforge-pcb-worker",
+  "private": true,
+  "type": "module",
+  "description": "Isolated tscircuit runtime (needs zod 3); called by lib/pcb as a child process with a hard timeout.",
+  "dependencies": {
+    "circuit-json-to-gerber": "0.0.131",
+    "circuit-to-svg": "0.0.480",
+    "tscircuit": "0.0.3353"
+  },
+  "overrides": {
+    "@tscircuit/math-utils": "0.0.39"
+  }
+}

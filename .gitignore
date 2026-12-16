@@ -10,3 +10,7 @@ data/
 next-env.d.ts
 .DS_Store
 coverage/
+.secrets/
+.claude/vendor/
+.hallmark-dev.log
+.hallmark/

@@ -9,3 +9,5 @@ data
 docs
 *.log
 .DS_Store
+pcb-worker/node_modules
+scripts/try-stages.ts

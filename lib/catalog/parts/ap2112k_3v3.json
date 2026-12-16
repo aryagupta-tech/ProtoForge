@@ -1,26 +1,118 @@
 {
-  "id": "ap2112k_3v3", "mpn": "AP2112K-3.3TRG1", "manufacturer": "Diodes Incorporated", "lcsc": "C51118",
-  "category": "regulator", "capability_tags": ["regulator_3v3", "ldo"],
+  "id": "ap2112k_3v3",
+  "mpn": "AP2112K-3.3TRG1",
+  "manufacturer": "Diodes Incorporated",
+  "lcsc": "C51118",
+  "category": "regulator",
+  "capability_tags": [
+    "regulator_3v3",
+    "ldo"
+  ],
   "description": "600 mA low-dropout 3.3 V regulator, SOT-23-5",
   "footprint": "sot23_5",
   "pins": [
-    {"name": "VIN", "number": "1", "functions": ["power"], "voltage_domain": "VBUS"},
-    {"name": "GND", "number": "2", "functions": ["ground"], "voltage_domain": null},
-    {"name": "EN", "number": "3", "functions": ["enable"], "voltage_domain": "VBUS"},
-    {"name": "NC", "number": "4", "functions": ["nc"], "voltage_domain": null},
-    {"name": "VOUT", "number": "5", "functions": ["power"], "voltage_domain": "3V3"}
+    {
+      "name": "VIN",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "EN",
+      "number": "3",
+      "functions": [
+        "enable"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "NC",
+      "number": "4",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "VOUT",
+      "number": "5",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    }
   ],
-  "supply_voltage_min": 2.5, "supply_voltage_max": 6.0, "logic_voltage": null,
-  "current_typ_mA": 0.055, "current_max_mA": 0.08, "output_current_max_mA": 600,
-  "i2c_addresses": [], "dimensions_mm": {"l": 2.9, "w": 2.8, "h": 1.2}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 0.12}, {"qty": 10, "unit_usd": 0.09}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": 2.5,
+  "supply_voltage_max": 6,
+  "logic_voltage": null,
+  "current_typ_mA": 0.055,
+  "current_max_mA": 0.08,
+  "output_current_max_mA": 600,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 2.9,
+    "w": 2.8,
+    "h": 1.2
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.12
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.09
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
   "arduino_library": null,
   "support_parts": [
-    {"catalog_id": "cap_1uf_0603", "qty": 2, "purpose": "input and output capacitors per datasheet"}
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "input capacitor per datasheet",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "output capacitor per datasheet",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
   ],
   "notes": "Dropout 250 mV typ at 600 mA. EN tied to VIN for always-on. SOT-23-5 dissipation limits continuous current at high Vin-Vout: (5.0-3.3) V x I.",
   "verified": false,
-  "verify_todo": ["current_max_mA (quiescent max)", "dropout value", "thermal resistance for LDO dissipation check", "price_usd"]
+  "verify_todo": [
+    "current_max_mA (quiescent max)",
+    "dropout value",
+    "thermal resistance for LDO dissipation check",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.2
+  }
 }

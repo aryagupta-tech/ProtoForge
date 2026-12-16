@@ -1,24 +1,102 @@
 {
-  "id": "ssd1306_oled_module", "mpn": "SSD1306 0.96in 128x64 I2C OLED module (4-pin)", "manufacturer": "Generic", "lcsc": null,
-  "category": "display", "capability_tags": ["display_text", "i2c", "module"],
+  "id": "ssd1306_oled_module",
+  "mpn": "SSD1306 0.96in 128x64 I2C OLED module (4-pin)",
+  "manufacturer": "Generic",
+  "lcsc": null,
+  "category": "display",
+  "capability_tags": [
+    "display_text",
+    "i2c",
+    "module"
+  ],
   "description": "0.96 inch 128x64 monochrome OLED, SSD1306 driver, on a carrier board with 4-pin 2.54 mm header (GND VCC SCL SDA)",
   "footprint": "pinrow4",
   "pins": [
-    {"name": "GND", "number": "1", "functions": ["ground"], "voltage_domain": null},
-    {"name": "VCC", "number": "2", "functions": ["power"], "voltage_domain": "3V3"},
-    {"name": "SCL", "number": "3", "functions": ["i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "SDA", "number": "4", "functions": ["i2c_sda"], "voltage_domain": "3V3"}
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "VCC",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "3",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SDA",
+      "number": "4",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    }
   ],
-  "supply_voltage_min": 3.3, "supply_voltage_max": 5.0, "logic_voltage": 3.3,
-  "current_typ_mA": 20, "current_max_mA": 30, "output_current_max_mA": null,
-  "i2c_addresses": ["0x3c"], "dimensions_mm": {"l": 27.3, "w": 27.8, "h": 3.7}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 2.5}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": 3.3,
+  "supply_voltage_max": 5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 20,
+  "current_max_mA": 30,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x3c"
+  ],
+  "dimensions_mm": {
+    "l": 27.3,
+    "w": 27.8,
+    "h": 3.7
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 2.5
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf",
-  "arduino_library": {"name": "Adafruit SSD1306", "version": "2.5.13", "include": "#include <Adafruit_SSD1306.h>",
-    "init_snippet": "Adafruit_SSD1306 display(128, 64, &Wire, -1);\n// in setup():\nif (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { Serial.println(\"SSD1306 not found\"); }\ndisplay.clearDisplay();"},
+  "arduino_library": {
+    "name": "Adafruit SSD1306",
+    "version": "2.5.13",
+    "include": "#include <Adafruit_SSD1306.h>",
+    "init_snippet": "Adafruit_SSD1306 display(128, 64, &Wire, -1);\n// in setup():\nif (!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) { Serial.println(\"SSD1306 not found\"); }\ndisplay.clearDisplay();"
+  },
   "support_parts": [],
   "notes": "Mounted on a 4-pin header. Pin order varies between vendors (some are VCC-GND-SCL-SDA) - check the specific module. Active area ~21.7 x 10.9 mm. Modules usually include I2C pull-ups.",
   "verified": false,
-  "verify_todo": ["no MPN/LCSC: generic module, pick a specific vendor SKU", "pin order", "dimensions_mm", "active area", "current", "onboard pull-up values", "arduino_library.version", "price_usd"]
+  "verify_todo": [
+    "no MPN/LCSC: generic module, pick a specific vendor SKU",
+    "pin order",
+    "dimensions_mm",
+    "active area",
+    "current",
+    "onboard pull-up values",
+    "arduino_library.version",
+    "price_usd",
+    "mech.mount_height_mm (header + module stack height)"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "display_window",
+    "edge": null,
+    "mount_height_mm": 12.5,
+    "window_mm": {
+      "w": 21.7,
+      "h": 10.9
+    }
+  }
 }

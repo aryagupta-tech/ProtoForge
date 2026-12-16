@@ -29,5 +29,11 @@ export const Enclosure = z.object({
     }),
   ),
   files: z.object({ base_stl: z.string(), lid_stl: z.string() }),
+  /** Where the board's bottom-left corner sits inside the base (mm; z = board bottom surface). */
+  board_offset: z.object({ x: z.number(), y: z.number(), z: z.number() }),
+  lid_z: z.number(),
+  fit: z.array(z.object({ id: z.string(), passed: z.boolean(), message: z.string(), measured: z.number().nullable() })),
+  triangles: z.object({ base: z.number(), lid: z.number() }),
+  volume_cm3: z.number(),
 })
 export type Enclosure = z.infer<typeof Enclosure>

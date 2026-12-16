@@ -24,6 +24,10 @@ export const SelectedPart = z.object({
   qty: z.number().int().positive(),
   rationale: Rationale,
   source: z.enum(['llm', 'rule']),
+  /** Ref of the part that required this support part, if any. */
+  parent: z.string().nullable(),
+  /** Pin number -> net token for support parts (resolved in the netlist stage). */
+  nets: z.record(z.string(), z.string()).nullable(),
 })
 export type SelectedPart = z.infer<typeof SelectedPart>
 

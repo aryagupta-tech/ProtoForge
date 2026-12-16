@@ -1,0 +1,7 @@
+{
+  "task": "pins",
+  "provider": "nexus",
+  "model": "deepseek-v4p1-flash-1214-ultrafast",
+  "raw": "{\"assignments\":[{\"signal\":\"BUTTON_1\",\"mcu_pin\":\"GPIO0\",\"rationale\":\"GPIO0 is a non-strapping GPIO with ADC/PWM support, suitable for a simple button input.\"},{\"signal\":\"BUTTON_2\",\"mcu_pin\":\"GPIO1\",\"rationale\":\"GPIO1 is a non-strapping GPIO adjacent to GPIO0, keeping the button group contiguous.\"},{\"signal\":\"BUTTON_3\",\"mcu_pin\":\"GPIO3\",\"rationale\":\"GPIO3 is a non-strapping GPIO that continues the button grouping without using strapping pins.\"},{\"signal\":\"BUTTON_4\",\"mcu_pin\":\"GPIO4\",\"rationale\":\"GPIO4 is a non-strapping GPIO with I2C/PWM capability, usable as a plain GPIO button input.\"},{\"signal\":\"LED_DATA\",\"mcu_pin\":\"GPIO5\",\"rationale\":\"GPIO5 is a non-strapping GPIO with PWM support, suitable for driving an LED data line.\"}]}",
+  "recorded_at": "2026-12-16T14:18:57.026Z"
+}

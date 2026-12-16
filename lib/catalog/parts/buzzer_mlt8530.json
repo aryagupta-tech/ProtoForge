@@ -1,25 +1,109 @@
 {
-  "id": "buzzer_mlt8530", "mpn": "MLT-8530", "manufacturer": "Jiangsu Huaneng", "lcsc": "C94599",
-  "category": "audio", "capability_tags": ["audible_alert", "buzzer_passive"],
+  "id": "buzzer_mlt8530",
+  "mpn": "MLT-8530",
+  "manufacturer": "Jiangsu Huaneng",
+  "lcsc": "C94599",
+  "category": "audio",
+  "capability_tags": [
+    "audible_alert",
+    "buzzer_passive"
+  ],
   "description": "Passive magnetic SMD buzzer, 8.5 x 8.5 mm, ~2.7 kHz resonance, needs PWM drive",
   "footprint": "custom:buzzer_8530",
   "pins": [
-    {"name": "P", "number": "1", "functions": ["passive"], "voltage_domain": "3V3"},
-    {"name": "N", "number": "2", "functions": ["passive"], "voltage_domain": null}
+    {
+      "name": "P",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "N",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$DRIVE"
+    }
   ],
-  "supply_voltage_min": 2.5, "supply_voltage_max": 4.5, "logic_voltage": null,
-  "current_typ_mA": 0, "current_max_mA": 100, "output_current_max_mA": null,
-  "i2c_addresses": [], "dimensions_mm": {"l": 8.5, "w": 8.5, "h": 3.0}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 0.3}, {"qty": 10, "unit_usd": 0.25}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": 2.5,
+  "supply_voltage_max": 4.5,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 100,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 8.5,
+    "w": 8.5,
+    "h": 3
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.3
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.25
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://datasheet.lcsc.com/lcsc/1811141116_Jiangsu-Huaneng-Elec-MLT-8530_C94599.pdf",
   "arduino_library": null,
   "support_parts": [
-    {"catalog_id": "mmbt3904", "qty": 1, "purpose": "low-side NPN switch: GPIO cannot source buzzer current"},
-    {"catalog_id": "res_1k_0603", "qty": 1, "purpose": "NPN base resistor"},
-    {"catalog_id": "diode_1n4148w", "qty": 1, "purpose": "flyback diode across the inductive buzzer"}
+    {
+      "catalog_id": "mmbt3904",
+      "qty": 1,
+      "purpose": "low-side NPN switch: GPIO cannot source buzzer current",
+      "nets": {
+        "1": "$BASE",
+        "2": "GND",
+        "3": "$DRIVE"
+      }
+    },
+    {
+      "catalog_id": "res_1k_0603",
+      "qty": 1,
+      "purpose": "NPN base resistor",
+      "nets": {
+        "1": "$SIG",
+        "2": "$BASE"
+      }
+    },
+    {
+      "catalog_id": "diode_1n4148w",
+      "qty": 1,
+      "purpose": "flyback diode across the inductive buzzer",
+      "nets": {
+        "1": "3V3",
+        "2": "$DRIVE"
+      }
+    }
   ],
   "notes": "current_typ_mA = 0 because it only draws current while alerting. Drive with tone()/LEDC at the resonant frequency. Needs a sound hole in the enclosure.",
   "verified": false,
-  "verify_todo": ["rated voltage range", "current_max_mA", "resonant frequency", "footprint", "price_usd"]
+  "verify_todo": [
+    "rated voltage range",
+    "current_max_mA",
+    "resonant frequency",
+    "footprint",
+    "price_usd"
+  ],
+  "mcu_signal": {
+    "name": "BUZZER",
+    "needs": "pwm",
+    "chain": false
+  },
+  "mech": {
+    "feature": "buzzer",
+    "edge": null,
+    "mount_height_mm": 3
+  }
 }

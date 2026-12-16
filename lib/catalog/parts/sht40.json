@@ -1,24 +1,110 @@
 {
-  "id": "sht40", "mpn": "SHT40-AD1B-R2", "manufacturer": "Sensirion", "lcsc": null,
-  "category": "sensor", "capability_tags": ["sense_temperature", "sense_humidity", "i2c"],
+  "id": "sht40",
+  "mpn": "SHT40-AD1B-R2",
+  "manufacturer": "Sensirion",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "sense_temperature",
+    "sense_humidity",
+    "i2c"
+  ],
   "description": "Digital temperature (+/-0.2 C typ) and relative humidity (+/-1.8 %RH typ) sensor, I2C",
   "footprint": "dfn4_1.5x1.5",
   "pins": [
-    {"name": "SDA", "number": "1", "functions": ["i2c_sda"], "voltage_domain": "3V3"},
-    {"name": "SCL", "number": "2", "functions": ["i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "VDD", "number": "3", "functions": ["power"], "voltage_domain": "3V3"},
-    {"name": "VSS", "number": "4", "functions": ["ground"], "voltage_domain": null}
+    {
+      "name": "SDA",
+      "number": "1",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "2",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "VDD",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "VSS",
+      "number": "4",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
   ],
-  "supply_voltage_min": 1.08, "supply_voltage_max": 3.6, "logic_voltage": 3.3,
-  "current_typ_mA": 0.32, "current_max_mA": 0.5, "output_current_max_mA": null,
-  "i2c_addresses": ["0x44"], "dimensions_mm": {"l": 1.5, "w": 1.5, "h": 0.5}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 1.6}, {"qty": 10, "unit_usd": 1.35}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": 1.08,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.32,
+  "current_max_mA": 0.5,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x44"
+  ],
+  "dimensions_mm": {
+    "l": 1.5,
+    "w": 1.5,
+    "h": 0.5
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.6
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.35
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://sensirion.com/media/documents/33FD6951/662A593A/HT_DS_Datasheet_SHT4x.pdf",
-  "arduino_library": {"name": "Adafruit SHT4x Library", "version": "1.0.5", "include": "#include <Adafruit_SHT4x.h>",
-    "init_snippet": "Adafruit_SHT4x sht4;\n// in setup():\nif (!sht4.begin()) { Serial.println(\"SHT40 not found\"); }\nsht4.setPrecision(SHT4X_HIGH_PRECISION);"},
-  "support_parts": [{"catalog_id": "cap_100nf_0603", "qty": 1, "purpose": "VDD decoupling"}],
+  "arduino_library": {
+    "name": "Adafruit SHT4x Library",
+    "version": "1.0.5",
+    "include": "#include <Adafruit_SHT4x.h>",
+    "init_snippet": "Adafruit_SHT4x sht4;\n// in setup():\nif (!sht4.begin()) { Serial.println(\"SHT40 not found\"); }\nsht4.setPrecision(SHT4X_HIGH_PRECISION);"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
   "notes": "Place away from MCU, LDO and SCD40 (which self-heats) and under a vent; slots in the PCB around it reduce thermal coupling.",
   "verified": false,
-  "verify_todo": ["lcsc", "pins[].number", "current_typ_mA", "current_max_mA", "footprint name in tscircuit", "arduino_library.version", "price_usd"]
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "current_typ_mA",
+    "current_max_mA",
+    "footprint name in tscircuit",
+    "arduino_library.version",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "vent",
+    "edge": null,
+    "mount_height_mm": 0.5
+  }
 }

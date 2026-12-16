@@ -1,42 +1,280 @@
 {
-  "id": "esp32_c3_mini_1", "mpn": "ESP32-C3-MINI-1-N4", "manufacturer": "Espressif Systems", "lcsc": null,
-  "category": "mcu", "capability_tags": ["mcu", "wifi", "ble", "i2c", "adc", "pwm", "usb_native"],
+  "id": "esp32_c3_mini_1",
+  "mpn": "ESP32-C3-MINI-1-N4",
+  "manufacturer": "Espressif Systems",
+  "lcsc": null,
+  "category": "mcu",
+  "capability_tags": [
+    "mcu",
+    "wifi",
+    "ble",
+    "i2c",
+    "adc",
+    "pwm",
+    "usb_native"
+  ],
   "description": "RISC-V MCU module, 4 MB flash, Wi-Fi 4 + BLE 5, PCB antenna, native USB-Serial/JTAG on GPIO18/19",
   "footprint": "custom:esp32_c3_mini_1",
   "pins": [
-    {"name": "3V3", "number": "3", "functions": ["power"], "voltage_domain": "3V3"},
-    {"name": "GND", "number": "1", "functions": ["ground"], "voltage_domain": null},
-    {"name": "EN", "number": "8", "functions": ["enable"], "voltage_domain": "3V3"},
-    {"name": "GPIO0", "number": "12", "functions": ["gpio", "adc", "pwm"], "voltage_domain": "3V3"},
-    {"name": "GPIO1", "number": "13", "functions": ["gpio", "adc", "pwm"], "voltage_domain": "3V3"},
-    {"name": "GPIO2", "number": "5", "functions": ["gpio", "adc", "pwm", "strapping"], "voltage_domain": "3V3"},
-    {"name": "GPIO3", "number": "6", "functions": ["gpio", "adc", "pwm"], "voltage_domain": "3V3"},
-    {"name": "GPIO4", "number": "18", "functions": ["gpio", "adc", "pwm", "i2c_sda", "i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "GPIO5", "number": "19", "functions": ["gpio", "pwm", "i2c_sda", "i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "GPIO6", "number": "20", "functions": ["gpio", "pwm", "i2c_sda", "i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "GPIO7", "number": "21", "functions": ["gpio", "pwm", "i2c_sda", "i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "GPIO8", "number": "22", "functions": ["gpio", "pwm", "strapping"], "voltage_domain": "3V3"},
-    {"name": "GPIO9", "number": "23", "functions": ["gpio", "strapping"], "voltage_domain": "3V3"},
-    {"name": "GPIO10", "number": "16", "functions": ["gpio", "pwm", "i2c_sda", "i2c_scl"], "voltage_domain": "3V3"},
-    {"name": "GPIO18", "number": "26", "functions": ["usb_dm", "avoid"], "voltage_domain": "3V3"},
-    {"name": "GPIO19", "number": "27", "functions": ["usb_dp", "avoid"], "voltage_domain": "3V3"},
-    {"name": "GPIO20", "number": "30", "functions": ["uart_rx", "avoid"], "voltage_domain": "3V3"},
-    {"name": "GPIO21", "number": "31", "functions": ["uart_tx", "avoid"], "voltage_domain": "3V3"}
+    {
+      "name": "3V3",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "EN",
+      "number": "8",
+      "functions": [
+        "enable"
+      ],
+      "voltage_domain": "3V3",
+      "net": "EN"
+    },
+    {
+      "name": "GPIO0",
+      "number": "12",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO1",
+      "number": "13",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO2",
+      "number": "5",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO3",
+      "number": "6",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO4",
+      "number": "18",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO5",
+      "number": "19",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO6",
+      "number": "20",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO7",
+      "number": "21",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO8",
+      "number": "22",
+      "functions": [
+        "gpio",
+        "pwm",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO9",
+      "number": "23",
+      "functions": [
+        "gpio",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO10",
+      "number": "16",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO18",
+      "number": "26",
+      "functions": [
+        "usb_dm",
+        "avoid"
+      ],
+      "voltage_domain": "3V3",
+      "net": "USB_DM"
+    },
+    {
+      "name": "GPIO19",
+      "number": "27",
+      "functions": [
+        "usb_dp",
+        "avoid"
+      ],
+      "voltage_domain": "3V3",
+      "net": "USB_DP"
+    },
+    {
+      "name": "GPIO20",
+      "number": "30",
+      "functions": [
+        "uart_rx",
+        "avoid"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO21",
+      "number": "31",
+      "functions": [
+        "uart_tx",
+        "avoid"
+      ],
+      "voltage_domain": "3V3"
+    }
   ],
-  "supply_voltage_min": 3.0, "supply_voltage_max": 3.6, "logic_voltage": 3.3,
-  "current_typ_mA": 85, "current_max_mA": 350, "output_current_max_mA": null,
-  "i2c_addresses": [], "dimensions_mm": {"l": 16.6, "w": 13.2, "h": 2.4}, "value": null,
-  "price_usd": [{"qty": 1, "unit_usd": 2.2}, {"qty": 10, "unit_usd": 1.95}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 85,
+  "current_max_mA": 350,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 16.6,
+    "w": 13.2,
+    "h": 2.4
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 2.2
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.95
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
   "arduino_library": null,
   "support_parts": [
-    {"catalog_id": "cap_100nf_0603", "qty": 1, "purpose": "3V3 decoupling at module"},
-    {"catalog_id": "cap_10uf_0603", "qty": 1, "purpose": "3V3 bulk capacitance for RF current bursts"},
-    {"catalog_id": "res_10k_0603", "qty": 1, "purpose": "EN pull-up"},
-    {"catalog_id": "cap_1uf_0603", "qty": 1, "purpose": "EN RC power-on delay"}
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "3V3 decoupling at module",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "3V3 bulk capacitance for RF current bursts",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_10k_0603",
+      "qty": 1,
+      "purpose": "EN pull-up",
+      "nets": {
+        "1": "3V3",
+        "2": "EN"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "EN RC power-on delay",
+      "nets": {
+        "1": "EN",
+        "2": "GND"
+      }
+    }
   ],
   "notes": "Board FQBN esp32:esp32:esp32c3 (enable USB CDC on boot). GPIO2/8/9 are strapping pins; GPIO9 low at reset enters download mode. GPIO18/19 reserved for native USB; GPIO20/21 for UART0 log. Keep antenna end at a board edge with no copper underneath.",
   "verified": false,
-  "verify_todo": ["lcsc", "pins[].number (module pad numbers)", "current_typ_mA", "current_max_mA", "price_usd", "antenna keep-out dimensions"]
+  "verify_todo": [
+    "lcsc",
+    "pins[].number (module pad numbers)",
+    "current_typ_mA",
+    "current_max_mA",
+    "price_usd",
+    "antenna keep-out dimensions"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "antenna",
+    "edge": "any",
+    "mount_height_mm": 2.4
+  }
 }

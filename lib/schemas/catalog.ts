@@ -16,6 +16,13 @@ export const Pin = z.object({
   number: z.string(),
   functions: z.array(PinFunction),
   voltage_domain: z.string().nullable(),
+  /**
+   * Net token this pin always connects to. Global nets: GND, 3V3, VBUS, EN, CC1, CC2,
+   * USB_DP, USB_DM, I2C_SDA, I2C_SCL. "$X" tokens are local to the owning instance
+   * ($SIG = the MCU signal assigned to it, $NEXT = next device in a chain). "" = no connection.
+   * Omitted: derived from functions (ground -> GND, power -> voltage_domain, i2c_* -> bus).
+   */
+  net: z.string().optional(),
 })
 
 export const PriceBreak = z.object({
@@ -27,6 +34,8 @@ export const SupportPart = z.object({
   catalog_id: z.string(),
   qty: z.number().int().positive(),
   purpose: z.string(),
+  /** pin number -> net token, same token rules as Pin.net, "$X" resolving against the parent. */
+  nets: z.record(z.string(), z.string()).optional(),
 })
 
 export const Part = z.object({
@@ -59,6 +68,18 @@ export const Part = z.object({
     .object({ name: z.string(), version: z.string(), include: z.string(), init_snippet: z.string() })
     .nullable(),
   support_parts: z.array(SupportPart),
+  /** The MCU signal this part needs, if any (e.g. a buzzer needs a PWM pin). */
+  mcu_signal: z
+    .object({ name: z.string(), needs: z.enum(['gpio', 'pwm']), chain: z.boolean() })
+    .nullable(),
+  /** Mechanical role for the enclosure. */
+  mech: z.object({
+    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna']).nullable(),
+    edge: z.enum(['any']).nullable(),
+    mount_height_mm: z.number().nonnegative(),
+    /** Visible opening the enclosure must leave (e.g. a display's active area), mm. */
+    window_mm: z.object({ w: z.number().positive(), h: z.number().positive() }).optional(),
+  }),
   notes: z.string(),
   /** False until every field has been checked against the datasheet. */
   verified: z.boolean(),

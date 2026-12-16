@@ -23,12 +23,14 @@ Rules:
 - Cover every required function. One part may cover several functions (list all of them in "functions"), but only functions listed in that part's capabilities.
 - Prefer the fewest parts, then accuracy for the user's stated needs, then cost.
 - If no candidate can meet a function, put it in "unmet" with the reason. Do not force a bad fit.
+- Electrical compatibility (logic levels, supply rails, current budget) is checked afterwards by code, which adds fixes. Never mark a function unmet for that reason: choose the part and mention the concern in its rationale.
+- qty: the number of instances the user asked for (e.g. "4 keys" = 4 switches; "an LED under each key" = 4 LEDs).
 - Rationale: one line, concrete (e.g. "SHT40: +/-0.2 C accuracy, I2C, 3.3 V, $1.60").
 - Do not add power, regulator, passive or support parts. They are added automatically.`
 
 export const partsStage: Stage<Spec, PartSelection> = {
   id: 'parts',
-  version: 1,
+  version: 3,
   async run(spec, ctx) {
     const unmet: PartSelection['unmet'] = []
 
@@ -91,16 +93,20 @@ export const partsStage: Stage<Spec, PartSelection> = {
     // ---- Deterministic assembly: refs, power path, support parts. ----
     const counters = new Map<string, number>()
     const parts: SelectedPart[] = []
-    const add = (catalog_id: string, role: string, rationale: string, source: 'llm' | 'rule'): string => {
+    const add = (
+      catalog_id: string, role: string, rationale: string, source: 'llm' | 'rule',
+      parent: string | null = null, nets: Record<string, string> | null = null,
+    ): string => {
       const p = getPart(catalog_id)
       const pre = prefixFor(p)
       const n = (counters.get(pre) ?? 0) + 1
       counters.set(pre, n)
       const ref = `${pre}${n}`
-      parts.push({ ref, catalog_id, role, qty: 1, rationale, source })
+      parts.push({ ref, catalog_id, role, qty: 1, rationale, source, parent, nets })
       // Datasheet-mandated support parts for this instance (recursive).
       for (const s of p.support_parts)
-        for (let i = 0; i < s.qty; i++) add(s.catalog_id, `${s.purpose} (${ref})`, `Required by ${p.mpn}: ${s.purpose}`, 'rule')
+        for (let i = 0; i < s.qty; i++)
+          add(s.catalog_id, `${s.purpose} (${ref})`, `Required by ${p.mpn}: ${s.purpose}`, 'rule', ref, s.nets ?? null)
       return ref
     }
 
@@ -114,8 +120,9 @@ export const partsStage: Stage<Spec, PartSelection> = {
 
     const i2cDevices = parts.filter((p) => getPart(p.catalog_id).i2c_addresses.length > 0)
     if (i2cDevices.length) {
-      add('res_4k7_0603', 'I2C SDA pull-up', `I2C bus with ${i2cDevices.length} device(s) needs pull-ups`, 'rule')
-      add('res_4k7_0603', 'I2C SCL pull-up', `I2C bus with ${i2cDevices.length} device(s) needs pull-ups`, 'rule')
+      const why = `I2C bus with ${i2cDevices.length} device${i2cDevices.length === 1 ? '' : 's'} needs pull-ups`
+      add('res_4k7_0603', 'I2C SDA pull-up', why, 'rule', null, { '1': '3V3', '2': 'I2C_SDA' })
+      add('res_4k7_0603', 'I2C SCL pull-up', why, 'rule', null, { '1': '3V3', '2': 'I2C_SCL' })
     }
 
     const alternatives = [...candidates].map(([fn, ps]) => ({ role: fn, catalog_ids: ps.map((p) => p.id) }))

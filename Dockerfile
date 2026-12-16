@@ -1,13 +1,16 @@
-# ProtoForge: one image runs the Next.js UI (:3000) and the Hono API (:8787).
-# Milestone M1 adds arduino-cli + the esp32 core to this image for firmware compiles.
+# ProtoForge: one image runs the Next.js UI (:3000), the Hono API (:8787) and the isolated
+# tscircuit PCB worker (pcb-worker/, its own dependencies because it needs zod 3).
 FROM node:24-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
+COPY pcb-worker/package.json pcb-worker/package-lock.json ./pcb-worker/
+RUN cd pcb-worker && npm ci --no-audit --no-fund
 
 FROM node:24-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/pcb-worker/node_modules ./pcb-worker/node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build

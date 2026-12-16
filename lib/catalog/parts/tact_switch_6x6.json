@@ -1,0 +1,78 @@
+{
+  "id": "tact_switch_6x6",
+  "mpn": "TS-1187A-B-A-B",
+  "manufacturer": "XKB Connection",
+  "lcsc": null,
+  "category": "switch",
+  "capability_tags": [
+    "button_input"
+  ],
+  "description": "SMD tactile switch, 5.1 x 5.1 mm body, 4 pads (2 pairs), momentary",
+  "footprint": "pushbutton",
+  "pins": [
+    {
+      "name": "A",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "B",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": 12,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 50,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 5.1,
+    "w": 5.1,
+    "h": 1.5
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.04
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.03
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
+  "datasheet_url": "https://www.lcsc.com/search?q=TS-1187A-B-A-B",
+  "arduino_library": null,
+  "mcu_signal": {
+    "name": "BUTTON",
+    "needs": "gpio",
+    "chain": false
+  },
+  "mech": {
+    "feature": "button",
+    "edge": null,
+    "mount_height_mm": 1.5
+  },
+  "support_parts": [],
+  "notes": "Read with the MCU internal pull-up (INPUT_PULLUP); pressed = LOW. Needs a plunger/key cap through the lid.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "mpn and body size",
+    "pad pairing",
+    "price_usd"
+  ]
+}

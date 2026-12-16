@@ -1,0 +1,113 @@
+/**
+ * ProtoForge PCB worker (isolated: tscircuit needs zod 3).
+ * stdin:  { width, height, holes[], parts[], route }
+ * stdout: { ok, stats, errors[], warnings[], routed, pcb_svg, schematic_svg, gerbers{}, drill, pick_place[] }
+ */
+import { createElement as h } from 'react'
+import { RootCircuit } from '@tscircuit/core'
+import { convertCircuitJsonToPcbSvg, convertCircuitJsonToSchematicSvg } from 'circuit-to-svg'
+import {
+  convertSoupToGerberCommands, stringifyGerberCommandLayers,
+  convertSoupToExcellonDrillCommands, stringifyExcellonDrill,
+} from 'circuit-json-to-gerber'
+
+const read = async () => { let s = ''; for await (const c of process.stdin) s += c; return JSON.parse(s) }
+const netId = (n) => (/^[0-9]/.test(n) ? `V${n}` : n).replace(/[^A-Za-z0-9_]/g, '_')
+
+/** Approximate pads for parts without a matching built-in footprint (flagged in the report). */
+function customFootprint(p) {
+  const n = p.pins.length
+  const L = p.body.l, W = p.body.w
+  const pads = []
+  if (p.edge === 'left') {
+    // Edge connector: one row of pads on the board-facing side.
+    const pitch = Math.min(1.0, (W - 1) / Math.max(1, n - 1))
+    p.pins.forEach((_, i) => pads.push({ x: L / 2 - 0.6, y: (i - (n - 1) / 2) * pitch, w: 1.2, h: Math.max(0.3, pitch * 0.6) }))
+  } else if (n <= 8) {
+    const per = Math.ceil(n / 2)
+    const pitch = Math.min(1.27, (W - 0.6) / Math.max(1, per - 1 || 1))
+    // Two rows; small bodies get their pads pushed outward so the rows never touch (>= 0.25 mm apart).
+    const cx = Math.max(L / 2 - 0.3, 0.6)
+    const w = Math.min(0.9, 2 * (cx - 0.125))
+    const h = Math.min(Math.max(0.3, pitch * 0.55), pitch - 0.2)
+    p.pins.forEach((_, i) => {
+      const side = i < per ? -1 : 1
+      const k = i < per ? i : n - 1 - i
+      pads.push({ x: side * cx, y: ((per - 1) / 2 - k) * pitch, w, h })
+    })
+  } else {
+    // Module: pads down the left side, along the bottom, up the right side.
+    const sides = [Math.ceil(n / 3), Math.floor(n / 3), n - Math.ceil(n / 3) - Math.floor(n / 3)]
+    let i = 0
+    const pitch = 0.8
+    for (let k = 0; k < sides[0]; k++, i++) pads.push({ x: -L / 2 + 0.4, y: W / 2 - 2 - k * pitch, w: 0.8, h: 0.4 })
+    for (let k = 0; k < sides[1]; k++, i++) pads.push({ x: -L / 2 + 2 + k * pitch, y: -W / 2 + 0.4, w: 0.4, h: 0.8 })
+    for (let k = 0; k < sides[2]; k++, i++) pads.push({ x: L / 2 - 0.4, y: -W / 2 + 2 + k * pitch, w: 0.8, h: 0.4 })
+  }
+  return h('footprint', {}, ...pads.map((pd, i) =>
+    h('smtpad', { key: i, shape: 'rect', width: `${pd.w}mm`, height: `${pd.h}mm`, pcbX: `${pd.x}mm`, pcbY: `${pd.y}mm`, portHints: [`pin${i + 1}`] })))
+}
+
+function labels(p) {
+  const seen = new Map()
+  const out = {}
+  p.pins.forEach((pin, i) => {
+    let base = String(pin.name).replace(/[^A-Za-z0-9_]/g, '_') || `P${i + 1}`
+    if (/^[0-9]/.test(base)) base = `P${base}`
+    const k = (seen.get(base) ?? 0) + 1
+    seen.set(base, k)
+    out[`pin${i + 1}`] = k === 1 ? base : `${base}_${k}`
+  })
+  return out
+}
+
+const input = await read()
+const t0 = Date.now()
+const W = input.width, H = input.height
+const kids = []
+for (const p of input.parts) {
+  const common = { key: p.ref, name: p.ref, pcbX: `${(p.x - W / 2).toFixed(3)}mm`, pcbY: `${(p.y - H / 2).toFixed(3)}mm`, pcbRotation: p.rotation }
+  const footprint = p.builtin ? p.footprint : customFootprint(p)
+  kids.push(h('chip', { ...common, footprint, pinLabels: labels(p), manufacturerPartNumber: p.mpn }))
+}
+for (const [i, hole] of input.holes.entries())
+  kids.push(h('hole', { key: `hole${i}`, diameter: `${hole.d}mm`, pcbX: `${hole.x - W / 2}mm`, pcbY: `${hole.y - H / 2}mm` }))
+const netNames = new Set()
+for (const p of input.parts)
+  p.pins.forEach((pin, i) => {
+    if (!pin.net) return
+    netNames.add(pin.net)
+    kids.push(h('trace', { key: `${p.ref}-${i}`, from: `.${p.ref} > .pin${i + 1}`, to: `net.${netId(pin.net)}` }))
+  })
+
+const circuit = new RootCircuit()
+circuit.add(h('board', { width: `${W}mm`, height: `${H}mm`, routingDisabled: !input.route }, ...kids))
+await circuit.renderUntilSettled()
+const cj = circuit.getCircuitJson()
+
+const stats = {}
+for (const e of cj) stats[e.type] = (stats[e.type] ?? 0) + 1
+const errors = cj.filter((e) => /error/.test(e.type)).map((e) => `${e.type}: ${e.message ?? ''}`.slice(0, 300))
+const warnings = cj.filter((e) => /warning/.test(e.type) && !/missing_manufacturer|unnamed_trace|missing_sheet/.test(e.type)).map((e) => `${e.type}: ${e.message ?? ''}`.slice(0, 200))
+
+const gerbers = stringifyGerberCommandLayers(convertSoupToGerberCommands(cj))
+const drill = stringifyExcellonDrill(convertSoupToExcellonDrillCommands({ circuitJson: cj, is_plated: true }))
+const names = new Map(cj.filter((e) => e.type === 'source_component').map((e) => [e.source_component_id, e.name]))
+const pick_place = cj.filter((e) => e.type === 'pcb_component').map((e) => ({
+  ref: names.get(e.source_component_id), x: +(e.center.x + W / 2).toFixed(3), y: +(e.center.y + H / 2).toFixed(3), rotation: e.rotation ?? 0, layer: e.layer ?? 'top',
+}))
+
+process.stdout.write(JSON.stringify({
+  ok: true,
+  ms: Date.now() - t0,
+  stats,
+  errors,
+  warnings: [...new Set(warnings)].slice(0, 40),
+  nets: netNames.size,
+  routed: { traces: stats.pcb_trace ?? 0, connections: input.parts.reduce((s, p) => s + p.pins.filter((x) => x.net).length, 0) },
+  pcb_svg: convertCircuitJsonToPcbSvg(cj),
+  schematic_svg: convertCircuitJsonToSchematicSvg(cj),
+  gerbers,
+  drill,
+  pick_place,
+}))

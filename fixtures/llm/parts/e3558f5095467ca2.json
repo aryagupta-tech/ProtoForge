@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\n\"catalog_id\": \"esp32_c3_mini_1\",\n\"rationale\": \"Only MCU candidate; native USB for HID keyboard/macro reporting, GPIO for 4 buttons, and RMT/PWM for WS2812 data line.\"\n},\n\"choices\": [\n{\n\"catalog_id\": \"tact_switch_6x6\",\n\"qty\": 4,\n\"functions\": [\"button_input\"],\n\"rationale\": \"TS-1187A-B-A-B: momentary tactile switch, $0.04 each, read with internal pull-ups; 4 units for the 4 macro keys.\"\n},\n{\n\"catalog_id\": \"ws2812b_5050\",\n\"qty\": 4,\n\"functions\": [\"rgb_led\", \"rgb_led\"],\n\"rationale\": \"WS2812B: addressable RGB, one per key, daisy-chained on a single data pin, $0.12 each. Note: 3.3 V GPIO is below the 0.7xVDD data threshold at 5 V supply — flag for level-shift fix.\"\n}\n],\n\"unmet\": []\n}",
+  "recorded_at": "2026-12-16T14:05:53.555Z"
+}

@@ -1,17 +1,73 @@
 {
-  "id": "cap_100nf_0603", "mpn": "CC0603KRX7R9BB104", "manufacturer": "YAGEO", "lcsc": "C14663",
-  "category": "capacitor", "capability_tags": ["capacitor", "passive"],
-  "description": "100 nF 50 V X7R 0603 MLCC", "footprint": "0603",
-  "pins": [
-    {"name": "1", "number": "1", "functions": ["passive"], "voltage_domain": null},
-    {"name": "2", "number": "2", "functions": ["passive"], "voltage_domain": null}
+  "id": "cap_100nf_0603",
+  "mpn": "CC0603KRX7R9BB104",
+  "manufacturer": "YAGEO",
+  "lcsc": "C14663",
+  "category": "capacitor",
+  "capability_tags": [
+    "capacitor",
+    "passive"
   ],
-  "supply_voltage_min": null, "supply_voltage_max": null, "logic_voltage": null,
-  "current_typ_mA": 0, "current_max_mA": 0, "output_current_max_mA": null,
-  "i2c_addresses": [], "dimensions_mm": {"l": 1.6, "w": 0.8, "h": 0.8}, "value": "100nF",
-  "price_usd": [{"qty": 1, "unit_usd": 0.003}, {"qty": 100, "unit_usd": 0.003}],
-  "price_source": "UNVERIFIED estimate - confirm on LCSC", "price_date": "2026-12-15",
+  "description": "100 nF 50 V X7R 0603 MLCC",
+  "footprint": "0603",
+  "pins": [
+    {
+      "name": "1",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "2",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 1.6,
+    "w": 0.8,
+    "h": 0.8
+  },
+  "value": "100nF",
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.003
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.003
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
   "datasheet_url": "https://www.lcsc.com/product-detail/C14663.html",
-  "arduino_library": null, "support_parts": [], "notes": "JLCPCB basic part (no extended-part fee) - confirm.",
-  "verified": false, "verify_todo": ["lcsc", "mpn", "voltage rating (caps)", "price_usd"]
+  "arduino_library": null,
+  "support_parts": [],
+  "notes": "JLCPCB basic part (no extended-part fee) - confirm.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "mpn",
+    "voltage rating (caps)",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 0.8
+  }
 }
