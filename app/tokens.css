@@ -27,4 +27,7 @@
   --model-mask: oklch(30% 0.05 160); --model-copper: oklch(72% 0.1 70); --model-part: oklch(30% 0.004 270);
   --model-chip: oklch(19% 0.004 270); --model-glass: oklch(16% 0.02 250); --model-metal: oklch(75% 0.005 270);
   --model-case: oklch(34% 0.004 270); --model-lid: oklch(40% 0.004 270); --model-edge: oklch(82% 0.004 270);
+  /* fabrication layers in the Gerber view */
+  --fab-substrate: oklch(24% 0.03 150); --fab-fcu: oklch(74% 0.13 55); --fab-bcu: oklch(64% 0.11 250);
+  --fab-silk: oklch(96% 0.003 90); --fab-mask: oklch(85% 0.1 160); --fab-drill: oklch(10% 0 0); --fab-edge: oklch(85% 0.12 95);
 }

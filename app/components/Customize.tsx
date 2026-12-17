@@ -68,6 +68,8 @@ export function Customize({ options, spec, applied, busy, onApply }: {
   }
 
   const color = draft.enclosure.color ?? 'black'
+  const defaultShape = spec.form_factor === 'mouse' ? 'mouse' : ['handheld', 'remote', 'wearable'].includes(spec.form_factor) ? 'rounded' : 'box'
+  const defaultMount = spec.form_factor === 'wall_mount' ? 'wall' : spec.form_factor === 'wearable' ? 'strap' : 'none'
   const mask = draft.board.mask ?? 'green'
 
   return (
@@ -136,6 +138,22 @@ export function Customize({ options, spec, applied, busy, onApply }: {
             <select id="corner" name="corner" className="select" value={draft.enclosure.corner_radius ?? 3} onChange={(e) => setEnc('corner_radius', +e.target.value)}>
               {CORNERS.map((r) => <option key={r} value={r}>{r} mm radius</option>)}
             </select>
+          </div>
+        </div>
+        <div className="custom__row">
+          <span className="custom__label" id="shape-l">Shape</span>
+          <div className="seg seg--small" role="radiogroup" aria-labelledby="shape-l">
+            {([['box', 'Box'], ['rounded', 'Rounded'], ['mouse', 'Mouse shell']] as const).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.shape ?? defaultShape) === v} className="seg__btn" onClick={() => setEnc('shape', v)}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div className="custom__row">
+          <span className="custom__label" id="mount-l">Mounting</span>
+          <div className="seg seg--small" role="radiogroup" aria-labelledby="mount-l">
+            {([['none', 'Stands'], ['wall', 'Wall keyholes'], ['strap', 'Strap loops']] as const).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.mount ?? defaultMount) === v} className="seg__btn" onClick={() => setEnc('mount', v)}>{l}</button>
+            ))}
           </div>
         </div>
         <div className="custom__row">

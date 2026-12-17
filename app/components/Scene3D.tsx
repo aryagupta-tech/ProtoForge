@@ -5,6 +5,8 @@
  * Board mode: the PCB outline with its mounting holes; parts drop onto it one after another.
  * Case mode: the generated base and lid STLs with the board inside, pulled apart by `explode`.
  * Colours come from CSS tokens (--model-*), never literals.
+ * `highlight` (assembly steps) lights the named refs and fades everything else; "base", "lid"
+ * and "offboard" name the case parts and the parts that sit on its floor.
  */
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Edges, OrbitControls } from '@react-three/drei'
@@ -38,7 +40,9 @@ function color(css: string) {
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Board({ board, z, tokens, animate, mask }: { board: BoardGeometry; z: number; tokens: Record<string, string>; animate: boolean; mask?: string }) {
+function Board({ board, z, tokens, animate, mask, highlight }: { board: BoardGeometry; z: number; tokens: Record<string, string>; animate: boolean; mask?: string; highlight?: Set<string> }) {
+  const lit = (ref: string) => !highlight || highlight.size === 0 || highlight.has(ref)
+  const boardLit = !highlight || highlight.size === 0 || highlight.has('board')
   const shape = useMemo(() => {
     const s = new THREE.Shape()
     s.moveTo(0, 0); s.lineTo(board.outline.width, 0); s.lineTo(board.outline.width, board.outline.height); s.lineTo(0, board.outline.height); s.closePath()
@@ -60,7 +64,7 @@ function Board({ board, z, tokens, animate, mask }: { board: BoardGeometry; z: n
       const k = animate ? Math.min(1, Math.max(0, (t - i * 0.07) / 0.45)) : 1
       const ease = 1 - Math.pow(1 - k, 3)
       m.position.z = board.thickness + Math.max(c.height, 0.4) / 2 + (1 - ease) * 18
-      ;(m.material as THREE.MeshStandardMaterial).opacity = ease
+      ;(m.material as THREE.MeshStandardMaterial).opacity = ease * (lit(c.ref) ? 1 : 0.18)
     })
   })
   const kind = (ref: string) => board.edge_features.find((f) => f.ref === ref)?.kind
@@ -68,7 +72,7 @@ function Board({ board, z, tokens, animate, mask }: { board: BoardGeometry; z: n
     <group position={[0, 0, z]}>
       <mesh>
         <extrudeGeometry args={[shape, { depth: board.thickness, bevelEnabled: false }]} />
-        <meshStandardMaterial color={color(mask ?? tokens.mask)} roughness={0.6} />
+        <meshStandardMaterial color={color(mask ?? tokens.mask)} roughness={0.6} transparent={!boardLit} opacity={boardLit ? 1 : 0.35} />
         <Edges threshold={30} color={color(tokens.edge)} />
       </mesh>
       {board.mounting_holes.map((h, i) => (
@@ -79,12 +83,13 @@ function Board({ board, z, tokens, animate, mask }: { board: BoardGeometry; z: n
       ))}
       {board.components.map((c, i) => {
         const k = kind(c.ref)
-        const col = k === 'display_window' ? tokens.glass : k === 'usb_c' ? tokens.metal : c.height > 1.2 ? tokens.chip : tokens.part
+        const on = highlight && highlight.size > 0 && highlight.has(c.ref)
+        const col = on ? tokens.edgeHot : k === 'display_window' ? tokens.glass : k === 'usb_c' ? tokens.metal : c.height > 1.2 ? tokens.chip : tokens.part
         return (
           <mesh key={c.ref} ref={(m) => { parts.current[i] = m }} position={[c.center.x, c.center.y, board.thickness + Math.max(c.height, 0.4) / 2]}>
             <boxGeometry args={[Math.max(0.6, c.size.w - 0.8), Math.max(0.4, c.size.h - 0.8), Math.max(c.height, 0.4)]} />
             <meshStandardMaterial color={color(col)} roughness={k === 'display_window' ? 0.2 : 0.5} metalness={k === 'usb_c' ? 0.8 : 0.05} transparent />
-            <Edges threshold={30} color={color(k ? tokens.edgeHot : tokens.edge)} />
+            <Edges threshold={30} color={color(k || on ? tokens.edgeHot : tokens.edge)} />
           </mesh>
         )
       })}
@@ -103,11 +108,11 @@ function Stl({ url, colorCss, edgeCss, z, opacity = 1 }: { url: string; colorCss
   )
 }
 
-function Battery({ o, tokens, lift }: { o: NonNullable<SceneProps['enclosure']>['off_board'][number]; tokens: Record<string, string>; lift: number }) {
+function Battery({ o, tokens, lift, dim }: { o: NonNullable<SceneProps['enclosure']>['off_board'][number]; tokens: Record<string, string>; lift: number; dim: boolean }) {
   return (
     <mesh position={[o.x + o.l / 2, o.y + o.w / 2, o.z + o.h / 2 + lift]}>
       <boxGeometry args={[o.l, o.w, o.h]} />
-      <meshStandardMaterial color={color(tokens.chip)} roughness={0.6} />
+      <meshStandardMaterial color={color(o.feature === 'lens_bottom' ? tokens.glass : tokens.chip)} roughness={0.6} transparent={dim} opacity={dim ? 0.2 : 1} />
       <Edges threshold={20} color={color(tokens.edgeHot)} />
     </mesh>
   )
@@ -126,9 +131,14 @@ export interface SceneProps {
   /** User-chosen filament and solder-mask colours (data, from the customization). */
   caseColor?: string
   maskColor?: string
+  /** Refs to light up (assembly steps); empty or absent lights everything. */
+  highlight?: string[]
 }
 
-export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true, caseColor, maskColor }: SceneProps) {
+export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true, caseColor, maskColor, highlight }: SceneProps) {
+  const hl = useMemo(() => new Set(highlight ?? []), [highlight])
+  const focus = hl.size > 0
+  const dimCase = (part: string) => focus && !hl.has(part)
   const tokens = useTokens()
   const animate = !reduced()
   const inCase = mode === 'case' && enclosure
@@ -144,12 +154,12 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
       <directionalLight position={[-span, span, span]} intensity={0.5} />
       <Suspense fallback={null}>
         <group>
-          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={caseColor ?? tokens.base} edgeCss={tokens.edge} z={0} />}
-          {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} />)}
+          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={caseColor ?? tokens.base} edgeCss={hl.has('base') ? tokens.edgeHot : tokens.edge} z={0} opacity={dimCase('base') ? 0.25 : 1} />}
+          {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} dim={focus && !hl.has('offboard') && !hl.has(o.ref)} />)}
           <group position={[off.x, off.y, 0]}>
-            <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} mask={maskColor} />
+            <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} mask={maskColor} highlight={hl} />
           </group>
-          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={caseColor ?? tokens.lid} edgeCss={tokens.edge} z={explode * 34} opacity={0.92} />}
+          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={caseColor ?? tokens.lid} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 0.92} />}
         </group>
       </Suspense>
       <Rig center={center} span={span} />

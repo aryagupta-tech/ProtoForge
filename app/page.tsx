@@ -2,8 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { FILAMENTS, MASKS, type Bom, type CheckResult, type Customization, type Enclosure, type Filament, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
+import { Assembly } from './components/Assembly'
+import { ChatEdit, type EditEntry } from './components/ChatEdit'
 import { Customize } from './components/Customize'
+import { GerberView } from './components/GerberView'
+import { MyDevices, rememberDevice } from './components/MyDevices'
 import { SafeScene, loadScene } from './components/SafeScene'
+import { Simulator } from './components/Simulator'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import type { ExportArtifact } from '@/lib/pipeline/stages/export'
 import { BoardDrawing } from './components/BoardDrawing'
@@ -23,9 +28,9 @@ const STAGE_DOING: Record<StageId, string> = {
   enclosure: 'Shaping the case around the board', firmware: 'Writing the firmware', checks: 'Checking the design',
   bom: 'Pricing the parts', export: 'Packing the files',
 }
-const VIEWS = ['schematic', 'board', 'case'] as const
+const VIEWS = ['schematic', 'board', 'case', 'try', 'build'] as const
 type View = (typeof VIEWS)[number]
-const VIEW_LABEL: Record<View, string> = { schematic: 'Schematic', board: 'Board', case: 'Case' }
+const VIEW_LABEL: Record<View, string> = { schematic: 'Schematic', board: 'Board', case: 'Case', try: 'Try it', build: 'Build guide' }
 /** Which view to show as each stage lands, while following the build. */
 const FOLLOW: Partial<Record<StageId, View>> = { parts: 'schematic', netlist: 'schematic', pcb: 'board', enclosure: 'case' }
 const DWELL_MS = 1800
@@ -120,6 +125,7 @@ export default function Home() {
   const [view, setView] = useState<View>('schematic')
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [custom, setCustom] = useState<Customization | null>(null)
+  const [edits, setEdits] = useState<EditEntry[]>([])
   const following = useRef(true)
   const followed = useRef(0)
   const showAt = useRef(0)
@@ -141,14 +147,26 @@ export default function Home() {
   // Fetch the 3D viewer early; a failure here is handled where the viewer mounts.
   useEffect(() => { if (projectId) loadScene().catch(() => {}) }, [projectId])
   // The project's saved customization and prompt (for reloads and shared links).
-  useEffect(() => {
-    if (!projectId) { setCustom(null); return }
-    fetch(`/api/projects/${projectId}`).then((r) => (r.ok ? r.json() : null)).then((p) => {
+  const loadProject = (id: string) =>
+    fetch(`/api/projects/${id}`).then((r) => (r.ok ? r.json() : null)).then((p) => {
       if (!p) return
       setCustom(normalizeCustom(p.custom))
+      setEdits(p.edits ?? [])
       setPrompt((cur) => cur || p.prompt)
     }).catch(() => {})
+  useEffect(() => {
+    if (!projectId) { setCustom(null); setEdits([]); return }
+    rememberDevice(projectId)
+    void loadProject(projectId)
   }, [projectId])
+
+  function onEdited(e: EditEntry) {
+    setEdits((cur) => [...cur, e])
+    if (projectId) void loadProject(projectId)
+    following.current = true
+    followed.current = 0
+    showAt.current = 0
+  }
 
   async function applyCustom(next: Customization) {
     if (!projectId) return
@@ -274,6 +292,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+            <MyDevices onOpen={(id) => { following.current = false; setView('case'); setProjectId(id) }} />
           </section>
         </main>
       ) : (
@@ -300,12 +319,17 @@ export default function Home() {
               ))}
 
               {view === 'schematic' && (a.parts ? <Schematic selection={a.parts} netlist={a.netlist} /> : <Wait stage={run.stages.parts.status} doing="Choosing parts" />)}
-              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} maskHex={maskHex} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
+              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} maskHex={maskHex} projectId={projectId} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
               {view === 'case' && (a.enclosure && a.pcb ? <CaseView pcb={a.pcb} enclosure={a.enclosure} caseHex={caseHex} maskHex={maskHex} /> : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
+              {view === 'try' && (a.firmware?.sim && a.spec ? <Simulator key={`${projectId}-${a.firmware.files[0]?.content.length}`} fw={a.firmware} spec={a.spec} /> : <Wait stage={run.stages.firmware.status} doing="Writing the firmware" />)}
+              {view === 'build' && (a.spec && a.netlist && a.pcb && a.enclosure
+                ? <Assembly spec={a.spec} netlist={a.netlist} pcb={a.pcb} enclosure={a.enclosure} firmware={a.firmware} caseHex={caseHex} maskHex={maskHex} mask={custom?.board?.mask ?? 'green'} />
+                : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
             </section>
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
+              chat={a.spec ? <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} /> : null}
               customize={a.parts?.options && a.spec
                 ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
                 : null} />
@@ -321,7 +345,7 @@ function Progress({ run }: { run: ReturnType<typeof derive> }) {
   const failed = STAGE_ORDER.find((s) => run.stages[s].status === 'failed')
   const doneCount = STAGE_ORDER.filter((s) => run.stages[s].status === 'done').length
   const label = failed ? `${STAGE_LABEL[failed]} stopped`
-    : run.finished === 'failed' ? 'Stopped: a requirement cannot be met'
+    : run.finished === 'failed' ? 'Stopped early: read the notes'
     : run.finished === 'needs_input' ? 'Waiting for your answer'
     : run.finished ? 'Package ready'
     : current ? STAGE_DOING[current] : 'Starting'
@@ -347,15 +371,16 @@ function Wait({ stage, doing }: { stage: Status; doing: string }) {
   )
 }
 
-function BoardViews({ pcb, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; maskHex: string }) {
-  const [mode, setMode] = useState<'drawing' | 'copper' | '3d'>('drawing')
+function BoardViews({ pcb, maskHex, projectId }: { pcb: NonNullable<Artifacts['pcb']>; maskHex: string; projectId: string }) {
+  const [mode, setMode] = useState<'drawing' | 'copper' | 'gerbers' | '3d'>('drawing')
   return (
     <div className="view">
       <div className="view__sub seg" role="group" aria-label="Board view">
-        {(['drawing', 'copper', '3d'] as const).map((m) => (
-          <button key={m} type="button" className="seg__btn" aria-pressed={mode === m} onClick={() => setMode(m)}>{m === 'drawing' ? 'Drawing' : m === 'copper' ? 'Copper' : '3D'}</button>
+        {(['drawing', 'copper', 'gerbers', '3d'] as const).map((m) => (
+          <button key={m} type="button" className="seg__btn" aria-pressed={mode === m} onClick={() => setMode(m)}>{m === 'drawing' ? 'Drawing' : m === 'copper' ? 'Copper' : m === 'gerbers' ? 'Gerbers' : '3D'}</button>
         ))}
       </div>
+      {mode === 'gerbers' && <GerberView projectId={projectId} />}
       {mode === 'drawing' && <BoardDrawing board={pcb.board} />}
       {mode === 'copper' && <div className="copper" role="img" aria-label="Routed copper: top layer red, bottom layer blue" dangerouslySetInnerHTML={{ __html: scalable(pcb.pcb_svg) }} />}
       {mode === '3d' && <div className="scene"><SafeScene board={pcb.board} mode="board" maskColor={maskHex} /></div>}
@@ -382,7 +407,7 @@ function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artif
       <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex}
           files={<p className="view__files"><a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Download base STL</a> <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Download lid STL</a></p>} /></div>
       <p className="view__caption">
-        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {enclosure.params.color} base and {enclosure.params.fit} snap-fit lid, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
+        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {enclosure.params.shape === 'mouse' ? 'mouse shell' : enclosure.params.shape === 'rounded' ? 'rounded case' : 'case'}, {enclosure.params.color} base and {enclosure.params.fit} snap-fit lid, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
         <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Lid STL</a>
       </p>
@@ -397,9 +422,10 @@ function scalable(svg: string) {
   return m ? svg.replace('<svg', `<svg viewBox="0 0 ${m[1]} ${m[2]}" preserveAspectRatio="xMidYMid meet"`) : svg
 }
 
-function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize }: {
+function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize, chat }: {
   run: ReturnType<typeof derive>
   customize: React.ReactNode
+  chat: React.ReactNode
   blocking: Spec['open_questions']
   answers: Record<string, string>
   setAnswers: (a: Record<string, string>) => void
@@ -408,6 +434,8 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize 
   const a = run.art
   const open = run.checks.filter((c) => !c.passed && c.severity !== 'info')
   const passed = run.checks.filter((c) => c.passed).length
+  const [tier, setTier] = useState(0)
+  const bought = a.spec?.bought_modules ?? []
   return (
     <aside className="inspect" aria-label="Device">
       {a.spec ? (
@@ -437,10 +465,23 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize 
         <div><dt>Board</dt><dd>{a.pcb ? <span className="num">{a.pcb.board.outline.width} x {a.pcb.board.outline.height} mm</span> : <span className="skel skel--inline" />}</dd></div>
         <div><dt>Case</dt><dd>{a.enclosure ? <span className="num">{a.enclosure.outer.l.toFixed(0)} x {a.enclosure.outer.w.toFixed(0)} x {a.enclosure.outer.h.toFixed(0)} mm</span> : <span className="skel skel--inline" />}</dd></div>
         <div><dt>Parts</dt><dd>{a.parts ? <span className="num">{a.parts.parts.length}</span> : <span className="skel skel--inline" />}</dd></div>
-        <div><dt>Cost per unit</dt><dd>{a.bom ? <span className="num">${a.bom.grand_total_usd.toFixed(2)}</span> : <span className="skel skel--inline" />}</dd></div>
+        <div><dt>Cost per unit</dt><dd>{a.bom ? <span className="num">${(a.bom.tiers?.[0]?.per_unit_usd ?? a.bom.grand_total_usd).toFixed(2)}</span> : <span className="skel skel--inline" />}</dd></div>
         <div><dt>Checks</dt><dd>{a.checks ? <><span className="num">{passed}</span> pass{open.length ? <>, <span className="num">{open.length}</span> to read</> : ''}</> : <span className="skel skel--inline" />}</dd></div>
       </dl>
       {run.models.length > 0 && <p className="inspect__credit">Designed with Fireworks Nexus, served by {run.models.join(' and ')}</p>}
+
+      {(bought.length > 0 || (a.parts?.unmet.length ?? 0) > 0) && (
+        <section className="scope" aria-labelledby="scope-h">
+          <h2 id="scope-h" className="scope__title">What this build covers</h2>
+          {bought.length > 0 && <>
+            <p className="scope__lead">Designed here: the control board, its parts, case and firmware. Bought ready-made:</p>
+            <ul className="scope__list">{bought.map((m) => <li key={m.name}><span className="scope__name">{m.name}</span><span className="scope__why">{m.purpose}. {m.why_bought}</span></li>)}</ul>
+          </>}
+          {a.parts?.unmet.map((u) => <p key={u.requirement} className="scope__gap">Not covered yet: {readable(u.requirement)}. {u.reason}. Everything else is built.</p>)}
+        </section>
+      )}
+
+      {chat}
 
       {customize}
 
@@ -456,7 +497,6 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize 
               </li>
             ))}
           </ul>
-          {a.parts.unmet.map((u) => <p key={u.requirement} className="help help--error">Cannot meet {readable(u.requirement)}: {u.reason}</p>)}
         </details>
       )}
 
@@ -474,6 +514,22 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize 
       {a.bom && (
         <details className="fold">
           <summary>Bill of materials <span className="num quiet">${a.bom.parts_total_usd.toFixed(2)}</span></summary>
+          {a.bom.tiers && (
+            <div className="tiers">
+              <div className="seg seg--small" role="radiogroup" aria-label="Build quantity">
+                {a.bom.tiers.map((t, i) => <button key={t.qty} type="button" role="radio" aria-checked={tier === i} className="seg__btn" onClick={() => setTier(i)}>{t.qty} {t.qty === 1 ? 'unit' : 'units'}</button>)}
+              </div>
+              {(() => { const t = a.bom.tiers![tier] ?? a.bom.tiers![0]; return (
+                <dl className="tiers__figs">
+                  <div><dt>Per unit</dt><dd className="num">${t.per_unit_usd.toFixed(2)}</dd></div>
+                  <div><dt>Parts</dt><dd className="num">${t.parts_usd.toFixed(2)}</dd></div>
+                  <div><dt>Boards</dt><dd className="num">${t.pcb_usd.toFixed(2)}</dd></div>
+                  <div><dt>Printing</dt><dd className="num">${t.print_usd.toFixed(2)}</dd></div>
+                  <div><dt>Total</dt><dd className="num">${t.total_usd.toFixed(2)}</dd></div>
+                </dl>
+              ) })()}
+            </div>
+          )}
           <table className="mini">
             <tbody>
               {a.bom.lines.map((l) => (
@@ -481,6 +537,7 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize 
               ))}
             </tbody>
           </table>
+          {(a.bom.bought?.length ?? 0) > 0 && <p className="fold__note">Not included, bought separately: {a.bom.bought!.map((b) => b.name).join('; ')}.</p>}
           <p className="fold__note">{a.bom.note}</p>
         </details>
       )}
