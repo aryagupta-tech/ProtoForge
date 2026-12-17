@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "deepseek-v4p1-flash-1214-ultrafast",
+  "raw": "{\"mcu\":{\"catalog_id\":\"esp32_c3_mini_1\",\"rationale\":\"ESP32-C3-MINI-1: only MCU candidate; 3.0-3.6 V supply suits LiPo+regulator, I2C for BH1750, GPIO for PIR and WS2812B data, native USB for USB-C recharge/serial; Wi-Fi/BLE left unused per no-wireless requirement.\"},\"choices\":[{\"functions\":[\"sense_motion\"],\"catalog_id\":\"pir_am312\",\"qty\":1,\"rationale\":\"AM312 PIR: 2.7-12 V supply, 0.02 mA standby, digital motion output (~2 s hold, firmware extends to 20 s), $1.20.\"},{\"functions\":[\"sense_light\"],\"catalog_id\":\"bh1750\",\"qty\":1,\"rationale\":\"BH1750: 1-65535 lx 16-bit I2C ambient light sensor, 2.4-3.6 V, 0.12 mA, resolves the 10 lux dark threshold, $0.90.\"},{\"functions\":[\"rgb_led\"],\"catalog_id\":\"ws2812b_5050\",\"qty\":1,\"rationale\":\"WS2812B: addressable RGB LED, single-wire data, runs directly from the 3.5-4.2 V LiPo cell (data threshold ~0.7xVDD is met by 3.3 V GPIO at cell voltage), $0.12.\"}],\"unmet\":[]}",
+  "recorded_at": "2026-12-16T14:58:15.154Z"
+}

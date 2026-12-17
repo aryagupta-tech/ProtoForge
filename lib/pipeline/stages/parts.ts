@@ -7,8 +7,8 @@ import type { Stage } from '../types'
 const MCU_FUNCTIONS: FunctionId[] = ['wifi', 'ble']
 
 const REF_PREFIX: Record<Part['category'], string> = {
-  mcu: 'U', sensor: 'U', regulator: 'U', module: 'U', display: 'DS', audio: 'BZ', led: 'D',
-  switch: 'SW', connector: 'J', transistor: 'Q', resistor: 'R', capacitor: 'C',
+  mcu: 'U', sensor: 'U', regulator: 'U', module: 'M', display: 'DS', audio: 'BZ', led: 'D',
+  switch: 'SW', connector: 'J', transistor: 'Q', resistor: 'R', capacitor: 'C', battery: 'BT', charger: 'U', relay: 'K',
 }
 
 function prefixFor(p: Part): string {
@@ -24,19 +24,21 @@ Rules:
 - Prefer the fewest parts, then accuracy for the user's stated needs, then cost.
 - If no candidate can meet a function, put it in "unmet" with the reason. Do not force a bad fit.
 - Electrical compatibility (logic levels, supply rails, current budget) is checked afterwards by code, which adds fixes. Never mark a function unmet for that reason: choose the part and mention the concern in its rationale.
+- Battery (LiPo) devices: parts that run between 3.5 and 4.2 V (e.g. WS2812B) are powered from the cell automatically. Relays and servos need USB 5 V and stop when unplugged; avoid them on battery unless the user asked for them.
+- Prefer one combined sensor over two when it covers the functions with adequate accuracy (e.g. BME280 for temperature + humidity + pressure).
 - qty: the number of instances the user asked for (e.g. "4 keys" = 4 switches; "an LED under each key" = 4 LEDs).
 - Rationale: one line, concrete (e.g. "SHT40: +/-0.2 C accuracy, I2C, 3.3 V, $1.60").
 - Do not add power, regulator, passive or support parts. They are added automatically.`
 
 export const partsStage: Stage<Spec, PartSelection> = {
   id: 'parts',
-  version: 3,
+  version: 6,
   async run(spec, ctx) {
     const unmet: PartSelection['unmet'] = []
 
-    if (spec.power.source !== 'usb_c') {
-      // Deterministic refusal: the catalog has no battery charger / holder parts yet.
-      unmet.push({ requirement: `power source ${spec.power.source}`, reason: 'catalog has no battery charging or holder parts yet; only USB-C power is supported' })
+    if (spec.power.source === 'coin_cell') {
+      // Deterministic refusal: a coin cell cannot supply an ESP32's current peaks.
+      unmet.push({ requirement: 'power source coin_cell', reason: 'a CR2032 delivers a few mA; the ESP32-class MCUs in the catalog peak at hundreds of mA. Use a LiPo cell (supported) or USB-C power' })
     }
 
     const required = spec.functions.map((f) => f.id).filter((f) => !MCU_FUNCTIONS.includes(f))
@@ -55,7 +57,7 @@ export const partsStage: Stage<Spec, PartSelection> = {
 
     const user = JSON.stringify(
       {
-        device: { name: spec.name, summary: spec.summary, constraints: spec.constraints, parameters: spec.parameters },
+        device: { name: spec.name, summary: spec.summary, power: spec.power, constraints: spec.constraints, parameters: spec.parameters },
         required_functions: needed,
         mcu_candidates: mcus.map(partSummary),
         candidates_by_function: Object.fromEntries([...candidates].map(([fn, ps]) => [fn, ps.map(partSummary)])),
@@ -111,9 +113,11 @@ export const partsStage: Stage<Spec, PartSelection> = {
     }
 
     add(choice.mcu.catalog_id, 'mcu', choice.mcu.rationale, 'llm')
-    if (spec.power.source === 'usb_c') {
-      add('usb_c_16p', 'power input', 'USB-C power input (spec: USB-C powered)', 'rule')
-      add('ap2112k_3v3', '3.3 V regulator', 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
+    if (spec.power.source !== 'coin_cell') {
+      add('usb_c_16p', 'power input', spec.power.source === 'lipo' ? 'USB-C input charges the LiPo cell' : 'USB-C power input (spec: USB-C powered)', 'rule')
+      if (spec.power.source === 'lipo')
+        add('mcp73831', 'LiPo charger', 'Charges the 500 mAh cell from USB-C at ~500 mA; the device runs from the cell', 'rule')
+      add('ap2112k_3v3', '3.3 V regulator', spec.power.source === 'lipo' ? 'VBAT 3.7-4.2 V -> 3.3 V rail; 250 mV dropout' : 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
     }
     for (const c of choice.choices)
       for (let i = 0; i < c.qty; i++) add(c.catalog_id, c.functions.join(' + '), c.rationale, 'llm')

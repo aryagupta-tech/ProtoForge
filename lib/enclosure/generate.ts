@@ -19,7 +19,7 @@ export const DEFAULT_PARAMS: EnclosureParams = {
   wall: 2.0, floor: 2.0, clearance: 1.0, cutout_tolerance: 0.3,
   lid_style: 'snap_fit', boss_style: 'heat_set_insert', label: '',
 }
-const STANDOFF = 5 // board bottom above the floor
+const STANDOFF_MIN = 5 // board bottom above the floor
 const LID = 2.0
 const LIP_H = 3.0
 const LIP_T = 1.2
@@ -30,6 +30,7 @@ export interface EnclosureResult {
   base: Uint8Array; lid: Uint8Array
   outer: { l: number; w: number; h: number }; inner: { l: number; w: number; h: number }
   board_offset: { x: number; y: number; z: number }; lid_z: number
+  off_board: (OffBoard & { x: number; y: number; z: number })[]
   bosses: { center: { x: number; y: number }; outer_d: number; hole_d: number; height: number }[]
   cutouts: { for_ref: string; kind: string; face: string; center: { x: number; y: number }; size: { w: number; h: number }; label: string | null }[]
   fit: { id: string; passed: boolean; message: string; measured: number | null }[]
@@ -60,11 +61,15 @@ function toStl(m: M): { stl: Uint8Array; tris: number } {
   return { stl: new Uint8Array(buf), tris: n }
 }
 
-export async function generateEnclosure(board: BoardGeometry, params: EnclosureParams = DEFAULT_PARAMS): Promise<EnclosureResult> {
+export interface OffBoard { ref: string; l: number; w: number; h: number }
+
+export async function generateEnclosure(board: BoardGeometry, params: EnclosureParams = DEFAULT_PARAMS, offBoard: OffBoard[] = []): Promise<EnclosureResult> {
   const { Manifold, CrossSection } = await wasm()
   const { wall, floor, clearance: clr, cutout_tolerance: tol } = params
   const bw = board.outline.width, bh = board.outline.height
   const tallest = Math.max(0, ...board.components.map((c) => c.height))
+  // Off-board parts (a LiPo cell) lie on the floor under the board: raise the board above them.
+  const STANDOFF = Math.max(STANDOFF_MIN, ...offBoard.map((o) => o.h + 2))
   const ix = bw + 2 * clr, iy = bh + 2 * clr
   const ox = ix + 2 * wall, oy = iy + 2 * wall
   // Tall enough for the tallest part, and for every wall opening to sit below the snap groove.
@@ -99,7 +104,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     const cz = bz + board.thickness + f.z_center
     const cy = by + f.center.y
     if (f.edge === 'left') base = base.subtract(Manifold.cube([wall + clr + 2, w, h], true).translate([(wall + clr) / 2, cy, cz]))
-    cutouts.push({ for_ref: f.ref, kind: f.kind, face: f.edge, center: { x: 0, y: cy }, size: { w, h }, label: f.kind === 'usb_c' ? 'USB-C' : null })
+    cutouts.push({ for_ref: f.ref, kind: f.kind, face: f.edge, center: { x: 0, y: cy }, size: { w, h }, label: f.kind === 'usb_c' ? 'USB-C' : f.kind === 'cable' ? 'cable' : null })
     fit.push({ id: `cutout.${f.ref}`, passed: cz + h / 2 < baseH - 1.5, message: `${f.kind} opening ${w.toFixed(1)} x ${h.toFixed(1)} mm in the ${f.edge} wall, centred ${(cz).toFixed(1)} mm above the floor`, measured: tol })
     fit.push({ id: `bridge.${f.ref}`, passed: w <= 12, message: `top of the ${f.kind} opening bridges ${w.toFixed(1)} mm (printable without support up to 12 mm)`, measured: w })
   }
@@ -126,7 +131,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       const slots: M[] = []
       for (let i = 0; i < n; i++) slots.push(Manifold.cube([1.2, h, LID + LIP_H + 2], true).translate([cx - ((n - 1) * 2.4) / 2 + i * 2.4, cy, lidZ + LID / 2]))
       cut = Manifold.union(slots)
-    } else if (f.kind === 'buzzer' || f.kind === 'led') {
+    } else if (f.kind === 'buzzer' || f.kind === 'led' || f.kind === 'pir') {
       cut = Manifold.cylinder(LID + 2, w / 2, w / 2, 32, true).translate([cx, cy, lidZ + LID / 2])
     } else {
       cut = Manifold.cube([w, h, LID + 2], true).translate([cx, cy, lidZ + LID / 2])
@@ -151,12 +156,16 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   })
   fit.push({ id: 'lip', passed: lipClear, message: lipClear ? 'no part under the lid lip reaches it' : 'a part near the wall reaches the lid lip', measured: null })
 
+  for (const o of offBoard) {
+    const fits = o.l <= ix - 2 && o.w <= iy - 2
+    fit.push({ id: `offboard.${o.ref}`, passed: fits, message: fits ? `${o.ref} (${o.l} x ${o.w} x ${o.h} mm) lies on the floor under the board with ${(STANDOFF - o.h).toFixed(1)} mm above it` : `${o.ref} (${o.l} x ${o.w} mm) does not fit inside the ${ix.toFixed(0)} x ${iy.toFixed(0)} mm case`, measured: STANDOFF - o.h })
+  }
   const b = toStl(base), l = toStl(lid)
   return {
     base: b.stl, lid: l.stl,
     outer: { l: +ox.toFixed(2), w: +oy.toFixed(2), h: +(baseH + LID).toFixed(2) },
     inner: { l: +ix.toFixed(2), w: +iy.toFixed(2), h: +innerH.toFixed(2) },
-    board_offset: { x: bx, y: by, z: bz }, lid_z: lidZ,
+    board_offset: { x: bx, y: by, z: bz }, lid_z: lidZ, off_board: offBoard.map((o) => ({ ...o, x: wall + clr + 1, y: wall + clr + 1, z: floor })),
     bosses, cutouts, fit, triangles: { base: b.tris, lid: l.tris },
     volume_cm3: +((base.volume() + lid.volume()) / 1000).toFixed(1),
   }

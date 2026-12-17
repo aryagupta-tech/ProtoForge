@@ -1,0 +1,94 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 2.7,
+  "supply_voltage_max": 12,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.02,
+  "current_max_mA": 0.1,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "MOTION",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "in"
+  },
+  "notes": "Output stays high ~2 s after motion. The dome must protrude through the lid; needs ~30 s warm-up after power-on.",
+  "verified": false,
+  "id": "pir_am312",
+  "mpn": "AM312 mini PIR module",
+  "manufacturer": "Generic",
+  "category": "module",
+  "capability_tags": [
+    "sense_motion",
+    "module"
+  ],
+  "description": "Pyroelectric motion sensor module with Fresnel dome, digital output high on motion, 3-pin header",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "VCC",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "OUT",
+      "number": "2",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": "3V3",
+      "net": "$SIG"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "dimensions_mm": {
+    "l": 10.0,
+    "w": 10.0,
+    "h": 16.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.2
+    }
+  ],
+  "datasheet_url": "https://www.lcsc.com/search?q=AM312",
+  "firmware": {
+    "read": "motionDetected = digitalRead(PIN_MOTION) == HIGH;",
+    "readings": [
+      {
+        "name": "motionDetected",
+        "label": "Motion",
+        "unit": "",
+        "type": "bool"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "pir",
+    "edge": null,
+    "mount_height_mm": 16.0
+  },
+  "verify_todo": [
+    "no MPN/LCSC: generic module, pick a vendor SKU",
+    "pin order",
+    "dome diameter and height",
+    "price_usd"
+  ]
+}

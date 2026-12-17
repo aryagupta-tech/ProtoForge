@@ -22,7 +22,7 @@ export function runChecks(i: ChecksInput): R[] {
 
   // ---- power budget ----
   // Discretes, passives, connectors and the regulator list ratings, not consumption.
-  const NOT_LOADS = ['regulator', 'connector', 'resistor', 'capacitor', 'transistor']
+  const NOT_LOADS = ['regulator', 'connector', 'resistor', 'capacitor', 'transistor', 'battery', 'charger']
   const rail3 = [...onNet('3V3')].filter((r) => !NOT_LOADS.includes(part(r).category))
   const railV = [...onNet('VBUS')].filter((r) => !NOT_LOADS.includes(part(r).category))
   // Worst case: every part at its max, except the MCU, whose radio-transmit peak only counts when the spec uses Wi-Fi or BLE.
@@ -47,7 +47,28 @@ export function runChecks(i: ChecksInput): R[] {
       ? ok('power.source_budget', 'checks', `USB draw worst case ${total.toFixed(0)} mA of ${src} mA available without USB-PD (${Math.round((total / src) * 100)}%)`)
       : bad('power.source_budget', 'checks', total > src ? 'error' : 'warn', `USB draw worst case ${total.toFixed(0)} mA is ${Math.round((total / src) * 100)}% of the ${src} mA a default USB source guarantees${total > src ? '' : ': inside the limit, under the 20% margin, and only if every load peaks at once'}`, 'Limit LED brightness in firmware, or negotiate more current with USB-PD.'))
   }
-  if (i.spec.power.source !== 'usb_c') out.push(bad('power.source', 'checks', 'error', `The spec asks for ${i.spec.power.source.replace('_', ' ')} power; the catalog only has a USB-C power path`, 'Add a battery charger and holder to the catalog, or power it from USB-C.'))
+  if (i.spec.power.source === 'coin_cell') out.push(bad('power.source', 'checks', 'error', 'The spec asks for coin-cell power, which cannot supply the MCU', 'Use a LiPo cell or USB-C power.'))
+
+  // ---- battery ----
+  const cell = comps.find((c) => getPart(c.catalog_id).category === 'battery')
+  if (cell) {
+    const mAh = parseFloat(getPart(cell.catalog_id).value ?? '0')
+    const avg = rail3.reduce((s, r) => s + (part(r).current_typ_mA ?? 0), 0)
+    const hours = (mAh * 0.8) / Math.max(avg, 0.001)
+    const want = i.spec.power.target_runtime_hours
+    const msg = `${mAh} mAh LiPo at about ${avg.toFixed(1)} mA average (always awake) lasts about ${hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`} on a charge`
+    if (want && hours < want) out.push(bad('power.runtime', 'checks', 'error', `${msg}; the spec asks for ${want >= 48 ? `${(want / 24).toFixed(0)} days` : `${want} hours`}`, 'Add deep sleep between samples in firmware, or use a bigger cell.'))
+    else out.push(ok('power.runtime', 'checks', want ? `${msg}, meeting the ${want} h target` : msg))
+    out.push({ id: 'power.dropout', stage: 'checks', severity: 'info', passed: true, message: 'The 3.3 V rail holds until the cell falls to about 3.55 V (250 mV regulator dropout); the last ~10% of charge runs the rail slightly low', fix_suggestion: null, auto_fixable: false })
+    const usbOnly = [...onNet('VBUS')].filter((r) => !comps.find((c) => c.ref === r)?.pins.some((pin) => pin.net === 'VBAT') && ['relay', 'led', 'connector', 'module'].includes(part(r).category) && part(r).mech.feature !== 'usb_c' && (part(r).current_max_mA ?? 0) > 0 && !comps.find((c) => c.ref === r)?.parent)
+    if (usbOnly.length) out.push(bad('power.usb_only_loads', 'checks', 'error', `${usbOnly.join(', ')} run from USB 5 V and stop when the cable is unplugged`, 'Add a 5 V boost converter from the cell, or keep the device on USB.'))
+  }
+
+  // ---- outputs ----
+  if (comps.some((c) => getPart(c.catalog_id).category === 'relay'))
+    out.push({ id: 'relay.rating', stage: 'checks', severity: 'warn', passed: false, message: 'The relay contacts are rated for mains, but this board and case are built for low-voltage loads only (under 30 V DC)', fix_suggestion: 'For mains loads use a certified relay module in a rated enclosure, with a fuse and creepage slots.', auto_fixable: false })
+  const servo = comps.find((c) => c.catalog_id === 'servo_header')
+  if (servo) out.push({ id: 'servo.current', stage: 'checks', severity: 'warn', passed: false, message: 'A micro servo can draw ~700 mA at stall from USB 5 V, more than a default USB port guarantees', fix_suggestion: 'Keep the servo small, or power it from a separate 5 V supply.', auto_fixable: false })
   if (ldo) {
     const typ = rail3.reduce((s, r) => s + (part(r).current_typ_mA ?? 0), 0)
     out.push({ id: 'power.ldo_thermal', stage: 'checks', severity: 'info', passed: true, message: `LDO dissipates about ${((5 - 3.3) * typ).toFixed(0)} mW at typical load (5 V in, ${typ.toFixed(0)} mA); thermal resistance is not in the catalog yet, so temperature rise is not computed`, fix_suggestion: null, auto_fixable: false })
@@ -93,7 +114,10 @@ export function runChecks(i: ChecksInput): R[] {
     const p = getPart(c.catalog_id)
     if (p.logic_voltage && p.logic_voltage > 3.6 && p.mcu_signal && !c.parent) {
       const driven = c.pins.some((pin) => pin.net && i.netlist.pin_map.some((m) => m.signal === pin.net))
-      if (driven) out.push(bad('levels.mismatch', 'checks', 'warn', `${c.ref} (${p.mpn}) runs at ${p.logic_voltage} V logic but its data input is driven by a 3.3 V GPIO: below its 0.7 x VDD input threshold`, 'Add a 74AHCT1G125 level shifter, or power the LEDs from about 3.7 V.'))
+      const onCell = c.pins.some((pin) => pin.net === 'VBAT')
+      const vih = 0.7 * (onCell ? 4.2 : p.logic_voltage)
+      if (driven && vih > 3.3) out.push(bad('levels.mismatch', 'checks', 'warn', `${c.ref} (${p.mpn}) runs at ${p.logic_voltage} V logic but its data input is driven by a 3.3 V GPIO: below its ${vih.toFixed(1)} V input threshold`, 'Add a 74AHCT1G125 level shifter, or power the LEDs from about 3.7 V.'))
+      else if (driven && onCell) out.push(ok('levels.cell', 'checks', `${c.ref} runs from the cell (3.5-4.2 V), so its input threshold is at most ${vih.toFixed(1)} V and the 3.3 V GPIO drives it in spec`))
     }
   }
 

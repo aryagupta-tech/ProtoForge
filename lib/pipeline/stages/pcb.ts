@@ -47,6 +47,9 @@ function geometry(pl: Placement): BoardGeometry {
     if (!f || f === 'antenna') continue
     if (f === 'usb_c') {
       edge_features.push({ ref: p.ref, kind: 'usb_c', edge: 'left', center: { x: 0, y: p.y }, opening: { w: part.dimensions_mm.w, h: part.dimensions_mm.h }, z_center: part.dimensions_mm.h / 2 })
+    } else if (f === 'cable') {
+      // A slot in the left wall level with the connector, for its cable or wires.
+      edge_features.push({ ref: p.ref, kind: 'cable', edge: 'left', center: { x: 0, y: p.y }, opening: { w: 9, h: 6 }, z_center: 4 })
     } else {
       const win = part.mech.window_mm
       const opening =
@@ -54,6 +57,8 @@ function geometry(pl: Placement): BoardGeometry {
         : f === 'vent' ? { w: part.dimensions_mm.l + 6, h: part.dimensions_mm.w + 6 }
         : f === 'buzzer' ? { w: 3, h: 3 }
         : f === 'led' ? { w: 3, h: 3 }
+        : f === 'optical' ? { w: part.dimensions_mm.l + 1.5, h: part.dimensions_mm.w + 1.5 }
+        : f === 'pir' ? { w: 10.6, h: 10.6 }
         : { w: part.dimensions_mm.l + 0.6, h: part.dimensions_mm.w + 0.6 }
       edge_features.push({ ref: p.ref, kind: f, edge: 'face', center: { x: p.x, y: p.y }, opening, z_center: p.height })
     }
@@ -69,7 +74,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 2,
+  version: 4,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)

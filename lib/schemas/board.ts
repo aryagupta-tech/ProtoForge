@@ -21,7 +21,7 @@ export const BoardGeometry = z.object({
   edge_features: z.array(
     z.object({
       ref: z.string(),
-      kind: z.enum(['usb_c', 'header', 'display_window', 'vent', 'buzzer', 'button', 'led']),
+      kind: z.enum(['usb_c', 'header', 'display_window', 'vent', 'buzzer', 'button', 'led', 'optical', 'pir', 'cable']),
       edge: z.enum(['left', 'right', 'top', 'bottom', 'face']),
       center: Vec2,
       opening: z.object({ w: z.number().positive(), h: z.number().positive() }),

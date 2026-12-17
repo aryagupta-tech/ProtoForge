@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Only MCU candidate; ESP32-C3 has I2C for BH1750, GPIO interrupt for PIR, and RMT peripheral well-suited to WS2812B timing, $2.20.\"},\n\"choices\": [\n{\"catalog_id\": \"pir_am312\", \"qty\": 1, \"functions\": [\"sense_motion\"], \"rationale\": \"AM312: digital motion output, 2.7–12 V supply, ~20 µA, built-in ~2 s hold matches the 2 s retrigger cooldown, $1.20.\"},\n{\"catalog_id\": \"bh1750\", \"qty\": 1, \"functions\": [\"sense_light\"], \"rationale\": \"BH1750: 1–65535 lux range easily resolves the 10 lux threshold with 3 lux hysteresis, I2C, 3.3 V compatible, $0.90.\"},\n{\"catalog_id\": \"ws2812b_5050\", \"qty\": 1, \"functions\": [\"rgb_led\"], \"rationale\": \"WS2812B: single addressable RGB LED covers rgb_led; run at 50% PWM brightness (~30 mA max). Note: 3.5–5.3 V supply means a 3.3 V GPIO data line is out of spec — flag for level-shift fix; LiPo (~3.7 V) rail would also work.\"}\n],\n\"unmet\": []\n}",
+  "recorded_at": "2026-12-16T14:55:23.647Z"
+}

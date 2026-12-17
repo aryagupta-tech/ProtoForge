@@ -1,0 +1,143 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 1.71,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.011,
+  "current_max_mA": 0.2,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x18"
+  ],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": {
+    "name": "Adafruit LIS3DH",
+    "version": "1.3.0",
+    "include": "#include <Adafruit_LIS3DH.h>",
+    "init_snippet": "Adafruit_LIS3DH lis;\n// in setup():\nif (!lis.begin(0x18)) { Serial.println(\"LIS3DH not found\"); }\nlis.setRange(LIS3DH_RANGE_4_G);"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "notes": "SA0 low selects 0x18; CS high selects I2C.",
+  "verified": false,
+  "id": "lis3dh",
+  "mpn": "LIS3DHTR",
+  "manufacturer": "STMicroelectronics",
+  "category": "sensor",
+  "capability_tags": [
+    "sense_acceleration",
+    "i2c"
+  ],
+  "description": "3-axis accelerometer, +/-2/4/8/16 g, I2C/SPI, LGA-16 3x3 mm",
+  "footprint": "custom:lga16_3x3",
+  "pins": [
+    {
+      "name": "VDD",
+      "number": "14",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "VDD_IO",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "12",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "SDA",
+      "number": "6",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "4",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SDO_SA0",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "CS",
+      "number": "8",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    }
+  ],
+  "dimensions_mm": {
+    "l": 3.0,
+    "w": 3.0,
+    "h": 1.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.1
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.9
+    }
+  ],
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/lis3dh.pdf",
+  "firmware": {
+    "read": "sensors_event_t accel;\nlis.getEvent(&accel);\naccelG = sqrtf(accel.acceleration.x * accel.acceleration.x + accel.acceleration.y * accel.acceleration.y + accel.acceleration.z * accel.acceleration.z) / 9.81f;",
+    "readings": [
+      {
+        "name": "accelG",
+        "label": "Accel",
+        "unit": "g",
+        "type": "float"
+      }
+    ]
+  },
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.0
+  },
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "footprint",
+    "price_usd"
+  ]
+}

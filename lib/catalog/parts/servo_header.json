@@ -1,0 +1,96 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 4.8,
+  "supply_voltage_max": 6.0,
+  "logic_voltage": null,
+  "current_typ_mA": 150,
+  "current_max_mA": 700,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": {
+    "name": "ESP32Servo",
+    "version": "3.0.6",
+    "include": "#include <ESP32Servo.h>",
+    "init_snippet": "Servo servo;\n// in setup():\nservo.attach(PIN_SERVO);"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "servo supply bulk capacitance",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "SERVO",
+    "needs": "pwm",
+    "chain": false,
+    "direction": "out"
+  },
+  "notes": "current_max_mA is a typical micro-servo stall current (SG90 class); bigger servos need their own supply. Signal is 3.3 V, which most servos accept.",
+  "verified": false,
+  "id": "servo_header",
+  "mpn": "Pin header 1x3 2.54 mm (servo)",
+  "manufacturer": "Generic",
+  "category": "connector",
+  "capability_tags": [
+    "servo_output"
+  ],
+  "description": "3-pin 2.54 mm header for a hobby servo (signal, 5 V, GND)",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "SIG",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "V5",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "dimensions_mm": {
+    "l": 7.6,
+    "w": 2.5,
+    "h": 8.5
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.03
+    }
+  ],
+  "datasheet_url": "https://www.lcsc.com/search?q=2.54mm%201x3%20header",
+  "mech": {
+    "feature": "cable",
+    "edge": "any",
+    "mount_height_mm": 8.5
+  },
+  "verify_todo": [
+    "current for the specific servo",
+    "price_usd"
+  ]
+}

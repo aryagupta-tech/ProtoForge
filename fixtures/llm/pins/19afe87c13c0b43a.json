@@ -1,0 +1,7 @@
+{
+  "task": "pins",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"assignments\": [\n{\"signal\":\"I2C_SDA\",\"rationale\":\"GPIO4 supports i2c_sda and sits at the start of the contiguous GPIO4–GPIO7 I2C-capable block, keeping the bus pins adjacent.\",\"mcu_pin\":\"GPIO4\"},\n{\"signal\":\"I2C_SCL\",\"rationale\":\"GPIO5 supports i2c_scl and is the immediate neighbour of GPIO4, giving a tight SDA/SCL pair away from strapping pins.\",\"mcu_pin\":\"GPIO5\"},\n{\"signal\":\"MOTION\",\"rationale\":\"GPIO6 is a plain non-strapping GPIO adjacent to the I2C pair, grouping the sensor-related signals together.\",\"mcu_pin\":\"GPIO6\"},\n{\"signal\":\"STATUS_LED\",\"rationale\":\"GPIO7 is a non-strapping GPIO next to the other sensor signals, suitable for a simple LED output.\",\"mcu_pin\":\"GPIO7\"}\n]\n}",
+  "recorded_at": "2026-12-16T14:58:03.071Z"
+}

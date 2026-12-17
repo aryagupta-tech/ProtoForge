@@ -1,0 +1,145 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 2.6,
+  "supply_voltage_max": 3.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 19,
+  "current_max_mA": 40,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x29"
+  ],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": {
+    "name": "VL53L0X",
+    "version": "1.3.1",
+    "include": "#include <VL53L0X.h>",
+    "init_snippet": "VL53L0X tof;\n// in setup():\ntof.setTimeout(500);\nif (!tof.init()) { Serial.println(\"VL53L0X not found\"); }\ntof.startContinuous();"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "bulk cap for laser pulses",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "notes": "XSHUT tied high keeps it always on. Needs an open window (or an IR cover glass) directly above it.",
+  "verified": false,
+  "id": "vl53l0x",
+  "mpn": "VL53L0CXV0DH/1",
+  "manufacturer": "STMicroelectronics",
+  "category": "sensor",
+  "capability_tags": [
+    "sense_distance",
+    "i2c"
+  ],
+  "description": "Time-of-flight laser ranging sensor, up to ~2 m, I2C, optical LGA-12",
+  "footprint": "custom:lga12_4.4x2.4",
+  "pins": [
+    {
+      "name": "AVDD",
+      "number": "11",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "SDA",
+      "number": "10",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "9",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "XSHUT",
+      "number": "5",
+      "functions": [
+        "enable"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    },
+    {
+      "name": "GPIO1",
+      "number": "7",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    }
+  ],
+  "dimensions_mm": {
+    "l": 4.4,
+    "w": 2.4,
+    "h": 1.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 3.5
+    },
+    {
+      "qty": 10,
+      "unit_usd": 3.0
+    }
+  ],
+  "datasheet_url": "https://www.st.com/resource/en/datasheet/vl53l0x.pdf",
+  "firmware": {
+    "read": "distanceMM = tof.readRangeContinuousMillimeters();",
+    "readings": [
+      {
+        "name": "distanceMM",
+        "label": "Dist",
+        "unit": "mm",
+        "type": "int"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "optical",
+    "edge": null,
+    "mount_height_mm": 1.0
+  },
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "footprint",
+    "current_max_mA",
+    "price_usd"
+  ]
+}

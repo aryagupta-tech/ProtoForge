@@ -4,7 +4,7 @@ import type { Stage } from '../types'
 
 export const checksStage: Stage<ChecksInput, CheckResult[]> = {
   id: 'checks',
-  version: 3,
+  version: 5,
   async run(input, ctx) {
     const r = runChecks(input)
     const n = (s: string) => r.filter((c) => !c.passed && c.severity === s).length

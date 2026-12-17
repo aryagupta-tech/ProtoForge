@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "deepseek-v4p1-flash-1214-ultrafast",
+  "raw": "{\"mcu\":{\"catalog_id\":\"esp32_c3_mini_1\",\"rationale\":\"ESP32-C3-MINI-1: only MCU candidate; I2C for BH1750, GPIO for PIR input and LED drive; 3.0-3.6 V supply needs regulation from the LiPo.\"},\"choices\":[{\"functions\":[\"sense_light\"],\"catalog_id\":\"bh1750\",\"qty\":1,\"rationale\":\"BH1750: 1-65535 lx, 16-bit I2C ambient light sensor, 2.4-3.6 V, $0.90.\"},{\"functions\":[\"sense_motion\"],\"catalog_id\":\"pir_am312\",\"qty\":1,\"rationale\":\"AM312: digital PIR motion module, 2.7-12 V supply, ~2 s output hold, $1.20.\"},{\"functions\":[\"status_led\"],\"catalog_id\":\"led_green_0603\",\"qty\":1,\"rationale\":\"KT-0603G: green 0603 indicator LED driven from a GPIO through 1 kOhm, $0.01.\"}],\"unmet\":[]}",
+  "recorded_at": "2026-12-16T14:57:59.693Z"
+}

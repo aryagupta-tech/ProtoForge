@@ -106,5 +106,22 @@
     "feature": "vent",
     "edge": null,
     "mount_height_mm": 0.5
+  },
+  "firmware": {
+    "read": "sensors_event_t hum, temp;\nif (sht4.getEvent(&hum, &temp)) { temperatureC = temp.temperature; humidityRH = hum.relative_humidity; }",
+    "readings": [
+      {
+        "name": "temperatureC",
+        "label": "Temp",
+        "unit": "C",
+        "type": "float"
+      },
+      {
+        "name": "humidityRH",
+        "label": "RH",
+        "unit": "%",
+        "type": "float"
+      }
+    ]
   }
 }

@@ -12,6 +12,7 @@ const SYSTEM = `You are a senior hardware requirements engineer. Turn a maker's 
 Rules:
 - "functions" may only use these ids: ${FUNCTION_IDS.join(', ')}. Map each requested capability to one id and give a one-line rationale quoting the user. Do not add functions the user did not ask for, except "wifi"/"ble" only if they asked for wireless or an app.
 - Never name specific part numbers, chips or modules. Part selection happens later from a verified catalog.
+- A plain light or indicator is "status_led"; use "rgb_led" only when the user wants colour or several addressable LEDs.
 - power.source: "usb_c" unless the user asks for a battery ("lipo") or coin cell ("coin_cell"). target_runtime_hours only for batteries.
 - constraints.max_size_mm and constraints.cost_ceiling_usd must be null unless the user explicitly stated a size or budget. Never invent limits.
 - Put every numeric threshold or setting the firmware needs into "parameters" (e.g. co2_alert_ppm = 1000 ppm, sample_interval_s).
@@ -21,7 +22,7 @@ Rules:
 
 export const specStage: Stage<SpecInput, Spec> = {
   id: 'spec',
-  version: 2,
+  version: 3,
   async run(input, ctx) {
     const answers = Object.entries(input.answers)
     const user =

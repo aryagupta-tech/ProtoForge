@@ -1,0 +1,142 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 4.5,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": null,
+  "current_typ_mA": 72,
+  "current_max_mA": 72,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "mmbt3904",
+      "qty": 1,
+      "purpose": "low-side coil driver",
+      "nets": {
+        "1": "$BASE",
+        "2": "GND",
+        "3": "$COIL"
+      }
+    },
+    {
+      "catalog_id": "res_1k_0603",
+      "qty": 1,
+      "purpose": "driver base resistor",
+      "nets": {
+        "1": "$SIG",
+        "2": "$BASE"
+      }
+    },
+    {
+      "catalog_id": "diode_1n4148w",
+      "qty": 1,
+      "purpose": "flyback diode across the coil",
+      "nets": {
+        "2": "$COIL",
+        "1": "VBUS"
+      }
+    },
+    {
+      "catalog_id": "terminal_3p",
+      "qty": 1,
+      "purpose": "screw terminal for the switched load",
+      "nets": {
+        "1": "$COM",
+        "2": "$NO",
+        "3": "$NC"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "RELAY",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "out"
+  },
+  "notes": "Coil from VBUS (5 V, ~72 mA). This build is rated for low-voltage loads only (under 30 V DC); mains needs creepage slots, a fuse and a rated enclosure.",
+  "verified": false,
+  "id": "relay_srd05",
+  "mpn": "SRD-05VDC-SL-C",
+  "manufacturer": "Ningbo Songle",
+  "category": "relay",
+  "capability_tags": [
+    "relay_output"
+  ],
+  "description": "5 V coil SPDT relay, 10 A 250 VAC / 30 VDC contacts, through-hole",
+  "footprint": "custom:relay_srd",
+  "pins": [
+    {
+      "name": "COIL1",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "VBUS"
+    },
+    {
+      "name": "COIL2",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$COIL"
+    },
+    {
+      "name": "COM",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$COM"
+    },
+    {
+      "name": "NO",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$NO"
+    },
+    {
+      "name": "NC",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$NC"
+    }
+  ],
+  "dimensions_mm": {
+    "l": 19.0,
+    "w": 15.5,
+    "h": 15.3
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.45
+    }
+  ],
+  "datasheet_url": "https://www.lcsc.com/search?q=SRD-05VDC-SL-C",
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 15.3
+  },
+  "verify_todo": [
+    "lcsc",
+    "coil current",
+    "pin numbering",
+    "footprint",
+    "price_usd"
+  ]
+}

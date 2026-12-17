@@ -36,10 +36,11 @@ function extent(part: Part, rotated = false) {
 }
 
 export function place(net: Netlist): Placement {
-  const comps = net.components
+  // Off-board parts (a battery under the board) are not placed on the PCB.
+  const comps = net.components.filter((c) => !getPart(c.catalog_id).mech.off_board)
   const parts = new Map(comps.map((c) => [c.ref, getPart(c.catalog_id)]))
   const children = new Map<string, string[]>()
-  for (const c of comps) if (c.parent) children.set(c.parent, [...(children.get(c.parent) ?? []), c.ref])
+  for (const c of comps) if (c.parent && parts.has(c.parent)) children.set(c.parent, [...(children.get(c.parent) ?? []), c.ref])
   const childSet = new Set([...children.values()].flat())
   const mains = comps.filter((c) => !childSet.has(c.ref))
 
@@ -55,7 +56,8 @@ export function place(net: Netlist): Placement {
     const layout = [{ ref: m.ref, dx: (w - me.w) / 2, dy: kidsH, w: me.w, h: me.h }]
     let x = (w - rowW) / 2
     for (const k of kids) { layout.push({ ref: k.ref, dx: x, dy: 0, w: k.w, h: k.h }); x += k.w + 0.8 }
-    const edge = mp.mech.feature === 'usb_c' ? 'left' : mp.category === 'mcu' ? 'right' : null
+    const cable = [m.ref, ...kids.map((k) => k.ref)].some((r) => parts.get(r)!.mech.feature === 'cable')
+    const edge = mp.mech.feature === 'usb_c' || cable ? 'left' : mp.category === 'mcu' ? 'right' : null
     return { refs: [m.ref, ...kids.map((k) => k.ref)], w, h: me.h + kidsH, layout, edge }
   })
 
@@ -76,7 +78,9 @@ export function place(net: Netlist): Placement {
   const midH = rows.reduce((s, r) => s + r.h + GAP, 0) - (rows.length ? GAP : 0)
   const leftW = Math.max(0, ...left.map((g) => g.w))
   const rightW = Math.max(0, ...right.map((g) => g.w))
-  const sideH = Math.max(0, ...[...left, ...right].map((g) => g.h))
+  // Edge groups stack along their edge, so a side needs the sum of its groups' heights.
+  const stackH = (gs: Group[]) => gs.reduce((s, g) => s + g.h, 0) + Math.max(0, gs.length - 1) * GAP
+  const sideH = Math.max(stackH(left), stackH(right))
 
   const innerH = Math.max(midH, sideH, 20)
   const width = Math.ceil(MARGIN + leftW + (leftW ? GAP * 2 : 0) + midW + (rightW ? GAP * 2 : 0) + rightW + MARGIN)

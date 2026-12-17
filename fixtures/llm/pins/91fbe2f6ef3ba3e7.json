@@ -1,0 +1,7 @@
+{
+  "task": "pins",
+  "provider": "nexus",
+  "model": "glm-5p3-flash",
+  "raw": "{\"assignments\":[{\"signal\":\"I2C_SDA\",\"mcu_pin\":\"GPIO6\",\"rationale\":\"GPIO6 supports i2c_sda, is not strapping, and sits adjacent to GPIO6/GPIO7 I2C pair.\"},{\"signal\":\"I2C_SCL\",\"mcu_pin\":\"GPIO7\",\"rationale\":\"GPIO7 supports i2c_scl, is not strapping, and is the neighbouring pin to GPIO6 for a tidy I2C group.\"}]}",
+  "recorded_at": "2026-12-16T14:55:40.542Z"
+}

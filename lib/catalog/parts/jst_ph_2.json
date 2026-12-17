@@ -1,0 +1,67 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "notes": "Check the battery lead polarity: LiPo cells are sold with both pinouts.",
+  "verified": false,
+  "id": "jst_ph_2",
+  "mpn": "S2B-PH-SM4-TB",
+  "manufacturer": "JST",
+  "category": "connector",
+  "capability_tags": [
+    "battery_connector"
+  ],
+  "description": "2-pin JST-PH right-angle SMD connector for a LiPo cell",
+  "footprint": "custom:jst_ph_2",
+  "pins": [
+    {
+      "name": "BAT+",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBAT"
+    },
+    {
+      "name": "BAT-",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "dimensions_mm": {
+    "l": 8.0,
+    "w": 7.5,
+    "h": 6.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.1
+    }
+  ],
+  "datasheet_url": "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf",
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 6.0
+  },
+  "verify_todo": [
+    "lcsc",
+    "footprint",
+    "price_usd"
+  ]
+}

@@ -1,17 +1,17 @@
 import { putBlob } from '@/lib/blobs'
-import { DEFAULT_PARAMS, generateEnclosure } from '@/lib/enclosure/generate'
+import { DEFAULT_PARAMS, generateEnclosure, type OffBoard } from '@/lib/enclosure/generate'
 import type { BoardGeometry, Enclosure } from '@/lib/schemas'
 import type { Stage } from '../types'
 
-export interface EnclosureInput { board: BoardGeometry; label: string }
+export interface EnclosureInput { board: BoardGeometry; label: string; off_board: OffBoard[] }
 
 export const enclosureStage: Stage<EnclosureInput, Enclosure> = {
   id: 'enclosure',
-  version: 3,
-  async run({ board, label }, ctx) {
+  version: 4,
+  async run({ board, label, off_board }, ctx) {
     const params = { ...DEFAULT_PARAMS, label: label.slice(0, 24) }
     ctx.log(`case around a ${board.outline.width} x ${board.outline.height} mm board: ${params.wall} mm walls, ${params.clearance} mm clearance, snap-fit lid, heat-set insert bosses`)
-    const r = await generateEnclosure(board, params)
+    const r = await generateEnclosure(board, params, off_board)
     const base = putBlob(r.base, 'stl')
     const lid = putBlob(r.lid, 'stl')
     const failed = r.fit.filter((f) => !f.passed)
@@ -19,7 +19,7 @@ export const enclosureStage: Stage<EnclosureInput, Enclosure> = {
     return {
       artifact: {
         params, outer: r.outer, inner: r.inner, bosses: r.bosses, cutouts: r.cutouts,
-        files: { base_stl: base, lid_stl: lid }, board_offset: r.board_offset, lid_z: r.lid_z, fit: r.fit, triangles: r.triangles, volume_cm3: r.volume_cm3,
+        files: { base_stl: base, lid_stl: lid }, board_offset: r.board_offset, lid_z: r.lid_z, fit: r.fit, triangles: r.triangles, volume_cm3: r.volume_cm3, off_board: r.off_board,
       },
       provider: null,
     }

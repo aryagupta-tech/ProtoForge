@@ -1,0 +1,139 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 3.75,
+  "supply_voltage_max": 6.0,
+  "logic_voltage": null,
+  "current_typ_mA": 0.5,
+  "current_max_mA": 1.5,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "res_2k_0603",
+      "qty": 1,
+      "purpose": "PROG resistor: 2 kOhm sets ~500 mA charge current",
+      "nets": {
+        "1": "$PROG",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "charger input capacitor",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "battery-side capacitor",
+      "nets": {
+        "1": "VBAT",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "jst_ph_2",
+      "qty": 1,
+      "purpose": "battery connector",
+      "nets": {
+        "1": "VBAT",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "lipo_503035",
+      "qty": 1,
+      "purpose": "the cell itself, under the board",
+      "nets": {}
+    }
+  ],
+  "mcu_signal": null,
+  "notes": "Charge current = 1000 V / R_PROG. The load runs from VBAT through the LDO, so the device runs while charging. STAT left unconnected.",
+  "verified": false,
+  "id": "mcp73831",
+  "mpn": "MCP73831T-2ACI/OT",
+  "manufacturer": "Microchip",
+  "category": "charger",
+  "capability_tags": [
+    "charger_lipo"
+  ],
+  "description": "Single-cell Li-Ion/LiPo linear charger, 4.2 V, programmable to 500 mA, SOT-23-5",
+  "footprint": "sot23_5",
+  "pins": [
+    {
+      "name": "STAT",
+      "number": "1",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "VSS",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "VBAT",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBAT",
+      "net": "VBAT"
+    },
+    {
+      "name": "VDD",
+      "number": "4",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "PROG",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$PROG"
+    }
+  ],
+  "dimensions_mm": {
+    "l": 2.9,
+    "w": 2.8,
+    "h": 1.2
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.55
+    }
+  ],
+  "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.2
+  },
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "charge current formula",
+    "price_usd"
+  ]
+}

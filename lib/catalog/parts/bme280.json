@@ -1,0 +1,159 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 1.71,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.35,
+  "current_max_mA": 0.72,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x76"
+  ],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": {
+    "name": "Adafruit BME280 Library",
+    "version": "2.2.4",
+    "include": "#include <Adafruit_BME280.h>",
+    "init_snippet": "Adafruit_BME280 bme;\n// in setup():\nif (!bme.begin(0x76)) { Serial.println(\"BME280 not found\"); }"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "notes": "SDO to GND selects address 0x76; CSB high selects I2C. Keep away from heat sources and under a vent.",
+  "verified": false,
+  "id": "bme280",
+  "mpn": "BME280",
+  "manufacturer": "Bosch Sensortec",
+  "category": "sensor",
+  "capability_tags": [
+    "sense_temperature",
+    "sense_humidity",
+    "sense_pressure",
+    "i2c"
+  ],
+  "description": "Combined temperature, humidity and barometric pressure sensor, I2C/SPI, LGA-8",
+  "footprint": "custom:lga8_2.5x2.5",
+  "pins": [
+    {
+      "name": "VDD",
+      "number": "8",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "VDDIO",
+      "number": "6",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "SDI",
+      "number": "3",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCK",
+      "number": "4",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SDO",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "CSB",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    }
+  ],
+  "dimensions_mm": {
+    "l": 2.5,
+    "w": 2.5,
+    "h": 0.93
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 3.2
+    },
+    {
+      "qty": 10,
+      "unit_usd": 2.8
+    }
+  ],
+  "datasheet_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+  "firmware": {
+    "read": "temperatureC = bme.readTemperature();\nhumidityRH = bme.readHumidity();\npressureHPa = bme.readPressure() / 100.0f;",
+    "readings": [
+      {
+        "name": "temperatureC",
+        "label": "Temp",
+        "unit": "C",
+        "type": "float"
+      },
+      {
+        "name": "humidityRH",
+        "label": "RH",
+        "unit": "%",
+        "type": "float"
+      },
+      {
+        "name": "pressureHPa",
+        "label": "Press",
+        "unit": "hPa",
+        "type": "float"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "vent",
+    "edge": null,
+    "mount_height_mm": 0.93
+  },
+  "verify_todo": [
+    "lcsc",
+    "pins[].number (LGA pad map)",
+    "footprint",
+    "current_max_mA",
+    "arduino_library.version",
+    "price_usd"
+  ]
+}

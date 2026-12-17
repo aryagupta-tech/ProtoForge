@@ -1,0 +1,136 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 2.4,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.12,
+  "current_max_mA": 0.19,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x23"
+  ],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": {
+    "name": "BH1750",
+    "version": "1.3.0",
+    "include": "#include <BH1750.h>",
+    "init_snippet": "BH1750 lightMeter;\n// in setup():\nlightMeter.begin();"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "notes": "ADDR low selects 0x23. DVI tied to VCC here; the datasheet recommends an RC delay on DVI. Needs a clear window above it.",
+  "verified": false,
+  "id": "bh1750",
+  "mpn": "BH1750FVI-TR",
+  "manufacturer": "ROHM",
+  "category": "sensor",
+  "capability_tags": [
+    "sense_light",
+    "i2c"
+  ],
+  "description": "Ambient light sensor, 1-65535 lx, 16-bit, I2C, WSOF6I",
+  "footprint": "custom:wsof6",
+  "pins": [
+    {
+      "name": "VCC",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "ADDR",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "SDA",
+      "number": "4",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "DVI",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "6",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "dimensions_mm": {
+    "l": 3.0,
+    "w": 1.6,
+    "h": 0.7
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.9
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.7
+    }
+  ],
+  "datasheet_url": "https://www.mouser.com/datasheet/2/348/bh1750fvi-e-186247.pdf",
+  "firmware": {
+    "read": "lightLux = lightMeter.readLightLevel();",
+    "readings": [
+      {
+        "name": "lightLux",
+        "label": "Light",
+        "unit": "lx",
+        "type": "float"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "optical",
+    "edge": null,
+    "mount_height_mm": 0.7
+  },
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "DVI reset timing",
+    "footprint",
+    "price_usd"
+  ]
+}

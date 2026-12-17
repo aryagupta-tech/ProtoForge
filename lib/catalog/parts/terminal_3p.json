@@ -1,0 +1,75 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "value": null,
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "notes": "Wires exit through a wall cutout.",
+  "verified": false,
+  "id": "terminal_3p",
+  "mpn": "KF301-5.0-3P",
+  "manufacturer": "Cixi Kefa",
+  "category": "connector",
+  "capability_tags": [
+    "terminal"
+  ],
+  "description": "3-pole 5.0 mm screw terminal block",
+  "footprint": "custom:terminal_3p",
+  "pins": [
+    {
+      "name": "1",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "2",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "3",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "dimensions_mm": {
+    "l": 15.0,
+    "w": 7.5,
+    "h": 10.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.12
+    }
+  ],
+  "datasheet_url": "https://www.lcsc.com/search?q=KF301-5.0-3P",
+  "mech": {
+    "feature": "cable",
+    "edge": "any",
+    "mount_height_mm": 10.0
+  },
+  "verify_todo": [
+    "lcsc",
+    "dimensions_mm",
+    "price_usd"
+  ]
+}

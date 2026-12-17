@@ -3,11 +3,11 @@ import { generateStructured } from '@/lib/llm'
 import { PinAssignmentLLM, type Net, type Netlist, type NetlistComponent, type Part, type PartSelection } from '@/lib/schemas'
 import type { Stage } from '../types'
 
-interface Signal { name: string; needs: 'gpio' | 'pwm' | 'i2c_sda' | 'i2c_scl'; owner: string | null }
+interface Signal { name: string; needs: 'gpio' | 'pwm' | 'adc' | 'i2c_sda' | 'i2c_scl'; owner: string | null }
 
 const SYSTEM = `You are an embedded hardware engineer assigning microcontroller pins to signals.
 Choose ONLY from the candidate pins given, by exact name. Each signal gets a different pin.
-Rules: a pin must list the capability the signal needs (pwm, i2c_sda, i2c_scl, gpio). Never use a pin marked strapping.
+Rules: a pin must list the capability the signal needs (pwm, adc, i2c_sda, i2c_scl, gpio). Never use a pin marked strapping.
 Prefer keeping I2C SDA/SCL on neighbouring pins and grouping related signals. One-line concrete rationale per assignment.`
 
 function derivedNet(pin: Part['pins'][number]): string | null {
@@ -65,7 +65,7 @@ export function assignByRule(signals: Signal[], mcu: Part) {
 
 export const netlistStage: Stage<PartSelection, Netlist> = {
   id: 'netlist',
-  version: 2,
+  version: 4,
   async run(sel, ctx) {
     const mcuSel = sel.parts.find((p) => getPart(p.catalog_id).category === 'mcu')
     if (!mcuSel) throw new Error('No MCU in the part selection')
@@ -139,8 +139,20 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
       })
     }
 
+    // On battery power the regulator (and its input capacitor) is fed from VBAT, not VBUS.
+    const battery = sel.parts.some((p) => getPart(p.catalog_id).category === 'charger')
+    const regRefs = new Set(sel.parts.filter((p) => getPart(p.catalog_id).category === 'regulator').map((p) => p.ref))
+    // 5 V parts that also run across a LiPo's 3.5-4.2 V range (e.g. WS2812B) are fed from the cell,
+    // so they keep working unplugged. Relays and servos need real 5 V and stay on VBUS.
+    const cellPowered = new Set(sel.parts.filter((p) => {
+      const part = getPart(p.catalog_id)
+      return !p.parent && part.category !== 'regulator' && part.category !== 'charger' && part.category !== 'connector'
+        && part.supply_voltage_min !== null && part.supply_voltage_min <= 3.5 && (part.supply_voltage_max ?? 0) >= 4.2
+        && part.pins.some((pin) => pin.net === 'VBUS' || pin.voltage_domain === 'VBUS')
+    }).map((p) => p.ref))
     const resolve = (token: string | null, owner: string): string | null => {
       if (!token) return null
+      if (battery && token === 'VBUS' && (regRefs.has(owner) || cellPowered.has(owner))) return 'VBAT'
       if (!token.startsWith('$')) return token
       if (token === '$SIG') {
         const prev = chainPrev.get(owner)
@@ -171,7 +183,7 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
 
     const warnings: string[] = []
     const kind = (n: string): Net['kind'] =>
-      n === 'GND' ? 'ground' : n === '3V3' || n === 'VBUS' ? 'power' : n.startsWith('I2C_') || n.startsWith('USB_') ? 'bus' : 'signal'
+      n === 'GND' ? 'ground' : n === '3V3' || n === 'VBUS' || n === 'VBAT' ? 'power' : n.startsWith('I2C_') || n.startsWith('USB_') ? 'bus' : 'signal'
     const netList: Net[] = []
     for (const [name, conns] of nets) {
       if (conns.length < 2) { warnings.push(`net ${name} has a single connection (${conns[0].ref}.${conns[0].pin}) and is left unconnected`); continue }

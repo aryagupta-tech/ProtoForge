@@ -99,7 +99,8 @@
   "mcu_signal": {
     "name": "BUZZER",
     "needs": "pwm",
-    "chain": false
+    "chain": false,
+    "direction": "out"
   },
   "mech": {
     "feature": "buzzer",

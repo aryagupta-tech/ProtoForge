@@ -59,7 +59,8 @@
   "mcu_signal": {
     "name": "BUTTON",
     "needs": "gpio",
-    "chain": false
+    "chain": false,
+    "direction": "in"
   },
   "mech": {
     "feature": "button",

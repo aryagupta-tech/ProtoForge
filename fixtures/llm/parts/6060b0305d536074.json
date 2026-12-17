@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Only MCU candidate; 3.0-3.6 V supply matches LiPo rail, I2C for BH1750, GPIO interrupt for PIR, $2.20.\"},\n\"choices\": [\n{\"catalog_id\": \"pir_am312\", \"qty\": 1, \"functions\": [\"sense_motion\"], \"rationale\": \"AM312 PIR: digital motion output, 2.7-12 V supply, 20 uA typical — ideal for battery night light; built-in ~2 s hold aligns with retrigger cooldown.\"},\n{\"catalog_id\": \"bh1750\", \"qty\": 1, \"functions\": [\"sense_light\"], \"rationale\": \"BH1750: 1-65535 lux range covers the 10 lux dark threshold with hysteresis easily, I2C, 3.3 V, 120 uA, $0.90.\"}\n],\n\"unmet\": [\n{\"function\": \"rgb_led\", \"reason\": \"Only candidate is WS2812B, whose supply minimum (3.5 V) exceeds the 3.3-3.6 V LiPo rail available when USB is unplugged; per LiPo-device rule it is not a valid fit. Recommend adding a 3.3 V-compatible RGB LED (e.g. SK6812/WS2812B-2020 3.3 V variant or discrete RGB LED with PWM) to the candidate list.\"}\n]\n}",
+  "recorded_at": "2026-12-16T14:57:17.116Z"
+}

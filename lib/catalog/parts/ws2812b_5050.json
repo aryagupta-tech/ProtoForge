@@ -83,7 +83,8 @@
   "mcu_signal": {
     "name": "LED_DATA",
     "needs": "gpio",
-    "chain": true
+    "chain": true,
+    "direction": "out"
   },
   "mech": {
     "feature": "led",

@@ -123,5 +123,16 @@
     "feature": "vent",
     "edge": null,
     "mount_height_mm": 6.5
+  },
+  "firmware": {
+    "read": "bool scdReady = false;\nif (scd4x.getDataReadyStatus(scdReady) == 0 && scdReady) {\n  uint16_t c = 0; float t = NAN, h = NAN;\n  if (scd4x.readMeasurement(c, t, h) == 0 && c > 0) { co2ppm = c; }\n}",
+    "readings": [
+      {
+        "name": "co2ppm",
+        "label": "CO2",
+        "unit": "ppm",
+        "type": "int"
+      }
+    ]
   }
 }

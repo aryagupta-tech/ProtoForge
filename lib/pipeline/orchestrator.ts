@@ -5,6 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readCache, stageKey, writeCache } from '@/lib/cache'
+import { getPart } from '@/lib/catalog'
 import { DATA_DIR, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
 import { STAGES, type CheckResult, type StageId } from '@/lib/schemas'
@@ -108,7 +109,10 @@ export async function runPipeline(projectId: string, input: SpecInput): Promise<
     current = 'pcb'
     const pcb = await runStage(projectId, pcbStage, netlist)
     current = 'enclosure'
-    const enclosure = await runStage(projectId, enclosureStage, { board: pcb.board, label: spec.name })
+    const offBoard = netlist.components
+      .filter((c) => getPart(c.catalog_id).mech.off_board)
+      .map((c) => { const d = getPart(c.catalog_id).dimensions_mm; return { ref: c.ref, l: d.l, w: d.w, h: d.h } })
+    const enclosure = await runStage(projectId, enclosureStage, { board: pcb.board, label: spec.name, off_board: offBoard })
     current = 'firmware'
     const firmware = await runStage(projectId, firmwareStage, { spec, netlist })
     current = 'checks'

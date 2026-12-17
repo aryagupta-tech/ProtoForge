@@ -45,7 +45,7 @@ export const Part = z.object({
   lcsc: z.string().regex(/^C\d+$/).nullable(),
   category: z.enum([
     'mcu', 'sensor', 'display', 'audio', 'led', 'switch', 'connector',
-    'regulator', 'transistor', 'resistor', 'capacitor', 'module',
+    'regulator', 'transistor', 'resistor', 'capacitor', 'module', 'battery', 'charger', 'relay',
   ]),
   capability_tags: z.array(z.string()),
   description: z.string(),
@@ -70,17 +70,27 @@ export const Part = z.object({
   support_parts: z.array(SupportPart),
   /** The MCU signal this part needs, if any (e.g. a buzzer needs a PWM pin). */
   mcu_signal: z
-    .object({ name: z.string(), needs: z.enum(['gpio', 'pwm']), chain: z.boolean() })
+    .object({ name: z.string(), needs: z.enum(['gpio', 'pwm', 'adc']), chain: z.boolean(), direction: z.enum(['in', 'out']).default('out') })
     .nullable(),
   /** Mechanical role for the enclosure. */
   mech: z.object({
-    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna']).nullable(),
+    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna', 'optical', 'pir', 'cable']).nullable(),
     edge: z.enum(['any']).nullable(),
+    /** Sits in the case but not on the PCB (e.g. a battery under the board). */
+    off_board: z.boolean().optional(),
     mount_height_mm: z.number().nonnegative(),
     /** Visible opening the enclosure must leave (e.g. a display's active area), mm. */
     window_mm: z.object({ w: z.number().positive(), h: z.number().positive() }).optional(),
   }),
   notes: z.string(),
+  /**
+   * Firmware fragments for sensors: `read` runs every sample and assigns the readings,
+   * which are globals declared from `readings`. Outputs are driven by the generic template.
+   */
+  firmware: z.object({
+    read: z.string(),
+    readings: z.array(z.object({ name: z.string(), label: z.string(), unit: z.string(), type: z.enum(['float', 'int', 'bool']) })),
+  }).optional(),
   /** False until every field has been checked against the datasheet. */
   verified: z.boolean(),
   /** Fields still to be checked against the datasheet / distributor page. */

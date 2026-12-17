@@ -1,0 +1,7 @@
+{
+  "task": "pins",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\"assignments\":[{\"signal\":\"I2C_SDA\",\"rationale\":\"GPIO4 supports i2c_sda and sits adjacent to GPIO5 for a compact I2C pair.\",\"mcu_pin\":\"GPIO4\"},{\"signal\":\"I2C_SCL\",\"rationale\":\"GPIO5 supports i2c_scl and neighbours GPIO4, keeping the I2C bus grouped.\",\"mcu_pin\":\"GPIO5\"},{\"signal\":\"SOIL\",\"rationale\":\"GPIO1 is a non-strapping ADC-capable pin, suitable for the analog soil sensor.\",\"mcu_pin\":\"GPIO1\"},{\"signal\":\"RELAY\",\"rationale\":\"GPIO6 is a free non-strapping GPIO with no special boot behaviour, safe for relay drive.\",\"mcu_pin\":\"GPIO6\"}]}",
+  "recorded_at": "2026-12-16T14:57:06.146Z"
+}

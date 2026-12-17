@@ -1,0 +1,69 @@
+{
+  "lcsc": null,
+  "supply_voltage_min": 3.0,
+  "supply_voltage_max": 4.2,
+  "logic_voltage": null,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": 500,
+  "i2c_addresses": [],
+  "value": "500mAh",
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-16",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "notes": "Capacity 500 mAh nominal. Sits under the board on the case floor; connected by its lead, not soldered.",
+  "verified": false,
+  "id": "lipo_503035",
+  "mpn": "LiPo 503035 500 mAh 3.7 V with protection",
+  "manufacturer": "Generic",
+  "category": "battery",
+  "capability_tags": [
+    "battery_lipo"
+  ],
+  "description": "500 mAh single-cell LiPo pouch, 35 x 30 x 5 mm, protection circuit, JST-PH lead",
+  "footprint": "none",
+  "pins": [
+    {
+      "name": "BAT+",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBAT"
+    },
+    {
+      "name": "BAT-",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "dimensions_mm": {
+    "l": 35.0,
+    "w": 30.0,
+    "h": 5.0
+  },
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 3.5
+    }
+  ],
+  "datasheet_url": "https://www.lcsc.com/search?q=503035%20lipo",
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 5.0,
+    "off_board": true
+  },
+  "verify_todo": [
+    "vendor SKU",
+    "protection board",
+    "capacity",
+    "price_usd"
+  ]
+}
