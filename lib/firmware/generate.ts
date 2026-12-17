@@ -306,7 +306,8 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     const dx = `(int8_t)constrain(${mx}, -127, 127)`, dy = `(int8_t)constrain(${my}, -127, 127)`
     if (hidTransport === 'usb') fast.push(`    Mouse.move(${dx}, ${dy}, ${wheelDelta});`)
     else if (hidTransport === 'ble') fast.push(`    blehid.mouseMove(${dx}, ${dy});`, ...(wheelVar ? [`    if (${wheelVar}) blehid.mouseScroll(${wheelDelta});`] : []))
-    fast.push(`    ${[...(has('pmw3360_module') ? ['moveX = 0;', 'moveY = 0;'] : []), ...(wheelVar ? [`${wheelVar} = 0;`] : [])].join(' ')}`, '  }')
+    // Report at most 127 counts per axis; the rest carries over to the next report.
+    fast.push(`    ${[...(has('pmw3360_module') ? [`moveX -= ${dx};`, `moveY -= ${dy};`] : []), ...(wheelVar ? [`${wheelVar} -= ${wheelDelta};`] : [])].join(' ')}`, '  }')
   } else if (hid === 'keyboard' && wheelVar) {
     if (hidTransport === 'usb') fast.push(`  while (${wheelVar} > 0) { Keyboard.write(KEY_UP_ARROW); ${wheelVar}--; }`, `  while (${wheelVar} < 0) { Keyboard.write(KEY_DOWN_ARROW); ${wheelVar}++; }`)
     else if (hidTransport === 'ble') fast.push(`  while (${wheelVar} > 0) { blehid.keyPress('+'); blehid.keyRelease(); ${wheelVar}--; }`, `  while (${wheelVar} < 0) { blehid.keyPress('-'); blehid.keyRelease(); ${wheelVar}++; }`)
@@ -332,19 +333,19 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     '  if (millis() - lastSample >= SAMPLE_INTERVAL_MS) {',
     '    lastSample = millis();',
     ...slowSensors.flatMap((p) => [`    // ${p.mpn}`, ...p.firmware!.read.split('\n').map((l) => `    ${l}`)]),
-    `    alarm = ${alarmExpr};`,
+    `    alarmOn = ${alarmExpr};`,
   ]
   const printable = readings.slice(0, 8)
   const line = printable.length
-    ? `Serial.printf("${printable.map((r) => `${r.label}=${fmt(r)}${r.unit}`).join(' ')} alarm=%d\\n", ${printable.map(val).join(', ')}, alarm);`
-    : 'Serial.printf("alarm=%d\\n", alarm);'
+    ? `Serial.printf("${printable.map((r) => `${r.label}=${fmt(r)}${r.unit}`).join(' ')} alarm=%d\\n", ${printable.map(val).join(', ')}, alarmOn);`
+    : 'Serial.printf("alarm=%d\\n", alarmOn);'
   // Fast-sampled sensors print once a second, not every sample.
   if (fastRead) sample.push('    static uint32_t lastPrint = 0;', `    if (millis() - lastPrint > 1000) { lastPrint = millis(); ${line} }`)
   else sample.push(`    ${line}`)
   if (out.sd) sample.push(
     '    if (sdReady) {',
     `      File f = SD.open("/log.csv", ${esp ? 'FILE_APPEND' : 'FILE_WRITE'});`,
-    `      if (f) { f.printf("%lu,${printable.map(fmt).join(',')}${printable.length ? ',' : ''}%d\\n", (unsigned long)millis()${printable.length ? ', ' + printable.map(val).join(', ') : ''}, alarm); f.close(); }`,
+    `      if (f) { f.printf("%lu,${printable.map(fmt).join(',')}${printable.length ? ',' : ''}%d\\n", (unsigned long)millis()${printable.length ? ', ' + printable.map(val).join(', ') : ''}, alarmOn); f.close(); }`,
     '    }',
   )
   const shown = readings.filter((r) => !['latitude', 'longitude'].includes(r.name) || readings.length <= 3).slice(0, 5)
@@ -354,41 +355,41 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     `    display.setTextSize(${shown.length > 2 ? 1 : 2});`,
     '    display.setCursor(0, 0);',
     ...(shown.length ? shown.map((r) => `    display.printf("${r.label} ${fmt(r)} ${r.unit}\\n", ${val(r)});`) : [`    display.println("${q(spec.name).slice(0, 20)}");`]),
-    ...(rules.length || motion ? ['    if (alarm) display.println("ALERT");'] : []),
+    ...(rules.length || motion ? ['    if (alarmOn) display.println("ALERT");'] : []),
     '    display.display();',
   )
   if (out.tft) sample.push(
-    '    tft.fillRect(0, 0, 240, 240, alarm ? ST77XX_RED : ST77XX_BLACK);',
+    '    tft.fillRect(0, 0, 240, 240, alarmOn ? ST77XX_RED : ST77XX_BLACK);',
     '    tft.setTextColor(ST77XX_WHITE);',
     `    tft.setTextSize(${shown.length > 3 ? 2 : 3});`,
     '    tft.setCursor(8, 12);',
     `    tft.println("${q(spec.name).slice(0, 14)}");`,
     ...shown.map((r) => `    tft.printf("${r.label} ${fmt(r)}${r.unit}\\n", ${val(r)});`),
-    ...(rules.length || motion ? ['    if (alarm) tft.println("ALERT");'] : []),
+    ...(rules.length || motion ? ['    if (alarmOn) tft.println("ALERT");'] : []),
   )
   sample.push('  }')
 
   // ---- loop: outputs ----
   const outputs: string[] = [
-    ...(out.buzzer ? ['  if (alarm && millis() - lastBeep > 2000) { lastBeep = millis(); tone(PIN_BUZZER, 2700, 150); }'] : []),
-    ...(out.speaker ? ['  if (alarm && millis() - lastBeep > 2000) { lastBeep = millis(); tone(PIN_SPEAKER, 1047, 120); }'] : []),
-    ...(out.led ? ['  digitalWrite(PIN_STATUS_LED, alarm ? HIGH : LOW);'] : []),
-    ...(out.relay ? ['  digitalWrite(PIN_RELAY, alarm ? HIGH : LOW);'] : []),
-    ...(out.servo ? ['  servo.write(alarm ? SERVO_ACTIVE_DEG : SERVO_IDLE_DEG);'] : []),
-    ...(out.vibrate && !B.length ? ['  analogWrite(PIN_VIBRATE, alarm ? VIBRATE_STRENGTH : 0);'] : []),
+    ...(out.buzzer ? ['  if (alarmOn && millis() - lastBeep > 2000) { lastBeep = millis(); tone(PIN_BUZZER, 2700, 150); }'] : []),
+    ...(out.speaker ? ['  if (alarmOn && millis() - lastBeep > 2000) { lastBeep = millis(); tone(PIN_SPEAKER, 1047, 120); }'] : []),
+    ...(out.led ? ['  digitalWrite(PIN_STATUS_LED, alarmOn ? HIGH : LOW);'] : []),
+    ...(out.relay ? ['  digitalWrite(PIN_RELAY, alarmOn ? HIGH : LOW);'] : []),
+    ...(out.servo ? ['  servo.write(alarmOn ? SERVO_ACTIVE_DEG : SERVO_IDLE_DEG);'] : []),
+    ...(out.vibrate && !B.length ? ['  analogWrite(PIN_VIBRATE, alarmOn ? VIBRATE_STRENGTH : 0);'] : []),
     ...(out.motor && !readingDefs.has('stickX') ? [
-      `  bool drive = alarm${B.length && !hid ? ' || millis() - lastPress < 1000' : ''};`,
+      `  bool drive = alarmOn${B.length && !hid ? ' || millis() - lastPress < 1000' : ''};`,
       '  setMotor(PIN_MOTOR, PIN_MOTOR_A2, drive ? MOTOR_SPEED : 0);',
       '  setMotor(PIN_MOTOR_B1, PIN_MOTOR_B2, drive ? MOTOR_SPEED : 0);',
     ] : []),
-    ...(out.strip && !B.length ? ['  pixels.fill(alarm ? pixels.Color(255, 0, 0) : pixels.Color(0, 40, 10));', '  pixels.show();'] : []),
+    ...(out.strip && !B.length ? ['  pixels.fill(alarmOn ? pixels.Color(255, 0, 0) : pixels.Color(0, 40, 10));', '  pixels.show();'] : []),
     ...(out.strip && B.length && !hid ? ['  if (millis() - lastPress > 300) { pixels.clear(); pixels.show(); }'] : []),
     ...(out.strip && hid ? ['  static uint32_t lastGlow = 0;', '  if (millis() - lastGlow > 40) { lastGlow = millis(); static uint8_t hue = 0; hue++; pixels.fill(pixels.ColorHSV(hue * 256, 255, 80)); pixels.show(); }'] : []),
   ]
   const sleepCode = sleeps ? [
     '#if SLEEP_BETWEEN_SAMPLES',
     '  // Light sleep until the next sample, or until a button is pressed. RAM and outputs are kept.',
-    '  if (!alarm) {',
+    '  if (!alarmOn) {',
     '    Serial.flush();',
     '    uint32_t spent = millis() - lastSample;',
     '    uint32_t left = spent >= SAMPLE_INTERVAL_MS ? 1 : SAMPLE_INTERVAL_MS - spent;',
@@ -447,7 +448,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     ...globals,
     '',
     ...decl,
-    'bool alarm = false;',
+    'bool alarmOn = false;',
     'uint32_t lastSample = 0;',
     ...(B.length && !hid ? ['uint32_t lastPress = 0;'] : []),
     ...(out.buzzer || out.speaker ? ['uint32_t lastBeep = 0;'] : []),
