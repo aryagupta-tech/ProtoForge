@@ -17,6 +17,8 @@ export const Firmware = z.object({
     log: z.string(),
     binary_path: z.string().nullable(),
     attempts: z.number().int(),
+    status: z.enum(['ok', 'failed', 'pending', 'unavailable']).optional(),
+    size: z.string().nullable().optional(),
   }),
   family: z.string().optional(),
   hid: z.string().nullable().optional(),

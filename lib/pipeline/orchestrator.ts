@@ -8,7 +8,9 @@ import { readCache, stageKey, writeCache } from '@/lib/cache'
 import { getPart } from '@/lib/catalog'
 import { DATA_DIR, getDb, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
-import { Customization, STAGES, type CheckResult, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, type CheckResult, type Firmware, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { compileCheck } from '@/lib/checks/run'
+import { compileKey, compileQueued } from '@/lib/firmware/compile'
 import { assembleParts } from './assemble'
 import { emit, resetRun, touchedStages } from './bus'
 import { bomStage } from './stages/bom'
@@ -98,6 +100,32 @@ function customizedSelection(sel: PartSelection, spec: Spec, custom: Customizati
     ...removed.map((r) => `left out at your request: ${r.replace(/_/g, ' ')}`),
   ]
   return { selection: { ...sel, parts, options }, changes }
+}
+
+/**
+ * Compile in the background after the run; when the build finishes (and the design has not
+ * changed meanwhile), store the result and announce the updated firmware and check.
+ */
+async function compileAfter(projectId: string, firmware: Firmware) {
+  const key = compileKey(firmware.files, firmware.board_fqbn)
+  emit(projectId, { type: 'stage_log', stage: 'firmware', at: Date.now(), message: 'compiling with arduino-cli (queued, one build at a time)' })
+  const r = await compileQueued(firmware.files, firmware.board_fqbn)
+  const path = artifactPath(projectId, 'firmware')
+  if (!existsSync(path)) return
+  const current = JSON.parse(readFileSync(path, 'utf8')) as Firmware
+  if (compileKey(current.files, current.board_fqbn) !== key) return
+  const status = r.ok ? 'ok' as const : r.available ? 'failed' as const : 'unavailable' as const
+  const next: Firmware = { ...current, compile: { ok: r.ok, log: r.log, binary_path: null, attempts: r.available ? 1 : 0, status, size: r.size } }
+  writeFileSync(path, JSON.stringify(next))
+  const result = compileCheck(next.compile)
+  const checksPath = artifactPath(projectId, 'checks')
+  if (existsSync(checksPath)) {
+    const checks = JSON.parse(readFileSync(checksPath, 'utf8')) as CheckResult[]
+    writeFileSync(checksPath, JSON.stringify(checks.map((c) => (c.id === 'firmware.compile' ? result : c))))
+  }
+  emit(projectId, { type: 'stage_log', stage: 'firmware', at: Date.now(), message: r.ok ? `compiled in ${(r.ms / 1000).toFixed(0)} s${r.size ? `: ${r.size}` : ''}` : r.available ? 'compile failed' : 'not compiled here' })
+  emit(projectId, { type: 'stage_completed', stage: 'firmware', at: Date.now(), duration_ms: r.ms, cached: false, provider: null, artifact: next })
+  emit(projectId, { type: 'check_result', stage: 'firmware', at: Date.now(), result })
 }
 
 /** The case shape a product of this kind gets unless the user picks another. */
@@ -192,6 +220,7 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     }
     await runStage(projectId, exportStage, { spec: built, selection, netlist, pcb, enclosure, firmware, checks: [...unmetChecks, ...checks], bom, custom })
     finish('ok')
+    if (firmware.compile.status === 'pending') void compileAfter(projectId, firmware)
   } catch {
     // Only the spec, parts, netlist, checks or BOM stages can end here; mark the rest as not built.
     const done = touchedStages(projectId)

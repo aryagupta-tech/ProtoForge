@@ -79,14 +79,28 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   if (shape === 'mouse') { ix = Math.max(ix, 104); iy = Math.max(iy, 58) }
   const lensParts = offBoard.filter((o) => o.feature === 'lens_bottom')
   for (const o of offBoard) { ix = Math.max(ix, o.l + 4); iy = Math.max(iy, o.w + 4) }
+  // Rounded shapes: the board's corners must clear the curved inner wall, so the case grows to fit.
+  const radiusFor = (ox: number, oy: number) => shape === 'mouse' ? Math.min(ox, oy) * 0.42 : shape === 'rounded' ? Math.max(params.corner_radius ?? 3, Math.min(ox, oy) * 0.2) : Math.max(wall + 0.6, params.corner_radius ?? 3)
+  const cornerInset = (ixv: number, iyv: number) => {
+    const ri = Math.max(0.3, radiusFor(ixv + 2 * wall, iyv + 2 * wall) - wall)
+    const dy = Math.max(0, bh / 2 + clr - (iyv / 2 - ri))
+    return dy >= ri ? Infinity : ri - Math.sqrt(ri * ri - dy * dy)
+  }
+  for (let k = 0; k < 40; k++) {
+    const inset = cornerInset(ix, iy)
+    if (inset === Infinity) { iy += 4; continue }
+    if (ix >= bw + 2 * clr + 2 * inset) break
+    ix = bw + 2 * clr + 2 * inset + 0.5
+  }
+  const frontInset = Math.min(cornerInset(ix, iy), (ix - bw) / 2)
   const ox = ix + 2 * wall, oy = iy + 2 * wall
   // Tall enough for the tallest part, and for every wall opening to sit below the snap groove.
   const edgeTop = Math.max(0, ...board.edge_features.filter((e) => e.edge !== 'face').map((e) => e.z_center + e.opening.h / 2 + params.cutout_tolerance))
   const innerH = Math.max(STANDOFF + board.thickness + tallest + TOP_CLEAR, STANDOFF + board.thickness + edgeTop + 1.5 + 0.8 + 1.0)
   const baseH = floor + innerH
   // The board sits against the front wall (its connectors face out) and centred across.
-  const bx = wall + clr, by = shape === 'mouse' ? (oy - bh) / 2 : wall + clr, bz = floor + STANDOFF
-  const r = shape === 'mouse' ? Math.min(ox, oy) * 0.42 : shape === 'rounded' ? Math.max(params.corner_radius ?? 3, Math.min(ox, oy) * 0.2) : Math.max(wall + 0.6, params.corner_radius ?? 3)
+  const bx = wall + Math.max(clr, frontInset), by = shape === 'box' ? wall + clr : (oy - bh) / 2, bz = floor + STANDOFF
+  const r = radiusFor(ox, oy)
   const rounded = (w: number, h: number, rad: number) => {
     const rr = Math.max(0.3, Math.min(rad, w / 2 - 0.2, h / 2 - 0.2))
     return CrossSection.square([w - 2 * rr, h - 2 * rr]).translate([rr, rr]).offset(rr, 'Round', 2, 64)
@@ -117,7 +131,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     const w = f.opening.w + 2 * tol, h = f.opening.h + 2 * tol
     const cz = bz + board.thickness + f.z_center
     const cy = by + f.center.y
-    if (f.edge === 'left') base = base.subtract(Manifold.cube([wall + clr + 2, w, h], true).translate([(wall + clr) / 2, cy, cz]))
+    if (f.edge === 'left') base = base.subtract(Manifold.cube([bx + 2, w, h], true).translate([bx / 2, cy, cz]))
     cutouts.push({ for_ref: f.ref, kind: f.kind, face: f.edge, center: { x: 0, y: cy }, size: { w, h }, label: f.kind === 'usb_c' ? 'USB-C' : f.kind === 'cable' ? 'cable' : f.kind === 'card' ? 'card slot' : null })
     fit.push({ id: `cutout.${f.ref}`, passed: cz + h / 2 < baseH - 1.5, message: `${f.kind.replace('_', ' ')} opening ${w.toFixed(1)} x ${h.toFixed(1)} mm in the ${shape === 'mouse' ? 'front' : f.edge} wall, centred ${(cz).toFixed(1)} mm above the floor`, measured: tol })
     fit.push({ id: `bridge.${f.ref}`, passed: w <= 12, message: `top of the ${f.kind.replace('_', ' ')} opening bridges ${w.toFixed(1)} mm (printable without support up to 12 mm)`, measured: w })

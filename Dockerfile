@@ -7,6 +7,18 @@ RUN npm ci --no-audit --no-fund
 COPY pcb-worker/package.json pcb-worker/package-lock.json ./pcb-worker/
 RUN cd pcb-worker && npm ci --no-audit --no-fund
 
+# Firmware toolchain: arduino-cli with the ESP32 and RP2040 cores and every catalog library.
+# Its own stage, so it is rebuilt only when the catalog's libraries change.
+FROM node:24-slim AS toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates python3 && rm -rf /var/lib/apt/lists/*
+ENV ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_DIRECTORIES_DOWNLOADS=/tmp/arduino-dl \
+    ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+RUN curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/1.1.1/install.sh | BINDIR=/usr/local/bin sh -s 1.1.1
+RUN arduino-cli core update-index && arduino-cli core install esp32:esp32 && arduino-cli core install rp2040:rp2040 && rm -rf /tmp/arduino-dl
+COPY scripts/arduino-libs.mjs /tmp/arduino-libs.mjs
+COPY lib/catalog/parts /tmp/parts
+RUN arduino-cli lib update-index && node /tmp/arduino-libs.mjs /tmp/parts && rm -rf /tmp/arduino-dl
+
 FROM node:24-slim AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -17,7 +29,11 @@ RUN npm run build
 
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 DATA_DIR=/data CACHE_DIR=/data/cache
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 DATA_DIR=/data CACHE_DIR=/data/cache \
+    ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_BUILD_CACHE_PATH=/data/arduino-cache
+COPY --from=toolchain /usr/local/bin/arduino-cli /usr/local/bin/arduino-cli
+COPY --from=toolchain /opt/arduino /opt/arduino
 COPY --from=build /app ./
 RUN mkdir -p /data && chown -R node:node /data /app/fixtures
 USER node

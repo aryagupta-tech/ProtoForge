@@ -97,7 +97,13 @@ function derive(events: StageEvent[]) {
         break
       case 'stage_skipped': stages[e.stage] = { status: 'skipped', note: e.reason }; break
       case 'stage_failed': stages[e.stage] = { status: 'failed' }; errors.push(e); break
-      case 'check_result': checks.push(e.result); break
+      case 'check_result': {
+        // A finished background compile replaces the "compiling" check.
+        const at = e.result.id === 'firmware.compile' ? checks.findIndex((c) => c.id === 'firmware.compile') : -1
+        if (at >= 0) checks[at] = e.result
+        else checks.push(e.result)
+        break
+      }
       case 'run_finished': finished = e.status; break
     }
   }
@@ -575,7 +581,7 @@ function FirmwareFold({ fw }: { fw: Firmware }) {
   const f = fw.files[Math.min(file, fw.files.length - 1)]
   return (
     <details className="fold">
-      <summary>Firmware <span className="quiet">{fw.compile.ok ? 'compiles' : 'not compiled here'}</span></summary>
+      <summary>Firmware <span className="quiet">{fw.compile.ok ? `compiles${fw.compile.size ? `, ${fw.compile.size.split(',')[0]}` : ''}` : fw.compile.status === 'pending' ? 'compiling' : fw.compile.status === 'failed' ? 'does not compile' : 'not compiled here'}</span></summary>
       <div className="seg seg--small" role="tablist" aria-label="Firmware files">
         {fw.files.map((x, i) => <button key={x.path} type="button" role="tab" aria-selected={i === file} className="seg__btn" onClick={() => setFile(i)}>{x.path.split('/').pop()}</button>)}
       </div>

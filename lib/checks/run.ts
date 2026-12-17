@@ -1,4 +1,13 @@
 /** Deterministic design checks. The LLM never judges anything that can be computed here. */
+
+/** The firmware compile result as a check (also used when a queued build finishes). */
+export function compileCheck(c: Firmware['compile']): CheckResult {
+  const base = { id: 'firmware.compile', stage: 'firmware', auto_fixable: false }
+  if (c.status === 'pending') return { ...base, severity: 'info', passed: false, message: 'Compiling the firmware with arduino-cli now; the result appears here when the build finishes', fix_suggestion: null }
+  if (c.ok) return { ...base, severity: 'info', passed: true, message: `Firmware compiles with arduino-cli, zero errors${c.size ? ` (${c.size})` : ''}`, fix_suggestion: null }
+  if (c.status === 'unavailable' || !c.attempts) return { ...base, severity: 'warn', passed: false, message: `Firmware generated but not compiled here: ${c.log.split('\n')[0]}`, fix_suggestion: 'Compile with PlatformIO (platformio.ini is in the package) or the Arduino IDE.' }
+  return { ...base, severity: 'error', passed: false, message: 'Firmware does not compile', fix_suggestion: `Compiler output: ${c.log.split('\n').filter((l) => /error/i.test(l)).slice(0, 3).join(' | ').slice(0, 400)}` }
+}
 import { getPart } from '@/lib/catalog'
 import type { CheckResult, Enclosure, Firmware, Netlist, PartSelection, Spec } from '@/lib/schemas'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
@@ -160,7 +169,7 @@ export function runChecks(i: ChecksInput): R[] {
 
   // ---- firmware ----
   if (!i.firmware) out.push(bad('firmware.missing', 'firmware', 'error', 'Firmware could not be generated for this design', 'Report this design; the template does not cover one of its parts.'))
-  else out.push(i.firmware.compile.ok ? ok('firmware.compile', 'firmware', 'Firmware compiles with zero errors') : bad('firmware.compile', 'firmware', i.firmware.compile.attempts ? 'error' : 'warn', i.firmware.compile.attempts ? 'Firmware does not compile' : 'Firmware generated but not compiled: arduino-cli is not installed on this server', i.firmware.compile.attempts ? 'Read the compile log.' : 'Compile with PlatformIO (platformio.ini is in the package) or install arduino-cli.'))
+  else out.push(compileCheck(i.firmware.compile))
 
   // ---- catalog ----
   const unverified = [...new Set(i.selection.parts.map((p) => p.catalog_id))].filter((id) => !getPart(id).verified)
