@@ -16,14 +16,14 @@
   "notes": "Check the battery lead polarity: LiPo cells are sold with both pinouts.",
   "verified": false,
   "id": "jst_ph_2",
-  "mpn": "S2B-PH-SM4-TB",
+  "mpn": "B2B-PH-K-S",
   "manufacturer": "JST",
   "category": "connector",
   "capability_tags": [
     "battery_connector"
   ],
   "description": "2-pin JST-PH right-angle SMD connector for a LiPo cell",
-  "footprint": "custom:jst_ph_2",
+  "footprint": "jst_ph_2",
   "pins": [
     {
       "name": "BAT+",
@@ -61,7 +61,6 @@
   },
   "verify_todo": [
     "lcsc",
-    "footprint",
     "price_usd"
   ]
 }

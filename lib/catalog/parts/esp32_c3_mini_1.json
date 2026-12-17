@@ -2,7 +2,7 @@
   "id": "esp32_c3_mini_1",
   "mpn": "ESP32-C3-MINI-1-N4",
   "manufacturer": "Espressif Systems",
-  "lcsc": null,
+  "lcsc": "C2838502",
   "category": "mcu",
   "capability_tags": [
     "mcu",
@@ -261,10 +261,9 @@
       }
     }
   ],
-  "notes": "Board FQBN esp32:esp32:esp32c3 (enable USB CDC on boot). GPIO2/8/9 are strapping pins; GPIO9 low at reset enters download mode. GPIO18/19 reserved for native USB; GPIO20/21 for UART0 log. Keep antenna end at a board edge with no copper underneath.",
+  "notes": "Board FQBN esp32:esp32:esp32c3 (enable USB CDC on boot). GPIO2/8/9 are strapping pins; GPIO9 low at reset enters download mode. GPIO18/19 reserved for native USB; GPIO20/21 for UART0 log. Keep antenna end at a board edge with no copper underneath. LCSC lists this module as not recommended for new designs; Espressif suggests ESP32-C3-MINI-1-H4X.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "pins[].number (module pad numbers)",
     "current_typ_mA",
     "current_max_mA",

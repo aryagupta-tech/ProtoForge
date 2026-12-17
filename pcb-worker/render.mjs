@@ -5,6 +5,7 @@
  */
 import { createElement as h } from 'react'
 import { RootCircuit } from '@tscircuit/core'
+import { fp } from '@tscircuit/footprinter'
 import { convertCircuitJsonToPcbSvg, convertCircuitJsonToSchematicSvg } from 'circuit-to-svg'
 import {
   convertSoupToGerberCommands, stringifyGerberCommandLayers,
@@ -65,6 +66,25 @@ function customFootprint(p) {
     h('smtpad', { key: i, shape: 'rect', width: `${pd.w}mm`, height: `${pd.h}mm`, pcbX: `${pd.x}mm`, pcbY: `${pd.y}mm`, portHints: [`pin${i + 1}`] })))
 }
 
+/** Pad count of a footprint string, or 0 if the generator does not know it. */
+function padCount(s) {
+  try { return fp.string(s).circuitJson().filter((e) => /smtpad|plated_hole/.test(e.type)).length } catch { return 0 }
+}
+
+/** Real land pattern: labels by pad number, so pin order in the catalog does not matter. */
+function labelsByNumber(p) {
+  const out = {}
+  const seen = new Map()
+  for (const pin of p.pins) {
+    let base = String(pin.name).replace(/[^A-Za-z0-9_]/g, '_') || `P${pin.number}`
+    if (/^[0-9]/.test(base)) base = `P${base}`
+    const k = (seen.get(base) ?? 0) + 1
+    seen.set(base, k)
+    out[`pin${pin.number}`] = k === 1 ? base : `${base}_${k}`
+  }
+  return out
+}
+
 function labels(p) {
   const seen = new Map()
   const out = {}
@@ -84,8 +104,9 @@ const W = input.width, H = input.height
 const kids = []
 for (const p of input.parts) {
   const common = { key: p.ref, name: p.ref, pcbX: `${(p.x - W / 2).toFixed(3)}mm`, pcbY: `${(p.y - H / 2).toFixed(3)}mm`, pcbRotation: p.rotation }
-  const footprint = p.builtin ? p.footprint : customFootprint(p)
-  kids.push(h('chip', { ...common, footprint, pinLabels: labels(p), manufacturerPartNumber: p.mpn }))
+  // Real footprints come from the generator and are wired by pad number; anything it does not know gets approximate pads.
+  const real = p.builtin && p.pins.every((x) => /^\d+$/.test(x.number)) && Math.max(...p.pins.map((x) => Number(x.number))) <= padCount(p.footprint)
+  kids.push(h('chip', { ...common, footprint: real ? p.footprint : customFootprint(p), pinLabels: real ? labelsByNumber(p) : labels(p), manufacturerPartNumber: p.mpn }))
 }
 for (const [i, hole] of input.holes.entries())
   kids.push(h('hole', { key: `hole${i}`, diameter: `${hole.d}mm`, pcbX: `${hole.x - W / 2}mm`, pcbY: `${hole.y - H / 2}mm` }))
@@ -94,7 +115,8 @@ for (const p of input.parts)
   p.pins.forEach((pin, i) => {
     if (!pin.net) return
     netNames.add(pin.net)
-    kids.push(h('trace', { key: `${p.ref}-${i}`, from: `.${p.ref} > .pin${i + 1}`, to: `net.${netId(pin.net)}` }))
+    const real = p.builtin && p.pins.every((x) => /^\d+$/.test(x.number)) && Math.max(...p.pins.map((x) => Number(x.number))) <= padCount(p.footprint)
+    kids.push(h('trace', { key: `${p.ref}-${i}`, from: `.${p.ref} > .pin${real ? pin.number : i + 1}`, to: `net.${netId(pin.net)}` }))
   })
 
 const circuit = new RootCircuit()

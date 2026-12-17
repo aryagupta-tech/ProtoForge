@@ -2,7 +2,7 @@
   "id": "ao3400",
   "mpn": "AO3400A",
   "manufacturer": "Alpha & Omega",
-  "lcsc": null,
+  "lcsc": "C20917",
   "category": "transistor",
   "capability_tags": [
     "mosfet_n"
@@ -72,7 +72,6 @@
   "notes": "",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "pins[].number",
     "price_usd"
   ]

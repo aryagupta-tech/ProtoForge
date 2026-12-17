@@ -59,7 +59,6 @@
   "notes": "category is 'transistor' as the catalog has no discrete-semiconductor category yet.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "pin numbering (K=1?)",
     "price_usd"
   ],

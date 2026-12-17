@@ -10,7 +10,7 @@
     "i2c"
   ],
   "description": "Digital temperature (+/-0.2 C typ) and relative humidity (+/-1.8 %RH typ) sensor, I2C",
-  "footprint": "dfn4_1.5x1.5",
+  "footprint": "dfn4_w1.5_h1.5_p0.8mm",
   "pins": [
     {
       "name": "SDA",
@@ -94,10 +94,8 @@
   "verified": false,
   "verify_todo": [
     "lcsc",
-    "pins[].number",
     "current_typ_mA",
     "current_max_mA",
-    "footprint name in tscircuit",
     "arduino_library.version",
     "price_usd"
   ],

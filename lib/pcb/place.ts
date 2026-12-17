@@ -7,6 +7,8 @@ import { getPart } from '@/lib/catalog'
 import type { Netlist, Part } from '@/lib/schemas'
 
 export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow3: 3, pinrow4: 4, pinrow5: 5, pinrow7: 7, dfn4: 4, soic8: 8, msop8: 8, tssop16: 16 }
+/** Footprint-generator strings with datasheet land patterns (wired by pad number in the worker). */
+export const REAL_FOOTPRINT = /^(qfn\d+_|dfn\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$)/
 export const MARGIN = 6 // keeps parts clear of the M3 holes in the corners
 export const HOLE_INSET = 3.5
 export const GAP = 2
@@ -108,7 +110,7 @@ export function place(net: Netlist): Placement {
         ref: l.ref, catalog_id: c.catalog_id, x: ox + l.dx + l.w / 2, y: oy + l.dy + l.h / 2, rotation: 0,
         w: l.w, h: l.h, height: p.mech.mount_height_mm, feature: p.mech.feature,
         edge: l.ref === g.refs[0] ? edge : null,
-        builtin: BUILTIN_FOOTPRINTS[p.footprint] === p.pins.length,
+        builtin: BUILTIN_FOOTPRINTS[p.footprint] === p.pins.length || REAL_FOOTPRINT.test(p.footprint),
       })
     }
   }

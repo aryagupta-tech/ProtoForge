@@ -2,7 +2,7 @@
   "id": "rp2040",
   "mpn": "RP2040",
   "manufacturer": "Raspberry Pi",
-  "lcsc": null,
+  "lcsc": "C2040",
   "category": "mcu",
   "capability_tags": [
     "mcu",
@@ -15,7 +15,7 @@
     "pio"
   ],
   "description": "Dual Cortex-M0+ MCU at 133 MHz, native USB (mouse, keyboard, gamepad), 30 GPIO, PIO state machines; no radio. Built with the Pico reference circuit",
-  "footprint": "custom:qfn56_7x7",
+  "footprint": "qfn56_w7_h7_p0.4mm_pl0.6mm_pw0.2mm_thermalpad",
   "pins": [
     {
       "name": "IOVDD",
@@ -734,8 +734,6 @@
   },
   "verified": false,
   "verify_todo": [
-    "lcsc",
-    "pins[].number (QFN-56 pads)",
     "price_usd",
     "crystal load capacitance for the chosen crystal"
   ]

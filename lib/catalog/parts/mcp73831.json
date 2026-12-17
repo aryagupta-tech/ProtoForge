@@ -1,5 +1,5 @@
 {
-  "lcsc": null,
+  "lcsc": "C424093",
   "supply_voltage_min": 3.75,
   "supply_voltage_max": 6.0,
   "logic_voltage": null,
@@ -131,7 +131,6 @@
     "mount_height_mm": 1.2
   },
   "verify_todo": [
-    "lcsc",
     "pins[].number",
     "charge current formula",
     "price_usd"

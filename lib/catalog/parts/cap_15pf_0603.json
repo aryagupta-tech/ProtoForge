@@ -2,7 +2,7 @@
   "id": "cap_15pf_0603",
   "mpn": "CL10C150JB8NNNC",
   "manufacturer": "Samsung Electro-Mechanics",
-  "lcsc": null,
+  "lcsc": "C1644",
   "category": "capacitor",
   "capability_tags": [],
   "description": "15 pF C0G 50 V 0603 ceramic capacitor (crystal load)",
@@ -62,7 +62,6 @@
   "notes": "",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "price_usd"
   ]
 }

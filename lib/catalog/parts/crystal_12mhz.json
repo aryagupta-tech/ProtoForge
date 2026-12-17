@@ -8,7 +8,7 @@
     "crystal"
   ],
   "description": "12 MHz crystal, 3.2 x 2.5 mm, 4 pads (2 ground)",
-  "footprint": "custom:crystal_3225",
+  "footprint": "crystal",
   "pins": [
     {
       "name": "X1",
@@ -85,7 +85,6 @@
   "verified": false,
   "verify_todo": [
     "lcsc",
-    "pins[].number",
     "price_usd"
   ]
 }

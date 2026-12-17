@@ -59,7 +59,6 @@
   "notes": "JLCPCB basic part (no extended-part fee) - confirm.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "mpn",
     "voltage rating (caps)",
     "price_usd"

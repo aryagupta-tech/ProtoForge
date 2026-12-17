@@ -1,8 +1,8 @@
 {
   "id": "ws2812b_5050",
-  "mpn": "WS2812B",
+  "mpn": "WS2812B-B/W",
   "manufacturer": "Worldsemi",
-  "lcsc": null,
+  "lcsc": "C114586",
   "category": "led",
   "capability_tags": [
     "rgb_led",
@@ -105,7 +105,6 @@
   "notes": "Data input high threshold is 0.7 x VDD (3.5 V at 5 V supply): a 3.3 V GPIO is out of spec; it often works, a level shifter or a 3.7 V-ish supply fixes it. Each LED draws up to ~60 mA at full white.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "pin numbering for the exact variant",
     "current_max_mA",
     "arduino_library.version",
