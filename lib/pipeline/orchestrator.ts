@@ -2,11 +2,11 @@
  * Runs the nine stages in order. Each stage is pure and cached by (stage, version, input).
  * Streams events to the bus; records stage runs in SQLite; writes artifacts to disk.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readCache, stageKey, writeCache } from '@/lib/cache'
 import { getPart } from '@/lib/catalog'
-import { DATA_DIR, recordStage, setProjectStatus } from '@/lib/db'
+import { DATA_DIR, getDb, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
 import { Customization, STAGES, type CheckResult, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
 import { assembleParts } from './assemble'
@@ -121,7 +121,8 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     const { selection, changes } = customizedSelection(modelSelection, spec, custom)
     if (changes.length || modelSelection.choice) {
       for (const c of changes) emit(projectId, { type: 'stage_log', stage: 'parts', at: Date.now(), message: c })
-      // Re-announce the parts so the UI shows the build as customized.
+      // Re-announce (and store) the parts so the UI and reloads show the build as customized.
+      writeFileSync(artifactPath(projectId, 'parts'), JSON.stringify(selection))
       emit(projectId, { type: 'stage_completed', stage: 'parts', at: Date.now(), duration_ms: 0, cached: true, provider: null, artifact: selection })
     }
     const built = customizedSpec(spec, custom)
@@ -168,3 +169,27 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     finish('failed')
   }
 }
+
+/**
+ * Rebuild a finished project's event stream from what is on disk, for links opened after the
+ * server restarted (the live event log is in memory only).
+ */
+export function replayFromDisk(projectId: string, status: string): StageEventLike[] {
+  const runs = getDb().prepare('SELECT stage, provider, started_at, finished_at FROM stage_runs WHERE project_id = ?').all(projectId) as { stage: string; provider: string | null; started_at: number; finished_at: number | null }[]
+  const byStage = new Map(runs.map((r) => [r.stage, r]))
+  const out: StageEventLike[] = []
+  const now = Date.now()
+  for (const stage of STAGES) {
+    const p = artifactPath(projectId, stage)
+    if (!existsSync(p)) continue
+    const r = byStage.get(stage)
+    const artifact = JSON.parse(readFileSync(p, 'utf8'))
+    out.push({ type: 'stage_completed', stage, at: now, duration_ms: r?.finished_at ? r.finished_at - r.started_at : 0, cached: true, provider: r?.provider ?? null, artifact: light(stage, artifact) })
+    if (stage === 'checks') for (const c of artifact as CheckResult[]) out.push({ type: 'check_result', stage: c.stage as StageId, at: now, result: c })
+  }
+  const done = new Set(out.map((e) => e.stage))
+  for (const stage of STAGES) if (!done.has(stage)) out.push({ type: 'stage_skipped', stage, at: now, reason: 'not built on this run' })
+  out.push({ type: 'run_finished', stage: 'export', at: now, status: status === 'ok' || status === 'needs_input' ? status : 'failed' })
+  return out
+}
+type StageEventLike = import('@/lib/schemas').StageEvent

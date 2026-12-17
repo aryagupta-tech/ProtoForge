@@ -28,3 +28,8 @@ export function subscribe(projectId: string, listener: Listener): { history: Sta
   e.listeners.add(listener)
   return { history: [...e.events], done: e.done, unsubscribe: () => e.listeners.delete(listener) }
 }
+
+/** Whether this process has any events for the project (false after a server restart). */
+export function hasRun(projectId: string): boolean {
+  return (logs.get(projectId)?.events.length ?? 0) > 0
+}

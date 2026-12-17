@@ -10,10 +10,10 @@ import { z } from 'zod'
 import { catalog } from '@/lib/catalog'
 import { createProject, getProject, setProjectAnswers, setProjectCustom } from '@/lib/db'
 import { providersFromEnv } from '@/lib/llm'
-import { subscribe } from '@/lib/pipeline/bus'
+import { emit, hasRun, subscribe } from '@/lib/pipeline/bus'
 import { existsSync, readFileSync } from 'node:fs'
 import { getBlob } from '@/lib/blobs'
-import { artifactPath, runPipeline } from '@/lib/pipeline/orchestrator'
+import { artifactPath, replayFromDisk, runPipeline } from '@/lib/pipeline/orchestrator'
 import { Customization, STAGES, type StageEvent, type StageId } from '@/lib/schemas'
 
 const app = new Hono().basePath('/api')
@@ -100,7 +100,14 @@ app.post('/projects/:id/customize', async (c) => {
 
 app.get('/projects/:id/stream', (c) => {
   const id = c.req.param('id')
-  if (!getProject(id)) return c.json({ error: 'not found' }, 404)
+  const project = getProject(id)
+  if (!project) return c.json({ error: 'not found' }, 404)
+  // After a restart the in-memory log is empty: resume an interrupted run (cached stages are
+  // instant) or replay a finished one from disk.
+  if (!hasRun(id)) {
+    if (project.status === 'running') void runPipeline(id, { prompt: project.prompt, answers: JSON.parse(project.answers) }, JSON.parse(project.custom ?? '{}'))
+    else for (const e of replayFromDisk(id, project.status)) emit(id, e)
+  }
   return streamSSE(c, async (stream) => {
     const queue: StageEvent[] = []
     let wake: (() => void) | null = null

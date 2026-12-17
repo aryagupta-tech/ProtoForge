@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import type { Bom, CheckResult, Enclosure, Firmware, Netlist, PartSelection, Spec, StageEvent, StageId } from '@/lib/schemas'
+import { FILAMENTS, MASKS, type Bom, type CheckResult, type Customization, type Enclosure, type Filament, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
+import { Customize } from './components/Customize'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import type { ExportArtifact } from '@/lib/pipeline/stages/export'
 import { BoardDrawing } from './components/BoardDrawing'
@@ -114,6 +115,7 @@ export default function Home() {
   const [fieldError, setFieldError] = useState<string | null>(null)
   const [view, setView] = useState<View>('schematic')
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [custom, setCustom] = useState<Customization | null>(null)
   const following = useRef(true)
   const followed = useRef(0)
   const showAt = useRef(0)
@@ -128,6 +130,26 @@ export default function Home() {
   }, [])
   useEffect(() => writeUrl(projectId, view), [projectId, view])
   useEffect(() => { if (projectId) void loadScene() }, [projectId])
+  // The project's saved customization and prompt (for reloads and shared links).
+  useEffect(() => {
+    if (!projectId) { setCustom(null); return }
+    fetch(`/api/projects/${projectId}`).then((r) => (r.ok ? r.json() : null)).then((p) => {
+      if (!p) return
+      setCustom(p.custom ?? null)
+      setPrompt((cur) => cur || p.prompt)
+    }).catch(() => {})
+  }, [projectId])
+
+  async function applyCustom(next: Customization) {
+    if (!projectId) return
+    const res = await fetch(`/api/projects/${projectId}/customize`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ custom: next }) })
+    const body = await res.json()
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
+    setCustom(body.custom)
+    following.current = true
+    followed.current = 0
+    showAt.current = 0
+  }
 
   // Follow the build, holding each view long enough to be seen, until the user picks one.
   useEffect(() => {
@@ -194,6 +216,8 @@ export default function Home() {
 
   const a = run.art
   const running = projectId !== null && run.finished === null
+  const caseHex = FILAMENTS[(custom?.enclosure.color ?? a.enclosure?.params.color ?? 'black') as Filament] ?? FILAMENTS.black
+  const maskHex = MASKS[(custom?.board.mask ?? 'green') as Mask]
   const busy = submitting || running
 
   return (
@@ -266,12 +290,15 @@ export default function Home() {
               ))}
 
               {view === 'schematic' && (a.parts ? <Schematic selection={a.parts} netlist={a.netlist} /> : <Wait stage={run.stages.parts.status} doing="Choosing parts" />)}
-              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} projectId={projectId} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
-              {view === 'case' && (a.enclosure && a.pcb ? <CaseView pcb={a.pcb} enclosure={a.enclosure} /> : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
+              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} maskHex={maskHex} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
+              {view === 'case' && (a.enclosure && a.pcb ? <CaseView pcb={a.pcb} enclosure={a.enclosure} caseHex={caseHex} maskHex={maskHex} /> : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
             </section>
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
-              answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers} />
+              answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
+              customize={a.parts?.options && a.spec
+                ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
+                : null} />
           </div>
         </main>
       )}
@@ -310,9 +337,8 @@ function Wait({ stage, doing }: { stage: Status; doing: string }) {
   )
 }
 
-function BoardViews({ pcb, projectId }: { pcb: NonNullable<Artifacts['pcb']>; projectId: string }) {
+function BoardViews({ pcb, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; maskHex: string }) {
   const [mode, setMode] = useState<'drawing' | 'copper' | '3d'>('drawing')
-  void projectId
   return (
     <div className="view">
       <div className="view__sub seg" role="group" aria-label="Board view">
@@ -322,7 +348,7 @@ function BoardViews({ pcb, projectId }: { pcb: NonNullable<Artifacts['pcb']>; pr
       </div>
       {mode === 'drawing' && <BoardDrawing board={pcb.board} />}
       {mode === 'copper' && <div className="copper" role="img" aria-label="Routed copper: top layer red, bottom layer blue" dangerouslySetInnerHTML={{ __html: scalable(pcb.pcb_svg) }} />}
-      {mode === '3d' && <div className="scene"><Scene3D board={pcb.board} mode="board" /></div>}
+      {mode === '3d' && <div className="scene"><Scene3D board={pcb.board} mode="board" maskColor={maskHex} /></div>}
       <p className="view__caption">
         <span className="dim">{pcb.board.outline.width} x {pcb.board.outline.height} mm</span> two-layer board, <span className="num">{pcb.traces}</span> traces, {pcb.routed ? 'every connection routed' : pcb.route_note}
       </p>
@@ -330,7 +356,7 @@ function BoardViews({ pcb, projectId }: { pcb: NonNullable<Artifacts['pcb']>; pr
   )
 }
 
-function CaseView({ pcb, enclosure }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure }) {
+function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure; caseHex: string; maskHex: string }) {
   const [explode, setExplode] = useState(0.7)
   const [lid, setLid] = useState(true)
   return (
@@ -343,9 +369,9 @@ function CaseView({ pcb, enclosure }: { pcb: NonNullable<Artifacts['pcb']>; encl
         </label>
         <button type="button" className="btn btn--ghost btn--sm" aria-pressed={lid} onClick={() => setLid(!lid)}>{lid ? 'Hide lid' : 'Show lid'}</button>
       </div>
-      <div className="scene scene--case"><Scene3D board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} /></div>
+      <div className="scene scene--case"><Scene3D board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex} /></div>
       <p className="view__caption">
-        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> base and snap-fit lid, {enclosure.cutouts.length} openings, prints without supports.{' '}
+        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {enclosure.params.color} base and {enclosure.params.fit} snap-fit lid, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
         <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Lid STL</a>
       </p>
@@ -360,8 +386,9 @@ function scalable(svg: string) {
   return m ? svg.replace('<svg', `<svg viewBox="0 0 ${m[1]} ${m[2]}" preserveAspectRatio="xMidYMid meet"`) : svg
 }
 
-function Inspector({ run, blocking, answers, setAnswers, sendAnswers }: {
+function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize }: {
   run: ReturnType<typeof derive>
+  customize: React.ReactNode
   blocking: Spec['open_questions']
   answers: Record<string, string>
   setAnswers: (a: Record<string, string>) => void
@@ -403,6 +430,8 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers }: {
         <div><dt>Checks</dt><dd>{a.checks ? <><span className="num">{passed}</span> pass{open.length ? <>, <span className="num">{open.length}</span> to read</> : ''}</> : <span className="skel skel--inline" />}</dd></div>
       </dl>
       {run.models.length > 0 && <p className="inspect__credit">Designed with Fireworks Nexus, served by {run.models.join(' and ')}</p>}
+
+      {customize}
 
       {a.parts && (
         <details className="fold" open>

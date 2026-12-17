@@ -38,7 +38,7 @@ function color(css: string) {
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function Board({ board, z, tokens, animate }: { board: BoardGeometry; z: number; tokens: Record<string, string>; animate: boolean }) {
+function Board({ board, z, tokens, animate, mask }: { board: BoardGeometry; z: number; tokens: Record<string, string>; animate: boolean; mask?: string }) {
   const shape = useMemo(() => {
     const s = new THREE.Shape()
     s.moveTo(0, 0); s.lineTo(board.outline.width, 0); s.lineTo(board.outline.width, board.outline.height); s.lineTo(0, board.outline.height); s.closePath()
@@ -68,7 +68,7 @@ function Board({ board, z, tokens, animate }: { board: BoardGeometry; z: number;
     <group position={[0, 0, z]}>
       <mesh>
         <extrudeGeometry args={[shape, { depth: board.thickness, bevelEnabled: false }]} />
-        <meshStandardMaterial color={color(tokens.mask)} roughness={0.6} />
+        <meshStandardMaterial color={color(mask ?? tokens.mask)} roughness={0.6} />
         <Edges threshold={30} color={color(tokens.edge)} />
       </mesh>
       {board.mounting_holes.map((h, i) => (
@@ -123,9 +123,12 @@ export interface SceneProps {
   mode: 'board' | 'case'
   explode?: number
   showLid?: boolean
+  /** User-chosen filament and solder-mask colours (data, from the customization). */
+  caseColor?: string
+  maskColor?: string
 }
 
-export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true }: SceneProps) {
+export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true, caseColor, maskColor }: SceneProps) {
   const tokens = useTokens()
   const animate = !reduced()
   const inCase = mode === 'case' && enclosure
@@ -141,12 +144,12 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
       <directionalLight position={[-span, span, span]} intensity={0.5} />
       <Suspense fallback={null}>
         <group>
-          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={tokens.base} edgeCss={tokens.edge} z={0} />}
+          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={caseColor ?? tokens.base} edgeCss={tokens.edge} z={0} />}
           {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} />)}
           <group position={[off.x, off.y, 0]}>
-            <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} />
+            <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} mask={maskColor} />
           </group>
-          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={tokens.lid} edgeCss={tokens.edge} z={explode * 34} opacity={0.92} />}
+          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={caseColor ?? tokens.lid} edgeCss={tokens.edge} z={explode * 34} opacity={0.92} />}
         </group>
       </Suspense>
       <Rig center={center} span={span} />
