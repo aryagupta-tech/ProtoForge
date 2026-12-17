@@ -1,9 +1,9 @@
 'use client'
 
-import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { FILAMENTS, MASKS, type Bom, type CheckResult, type Customization, type Enclosure, type Filament, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
 import { Customize } from './components/Customize'
+import { SafeScene, loadScene } from './components/SafeScene'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import type { ExportArtifact } from '@/lib/pipeline/stages/export'
 import { BoardDrawing } from './components/BoardDrawing'
@@ -12,8 +12,6 @@ import { Schematic } from './components/Schematic'
 import { GOLDEN_PROMPTS } from './golden'
 import { SAMPLE_BOARD } from './sample-board'
 
-const loadScene = () => import('./components/Scene3D')
-const Scene3D = dynamic(loadScene, { ssr: false, loading: () => <div className="view__wait">Loading the 3D view</div> })
 
 const STAGE_ORDER: StageId[] = ['spec', 'parts', 'netlist', 'pcb', 'enclosure', 'firmware', 'checks', 'bom', 'export']
 const STAGE_LABEL: Record<StageId, string> = {
@@ -129,7 +127,13 @@ export default function Home() {
     if (view) { setView(view); following.current = false }
   }, [])
   useEffect(() => writeUrl(projectId, view), [projectId, view])
-  useEffect(() => { if (projectId) void loadScene() }, [projectId])
+  // A healthy load clears the one-time stale-deploy reload guard.
+  useEffect(() => {
+    const t = window.setTimeout(() => { try { sessionStorage.removeItem('pf-reloaded') } catch { /* storage blocked */ } }, 5000)
+    return () => window.clearTimeout(t)
+  }, [])
+  // Fetch the 3D viewer early; a failure here is handled where the viewer mounts.
+  useEffect(() => { if (projectId) loadScene().catch(() => {}) }, [projectId])
   // The project's saved customization and prompt (for reloads and shared links).
   useEffect(() => {
     if (!projectId) { setCustom(null); return }
@@ -348,7 +352,7 @@ function BoardViews({ pcb, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; mask
       </div>
       {mode === 'drawing' && <BoardDrawing board={pcb.board} />}
       {mode === 'copper' && <div className="copper" role="img" aria-label="Routed copper: top layer red, bottom layer blue" dangerouslySetInnerHTML={{ __html: scalable(pcb.pcb_svg) }} />}
-      {mode === '3d' && <div className="scene"><Scene3D board={pcb.board} mode="board" maskColor={maskHex} /></div>}
+      {mode === '3d' && <div className="scene"><SafeScene board={pcb.board} mode="board" maskColor={maskHex} /></div>}
       <p className="view__caption">
         <span className="dim">{pcb.board.outline.width} x {pcb.board.outline.height} mm</span> two-layer board, <span className="num">{pcb.traces}</span> traces, {pcb.routed ? 'every connection routed' : pcb.route_note}
       </p>
@@ -369,7 +373,8 @@ function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artif
         </label>
         <button type="button" className="btn btn--ghost btn--sm" aria-pressed={lid} onClick={() => setLid(!lid)}>{lid ? 'Hide lid' : 'Show lid'}</button>
       </div>
-      <div className="scene scene--case"><Scene3D board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex} /></div>
+      <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex}
+          files={<p className="view__files"><a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Download base STL</a> <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Download lid STL</a></p>} /></div>
       <p className="view__caption">
         <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {enclosure.params.color} base and {enclosure.params.fit} snap-fit lid, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
