@@ -37,7 +37,7 @@ FROM node:24-slim
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 DATA_DIR=/data CACHE_DIR=/data/cache \
-    ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_BUILD_CACHE_PATH=/data/arduino-cache
+    ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_DIRECTORIES_DOWNLOADS=/data/arduino-dl ARDUINO_BUILD_CACHE_PATH=/data/arduino-cache
 COPY --from=toolchain /usr/local/bin/arduino-cli /usr/local/bin/arduino-cli
 COPY --from=toolchain /opt/arduino /opt/arduino
 COPY --from=build /app ./
