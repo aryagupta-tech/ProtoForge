@@ -7,7 +7,7 @@
  * Colours come from CSS tokens (--model-*), never literals.
  */
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { Edges, OrbitControls } from '@react-three/drei'
 import { Suspense, useMemo, useRef, useState, useEffect } from 'react'
 import * as THREE from 'three'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
@@ -21,6 +21,7 @@ function useTokens() {
     setT({
       mask: get('--model-mask'), copper: get('--model-copper'), part: get('--model-part'), chip: get('--model-chip'),
       glass: get('--model-glass'), metal: get('--model-metal'), base: get('--model-case'), lid: get('--model-lid'), bg: get('--color-paper'),
+      edge: get('--model-edge'), edgeHot: get('--color-accent'),
     })
   }, [])
   return t
@@ -32,7 +33,7 @@ function color(css: string) {
   c.fillStyle = css
   c.fillRect(0, 0, 1, 1)
   const [r, g, b] = c.getImageData(0, 0, 1, 1).data
-  return new THREE.Color(r / 255, g / 255, b / 255)
+  return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)
 }
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,6 +69,7 @@ function Board({ board, z, tokens, animate }: { board: BoardGeometry; z: number;
       <mesh>
         <extrudeGeometry args={[shape, { depth: board.thickness, bevelEnabled: false }]} />
         <meshStandardMaterial color={color(tokens.mask)} roughness={0.6} />
+        <Edges threshold={30} color={color(tokens.edge)} />
       </mesh>
       {board.mounting_holes.map((h, i) => (
         <mesh key={i} position={[h.center.x, h.center.y, board.thickness + 0.01]}>
@@ -82,6 +84,7 @@ function Board({ board, z, tokens, animate }: { board: BoardGeometry; z: number;
           <mesh key={c.ref} ref={(m) => { parts.current[i] = m }} position={[c.center.x, c.center.y, board.thickness + Math.max(c.height, 0.4) / 2]}>
             <boxGeometry args={[Math.max(0.6, c.size.w - 0.8), Math.max(0.4, c.size.h - 0.8), Math.max(c.height, 0.4)]} />
             <meshStandardMaterial color={color(col)} roughness={k === 'display_window' ? 0.2 : 0.5} metalness={k === 'usb_c' ? 0.8 : 0.05} transparent />
+            <Edges threshold={30} color={color(k ? tokens.edgeHot : tokens.edge)} />
           </mesh>
         )
       })}
@@ -89,12 +92,23 @@ function Board({ board, z, tokens, animate }: { board: BoardGeometry; z: number;
   )
 }
 
-function Stl({ url, colorCss, z }: { url: string; colorCss: string; z: number }) {
+function Stl({ url, colorCss, edgeCss, z, opacity = 1 }: { url: string; colorCss: string; edgeCss: string; z: number; opacity?: number }) {
   const geom = useLoader(STLLoader, url)
   useMemo(() => geom.computeVertexNormals(), [geom])
   return (
     <mesh geometry={geom} position={[0, 0, z]}>
-      <meshStandardMaterial color={color(colorCss)} roughness={0.75} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={color(colorCss)} roughness={0.85} side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} />
+      <Edges threshold={25} color={color(edgeCss)} />
+    </mesh>
+  )
+}
+
+function Battery({ o, tokens, lift }: { o: NonNullable<SceneProps['enclosure']>['off_board'][number]; tokens: Record<string, string>; lift: number }) {
+  return (
+    <mesh position={[o.x + o.l / 2, o.y + o.w / 2, o.z + o.h / 2 + lift]}>
+      <boxGeometry args={[o.l, o.w, o.h]} />
+      <meshStandardMaterial color={color(tokens.chip)} roughness={0.6} />
+      <Edges threshold={20} color={color(tokens.edgeHot)} />
     </mesh>
   )
 }
@@ -121,18 +135,18 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
   const center: [number, number, number] = [outer.l / 2, outer.w / 2, outer.h / 3]
   if (!tokens) return null
   return (
-    <Canvas camera={{ position: [outer.l / 2 + span * 0.15, -span * 0.95, span * 0.85], up: [0, 0, 1], fov: 35, near: 1, far: 5000 }} dpr={[1, 2]}>
-      <color attach="background" args={[color(tokens.bg)]} />
-      <hemisphereLight args={[0xffffff, 0x222222, 1.1]} />
-      <directionalLight position={[span, -span, span * 1.5]} intensity={1.6} />
+    <Canvas camera={{ position: [outer.l / 2 + span * 0.18, -span * 1.1, span * 0.95], up: [0, 0, 1], fov: 35, near: 1, far: 5000 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
+      <hemisphereLight args={[0xffffff, 0x222222, 1.5]} />
+      <directionalLight position={[span, -span, span * 1.5]} intensity={2.2} />
       <directionalLight position={[-span, span, span]} intensity={0.5} />
       <Suspense fallback={null}>
         <group>
-          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={tokens.base} z={0} />}
+          {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={tokens.base} edgeCss={tokens.edge} z={0} />}
+          {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} />)}
           <group position={[off.x, off.y, 0]}>
             <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} />
           </group>
-          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={tokens.lid} z={explode * 34} />}
+          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={tokens.lid} edgeCss={tokens.edge} z={explode * 34} opacity={0.92} />}
         </group>
       </Suspense>
       <Rig center={center} span={span} />

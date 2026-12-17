@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Only MCU candidate; native USB-CDC, I2C for sensors/display, ADC for soil probe, GPIO for relay, $2.20.\"},\n\"choices\": [\n{\"catalog_id\": \"soil_probe_conn\", \"qty\": 1, \"functions\": [\"sense_soil_moisture\"], \"rationale\": \"3-pin JST-PH for external capacitive soil probe, analog 3.3 V output read on an ADC1 pin; calibrate dry/wet raw values for the 30%/60% hysteresis thresholds.\"},\n{\"catalog_id\": \"sht40\", \"qty\": 1, \"functions\": [\"sense_temperature\", \"sense_humidity\"], \"rationale\": \"SHT40: +/-0.2 C, +/-1.8 %RH, I2C, 3.3 V, $1.60 — cheaper than BME280 and pressure is not required.\"},\n{\"catalog_id\": \"ssd1306_oled_module\", \"qty\": 1, \"functions\": [\"display_text\"], \"rationale\": \"0.96in 128x64 SSD1306 I2C OLED, 3.3 V compatible, shows moisture %, T/RH and pump status every 60 s, $2.50.\"},\n{\"catalog_id\": \"relay_srd05\", \"qty\": 1, \"functions\": [\"relay_output\"], \"rationale\": \"SPDT relay on 5 V VBUS switches the 12 V pump; coil ~72 mA from USB, contacts rated 30 VDC, $0.45.\"}\n],\n\"unmet\": []\n}",
+  "recorded_at": "2026-12-17T06:44:31.753Z"
+}
