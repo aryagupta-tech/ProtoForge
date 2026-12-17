@@ -10,6 +10,9 @@ export const EnclosureParams = z.object({
   lid_style: z.enum(['snap_fit', 'screw']),
   boss_style: z.enum(['self_tap', 'heat_set_insert']),
   label: z.string().max(24),
+  corner_radius: z.number().default(3),
+  fit: z.enum(['tight', 'standard', 'loose']).default('standard'),
+  color: z.string().default('black'),
 })
 export type EnclosureParams = z.infer<typeof EnclosureParams>
 

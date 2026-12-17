@@ -17,13 +17,13 @@ async function wasm(): Promise<Wasm> {
 
 export const DEFAULT_PARAMS: EnclosureParams = {
   wall: 2.0, floor: 2.0, clearance: 1.0, cutout_tolerance: 0.3,
-  lid_style: 'snap_fit', boss_style: 'heat_set_insert', label: '',
+  lid_style: 'snap_fit', boss_style: 'heat_set_insert', label: '', corner_radius: 3, fit: 'standard', color: 'black',
 }
 const STANDOFF_MIN = 5 // board bottom above the floor
 const LID = 2.0
 const LIP_H = 3.0
 const LIP_T = 1.2
-const LIP_GAP = 0.25
+const LIP_GAPS = { tight: 0.15, standard: 0.25, loose: 0.35 } as const
 const TOP_CLEAR = 1.5
 
 export interface EnclosureResult {
@@ -66,6 +66,7 @@ export interface OffBoard { ref: string; l: number; w: number; h: number }
 export async function generateEnclosure(board: BoardGeometry, params: EnclosureParams = DEFAULT_PARAMS, offBoard: OffBoard[] = []): Promise<EnclosureResult> {
   const { Manifold, CrossSection } = await wasm()
   const { wall, floor, clearance: clr, cutout_tolerance: tol } = params
+  const LIP_GAP = LIP_GAPS[params.fit ?? 'standard']
   const bw = board.outline.width, bh = board.outline.height
   const tallest = Math.max(0, ...board.components.map((c) => c.height))
   // Off-board parts (a LiPo cell) lie on the floor under the board: raise the board above them.
@@ -77,7 +78,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const innerH = Math.max(STANDOFF + board.thickness + tallest + TOP_CLEAR, STANDOFF + board.thickness + edgeTop + 1.5 + 0.8 + 1.0)
   const baseH = floor + innerH
   const bx = wall + clr, by = wall + clr, bz = floor + STANDOFF
-  const r = 3
+  const r = Math.max(wall + 0.6, params.corner_radius ?? 3)
   const rounded = (w: number, h: number, rad: number) => CrossSection.square([w - 2 * rad, h - 2 * rad]).translate([rad, rad]).offset(rad, 'Round', 2, 48)
 
   // ---- base ----

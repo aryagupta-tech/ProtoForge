@@ -276,5 +276,10 @@
     "feature": "antenna",
     "edge": "any",
     "mount_height_mm": 2.4
+  },
+  "toolchain": {
+    "fqbn": "esp32:esp32:esp32c3:CDCOnBoot=cdc",
+    "pio_board": "esp32-c3-devkitm-1",
+    "pio_platform": "espressif32"
   }
 }

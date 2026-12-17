@@ -1,20 +1,11 @@
 import { candidatesFor, getPart, mcuCandidates, partSummary } from '@/lib/catalog'
 import { generateStructured } from '@/lib/llm'
-import { PartChoiceLLM, type FunctionId, type Part, type PartSelection, type SelectedPart, type Spec } from '@/lib/schemas'
+import { PartChoiceLLM, type FunctionId, type Part, type PartSelection, type Spec } from '@/lib/schemas'
+import { assembleParts } from '../assemble'
 import type { Stage } from '../types'
 
 /** Functions provided by the MCU itself rather than a separate part. */
 const MCU_FUNCTIONS: FunctionId[] = ['wifi', 'ble']
-
-const REF_PREFIX: Record<Part['category'], string> = {
-  mcu: 'U', sensor: 'U', regulator: 'U', module: 'M', display: 'DS', audio: 'BZ', led: 'D',
-  switch: 'SW', connector: 'J', transistor: 'Q', resistor: 'R', capacitor: 'C', battery: 'BT', charger: 'U', relay: 'K',
-}
-
-function prefixFor(p: Part): string {
-  if (p.capability_tags.includes('diode_signal')) return 'D'
-  return REF_PREFIX[p.category]
-}
 
 const SYSTEM = `You are a hardware engineer choosing parts for a device. You may ONLY choose parts from the candidate lists you are given, by their exact catalog_id. Never invent a part.
 
@@ -32,7 +23,7 @@ Rules:
 
 export const partsStage: Stage<Spec, PartSelection> = {
   id: 'parts',
-  version: 6,
+  version: 7,
   async run(spec, ctx) {
     const unmet: PartSelection['unmet'] = []
 
@@ -93,45 +84,10 @@ export const partsStage: Stage<Spec, PartSelection> = {
     ctx.log(`parts chosen by ${r.provider} (${r.model}) in ${r.attempts} attempt(s)`)
 
     // ---- Deterministic assembly: refs, power path, support parts. ----
-    const counters = new Map<string, number>()
-    const parts: SelectedPart[] = []
-    const add = (
-      catalog_id: string, role: string, rationale: string, source: 'llm' | 'rule',
-      parent: string | null = null, nets: Record<string, string> | null = null,
-    ): string => {
-      const p = getPart(catalog_id)
-      const pre = prefixFor(p)
-      const n = (counters.get(pre) ?? 0) + 1
-      counters.set(pre, n)
-      const ref = `${pre}${n}`
-      parts.push({ ref, catalog_id, role, qty: 1, rationale, source, parent, nets })
-      // Datasheet-mandated support parts for this instance (recursive).
-      for (const s of p.support_parts)
-        for (let i = 0; i < s.qty; i++)
-          add(s.catalog_id, `${s.purpose} (${ref})`, `Required by ${p.mpn}: ${s.purpose}`, 'rule', ref, s.nets ?? null)
-      return ref
-    }
-
-    add(choice.mcu.catalog_id, 'mcu', choice.mcu.rationale, 'llm')
-    if (spec.power.source !== 'coin_cell') {
-      add('usb_c_16p', 'power input', spec.power.source === 'lipo' ? 'USB-C input charges the LiPo cell' : 'USB-C power input (spec: USB-C powered)', 'rule')
-      if (spec.power.source === 'lipo')
-        add('mcp73831', 'LiPo charger', 'Charges the 500 mAh cell from USB-C at ~500 mA; the device runs from the cell', 'rule')
-      add('ap2112k_3v3', '3.3 V regulator', spec.power.source === 'lipo' ? 'VBAT 3.7-4.2 V -> 3.3 V rail; 250 mV dropout' : 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
-    }
-    for (const c of choice.choices)
-      for (let i = 0; i < c.qty; i++) add(c.catalog_id, c.functions.join(' + '), c.rationale, 'llm')
-
-    const i2cDevices = parts.filter((p) => getPart(p.catalog_id).i2c_addresses.length > 0)
-    if (i2cDevices.length) {
-      const why = `I2C bus with ${i2cDevices.length} device${i2cDevices.length === 1 ? '' : 's'} needs pull-ups`
-      add('res_4k7_0603', 'I2C SDA pull-up', why, 'rule', null, { '1': '3V3', '2': 'I2C_SDA' })
-      add('res_4k7_0603', 'I2C SCL pull-up', why, 'rule', null, { '1': '3V3', '2': 'I2C_SCL' })
-    }
-
+    const { parts, options } = assembleParts(spec, choice)
     const alternatives = [...candidates].map(([fn, ps]) => ({ role: fn, catalog_ids: ps.map((p) => p.id) }))
     for (const u of choice.unmet) unmet.push({ requirement: u.function, reason: u.reason })
 
-    return { artifact: { parts, alternatives, unmet }, provider: `${r.provider}:${r.model}` }
+    return { artifact: { parts, alternatives, unmet, choice, options }, provider: `${r.provider}:${r.model}` }
   },
 }

@@ -17,6 +17,7 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY,
       prompt TEXT NOT NULL,
       answers TEXT NOT NULL DEFAULT '{}',
+      custom TEXT NOT NULL DEFAULT '{}',
       status TEXT NOT NULL DEFAULT 'running',
       created_at INTEGER NOT NULL
     );
@@ -33,10 +34,13 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (project_id, stage)
     );
   `)
+  // Older databases predate customization.
+  const cols = db.prepare('PRAGMA table_info(projects)').all() as { name: string }[]
+  if (!cols.some((c) => c.name === 'custom')) db.exec("ALTER TABLE projects ADD COLUMN custom TEXT NOT NULL DEFAULT '{}'")
   return db
 }
 
-export interface ProjectRow { id: string; prompt: string; answers: string; status: string; created_at: number }
+export interface ProjectRow { id: string; prompt: string; answers: string; custom: string; status: string; created_at: number }
 
 export function createProject(id: string, prompt: string): void {
   getDb().prepare('INSERT INTO projects (id, prompt, created_at) VALUES (?, ?, ?)').run(id, prompt, Date.now())
@@ -64,4 +68,12 @@ export function recordStage(r: {
     )
     .run(r.project_id, r.stage, r.status, r.cache_key ?? null, r.cached ? 1 : 0, r.provider ?? null,
       r.error ?? null, r.started_at, r.finished_at ?? null)
+}
+
+export function setProjectCustom(id: string, custom: unknown): void {
+  getDb().prepare('UPDATE projects SET custom = ? WHERE id = ?').run(JSON.stringify(custom), id)
+}
+
+export function setProjectAnswers(id: string, answers: unknown): void {
+  getDb().prepare('UPDATE projects SET answers = ? WHERE id = ?').run(JSON.stringify(answers), id)
 }

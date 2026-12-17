@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { Netlist, PartSelection } from '@/lib/schemas'
 
 type Pin = { number: string; name: string; net: string | null }
-interface Card { ref: string; title: string; role: string; parent: string | null; pins: Pin[] | null; source: 'llm' | 'rule' | null; value: string | null }
+interface Card { ref: string; title: string; role: string; parent: string | null; pins: Pin[] | null; source: 'llm' | 'rule' | 'user' | null; value: string | null }
 
 const POWER = new Set(['GND', '3V3', 'VBUS'])
 const NET_COLORS = 6
@@ -107,6 +107,7 @@ export function Schematic({ selection, netlist }: { selection: PartSelection; ne
                   <span className="node__ref num">{c.ref}</span>
                   <span className="node__title">{c.title}</span>
                   {c.source === 'llm' && <span className="node__by">picked by model</span>}
+                  {c.source === 'user' && <span className="node__by">your choice</span>}
                 </header>
                 <p className="node__role">{c.role}</p>
                 {c.pins && (

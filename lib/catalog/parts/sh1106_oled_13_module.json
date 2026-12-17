@@ -1,0 +1,99 @@
+{
+  "id": "sh1106_oled_13_module",
+  "mpn": "SH1106 1.3in 128x64 I2C OLED module (4-pin)",
+  "manufacturer": "Generic",
+  "lcsc": null,
+  "category": "display",
+  "capability_tags": [
+    "display_text",
+    "i2c",
+    "module"
+  ],
+  "description": "1.3 inch 128x64 monochrome OLED, SH1106 driver, 4-pin 2.54 mm header (GND VCC SCL SDA); larger and easier to read than 0.96 in",
+  "footprint": "pinrow4",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "VCC",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "3",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SDA",
+      "number": "4",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "supply_voltage_min": 3.3,
+  "supply_voltage_max": 5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 20,
+  "current_max_mA": 30,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x3c"
+  ],
+  "dimensions_mm": {
+    "l": 35.4,
+    "w": 33.5,
+    "h": 4.0
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 4.2
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-15",
+  "datasheet_url": "https://www.lcsc.com/search?q=SH1106%201.3%20OLED",
+  "arduino_library": {
+    "name": "Adafruit SH110X",
+    "version": "2.1.10",
+    "include": "#include <Adafruit_SH110X.h>",
+    "init_snippet": "Adafruit_SH1106G display(128, 64, &Wire, -1);\n// in setup():\nif (!display.begin(0x3C, true)) { Serial.println(\"SH1106 not found\"); }\ndisplay.clearDisplay();"
+  },
+  "support_parts": [],
+  "notes": "Mounted on a 4-pin header. Pin order varies between vendors - check the module. Active area ~29.4 x 14.7 mm.",
+  "verified": false,
+  "verify_todo": [
+    "no MPN/LCSC: generic module, pick a vendor SKU",
+    "pin order",
+    "dimensions_mm",
+    "active area",
+    "arduino_library.version",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "display_window",
+    "edge": null,
+    "mount_height_mm": 12.5,
+    "window_mm": {
+      "w": 29.4,
+      "h": 14.7
+    }
+  }
+}

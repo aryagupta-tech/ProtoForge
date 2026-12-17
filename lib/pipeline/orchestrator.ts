@@ -8,7 +8,8 @@ import { readCache, stageKey, writeCache } from '@/lib/cache'
 import { getPart } from '@/lib/catalog'
 import { DATA_DIR, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
-import { STAGES, type CheckResult, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, type CheckResult, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { assembleParts } from './assemble'
 import { emit, resetRun } from './bus'
 import { bomStage } from './stages/bom'
 import { checksStage } from './stages/checks'
@@ -77,7 +78,30 @@ function skipFrom(projectId: string, from: StageId, reason: string) {
     emit(projectId, { type: 'stage_skipped', stage: s, at: Date.now(), reason })
 }
 
-export async function runPipeline(projectId: string, input: SpecInput): Promise<void> {
+/** The spec with the user's edited thresholds and intervals. */
+function customizedSpec(spec: Spec, custom: Customization): Spec {
+  return {
+    ...spec,
+    parameters: spec.parameters.map((p) =>
+      p.key in custom.parameters && custom.parameters[p.key] !== p.value
+        ? { ...p, value: custom.parameters[p.key], rationale: `Set by you (the model suggested ${p.value} ${p.unit}).` }
+        : p),
+  }
+}
+
+/** Re-assemble the model's pick with the user's part swaps and removals. */
+function customizedSelection(sel: PartSelection, spec: Spec, custom: Customization): { selection: PartSelection; changes: string[] } {
+  if (!sel.choice) return { selection: sel, changes: [] }
+  const { parts, options, removed } = assembleParts(spec, sel.choice, custom.parts)
+  const changes = [
+    ...parts.filter((p) => p.source === 'user').map((p) => `${p.ref} is your choice: ${p.catalog_id}`),
+    ...removed.map((r) => `left out at your request: ${r.replace(/_/g, ' ')}`),
+  ]
+  return { selection: { ...sel, parts, options }, changes }
+}
+
+export async function runPipeline(projectId: string, input: SpecInput, customInput: unknown = {}): Promise<void> {
+  const custom = Customization.parse(customInput ?? {})
   resetRun(projectId)
   setProjectStatus(projectId, 'running')
   const finish = (status: 'ok' | 'failed' | 'needs_input') => {
@@ -93,7 +117,14 @@ export async function runPipeline(projectId: string, input: SpecInput): Promise<
     }
 
     current = 'parts'
-    const selection = await runStage(projectId, partsStage, spec)
+    const modelSelection = await runStage(projectId, partsStage, spec)
+    const { selection, changes } = customizedSelection(modelSelection, spec, custom)
+    if (changes.length || modelSelection.choice) {
+      for (const c of changes) emit(projectId, { type: 'stage_log', stage: 'parts', at: Date.now(), message: c })
+      // Re-announce the parts so the UI shows the build as customized.
+      emit(projectId, { type: 'stage_completed', stage: 'parts', at: Date.now(), duration_ms: 0, cached: true, provider: null, artifact: selection })
+    }
+    const built = customizedSpec(spec, custom)
     if (selection.unmet.length) {
       for (const u of selection.unmet)
         check(projectId, 'parts', {
@@ -107,17 +138,18 @@ export async function runPipeline(projectId: string, input: SpecInput): Promise<
     current = 'netlist'
     const netlist = await runStage(projectId, netlistStage, selection)
     current = 'pcb'
-    const pcb = await runStage(projectId, pcbStage, netlist)
+    const routed = await runStage(projectId, pcbStage, netlist)
+    const pcb = custom.board.thickness ? { ...routed, board: { ...routed.board, thickness: custom.board.thickness } } : routed
     current = 'enclosure'
     const offBoard = netlist.components
       .filter((c) => getPart(c.catalog_id).mech.off_board)
       .map((c) => { const d = getPart(c.catalog_id).dimensions_mm; return { ref: c.ref, l: d.l, w: d.w, h: d.h } })
-    const enclosure = await runStage(projectId, enclosureStage, { board: pcb.board, label: spec.name, off_board: offBoard })
+    const enclosure = await runStage(projectId, enclosureStage, { board: pcb.board, label: spec.name, off_board: offBoard, options: custom.enclosure })
     current = 'firmware'
-    const firmware = await runStage(projectId, firmwareStage, { spec, netlist })
+    const firmware = await runStage(projectId, firmwareStage, { spec: built, netlist })
     current = 'checks'
     const checks = await runStage(projectId, checksStage, {
-      spec, selection, netlist,
+      spec: built, selection, netlist,
       pcb: { routed: pcb.routed, route_note: pcb.route_note, errors: pcb.errors, approximate_footprints: pcb.approximate_footprints, board: pcb.board },
       enclosure: { fit: enclosure.fit },
       firmware: { compile: firmware.compile },
@@ -128,7 +160,7 @@ export async function runPipeline(projectId: string, input: SpecInput): Promise<
       selection, board: { width: pcb.board.outline.width, height: pcb.board.outline.height }, volume_cm3: enclosure.volume_cm3, build_qty: 1,
     })
     current = 'export'
-    await runStage(projectId, exportStage, { spec, selection, netlist, pcb, enclosure, firmware, checks, bom })
+    await runStage(projectId, exportStage, { spec: built, selection, netlist, pcb, enclosure, firmware, checks, bom, custom })
     finish('ok')
   } catch {
     const next = STAGES[STAGES.indexOf(current) + 1]

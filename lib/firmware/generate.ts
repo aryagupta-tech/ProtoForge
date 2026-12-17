@@ -39,10 +39,13 @@ export interface AlarmRule { reading: string; op: '<' | '>'; constant: string; v
 export function alarmRules(spec: Spec, readings: string[]): AlarmRule[] {
   const rules: AlarmRule[] = []
   for (const p of spec.parameters) {
-    if (/interval|period|duration|timeout|count|brightness|delay|hold/i.test(p.key)) continue
+    // Margins, hysteresis and timing settings are not thresholds.
+    if (/interval|period|duration|timeout|count|brightness|delay|hold|hyster|margin|offset|delta|repeat|band|step|calib/i.test(p.key)) continue
     const reading = readings.find((r) => READING_KEYS[r]?.test(p.key))
     if (!reading) continue
-    rules.push({ reading, op: BELOW.test(p.key) ? '<' : '>', constant: C(p.key), value: toReadingUnit(reading, p.value, p.unit), source: p.key })
+    // Distances alarm when something comes closer, unless the setting says otherwise.
+    const below = reading === 'distanceMM' ? !/max|above|over|far|beyond/i.test(p.key) : BELOW.test(p.key)
+    rules.push({ reading, op: below ? '<' : '>', constant: C(p.key), value: toReadingUnit(reading, p.value, p.unit), source: p.key })
   }
   return rules
 }
@@ -64,7 +67,10 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   const rules = alarmRules(spec, [...readingDefs.keys()])
   const interval = spec.parameters.find((p) => /interval|period/i.test(p.key))
   const intervalMs = interval ? Math.round(interval.value * (/ms/i.test(interval.unit) ? 1 : /min/i.test(interval.unit) ? 60000 : 1000)) : motion ? 200 : 2000
-  const outputs = { buzzer: !!signal('BUZZER'), led: !!signal('STATUS_LED'), relay: !!signal('RELAY'), servo: !!signal('SERVO'), strip: has('ws2812b_5050'), display: has('ssd1306_oled_module') }
+  const outputs = { buzzer: !!signal('BUZZER'), led: !!signal('STATUS_LED'), relay: !!signal('RELAY'), servo: !!signal('SERVO'), strip: has('ws2812b_5050'), display: parts.some((p) => p.capability_tags.includes('display_text')) }
+  const white = has('sh1106_oled_13_module') ? 'SH110X_WHITE' : 'SSD1306_WHITE'
+  const mcu = parts.find((p) => p.category === 'mcu')
+  const tool = mcu?.toolchain ?? { fqbn: FQBN, pio_board: 'esp32-c3-devkitm-1', pio_platform: 'espressif32' }
 
   // ---- config.h ----
   const config = [
@@ -117,7 +123,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     ...(readings.length ? [`    Serial.printf("${readings.map((r) => `${r.label}=${fmt(r)}${r.unit}`).join(' ')} alarm=%d\\n", ${readings.map(val).join(', ')}, alarm);`] : ['    Serial.printf("alarm=%d\\n", alarm);']),
     ...(outputs.display ? [
       '    display.clearDisplay();',
-      '    display.setTextColor(SSD1306_WHITE);',
+      `    display.setTextColor(${white});`,
       `    display.setTextSize(${readings.length > 2 ? 1 : 2});`,
       '    display.setCursor(0, 0);',
       ...(readings.length
@@ -171,9 +177,9 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   ].join('\n')
 
   const pio = [
-    '[env:esp32-c3]',
-    'platform = espressif32',
-    'board = esp32-c3-devkitm-1',
+    `[env:${tool.pio_board}]`,
+    `platform = ${tool.pio_platform}`,
+    `board = ${tool.pio_board}`,
     'framework = arduino',
     'monitor_speed = 115200',
     'build_flags = -DARDUINO_USB_CDC_ON_BOOT=1',
@@ -190,5 +196,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     ],
     libraries: libs.map((l) => ({ name: l.name, version: l.version })),
     alarm: alarmExpr,
+    fqbn: tool.fqbn,
+    mcu: mcu?.mpn ?? 'unknown MCU',
   }
 }

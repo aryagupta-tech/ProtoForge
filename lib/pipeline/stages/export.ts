@@ -1,13 +1,13 @@
 import JSZip from 'jszip'
 import { getBlob, putBlob } from '@/lib/blobs'
-import type { Bom, CheckResult, Enclosure, Firmware, Netlist, PartSelection, Spec } from '@/lib/schemas'
+import type { Bom, CheckResult, Customization, Enclosure, Firmware, Netlist, PartSelection, Spec } from '@/lib/schemas'
 import { bomCsv } from './bom'
 import type { PcbArtifact } from './pcb'
 import type { Stage } from '../types'
 
 export interface ExportInput {
   spec: Spec; selection: PartSelection; netlist: Netlist; pcb: PcbArtifact; enclosure: Enclosure
-  firmware: Firmware; checks: CheckResult[]; bom: Bom
+  firmware: Firmware; checks: CheckResult[]; bom: Bom; custom?: Customization
 }
 export interface ExportArtifact { zip: string; bytes: number; files: string[] }
 
@@ -23,7 +23,9 @@ function report(i: ExportInput): string {
     `# ${i.spec.name}`, '', i.spec.summary, '',
     '## Status', '',
     `- Board: ${i.pcb.board.outline.width} x ${i.pcb.board.outline.height} mm, 2 layers, ${i.pcb.routed ? 'fully routed' : i.pcb.route_note}`,
-    `- Enclosure: ${i.enclosure.outer.l} x ${i.enclosure.outer.w} x ${i.enclosure.outer.h} mm, snap-fit lid, ${i.enclosure.params.boss_style.replace(/_/g, ' ')} bosses`,
+    `- Enclosure: ${i.enclosure.outer.l} x ${i.enclosure.outer.w} x ${i.enclosure.outer.h} mm, ${i.enclosure.params.fit} snap-fit lid, ${i.enclosure.params.wall} mm walls, ${i.enclosure.params.boss_style.replace(/_/g, ' ')} bosses, print in ${i.enclosure.params.color} filament`,
+    `- PCB order options: ${i.pcb.board.thickness} mm thick, ${i.custom?.board.mask ?? 'green'} solder mask, 2 layers`,
+    ...(i.selection.parts.some((p) => p.source === 'user') ? [`- Your part choices: ${i.selection.parts.filter((p) => p.source === 'user').map((p) => `${p.ref} ${p.catalog_id}`).join(', ')}`] : []),
     `- Firmware: ${i.firmware.compile.ok ? 'compiles' : 'generated, not compiled'}`,
     `- Checks: ${i.checks.filter((c) => c.passed).length} pass, ${sev('error').length} errors, ${sev('warn').length} warnings`,
     `- Parts: $${i.bom.parts_total_usd} per unit (estimate); total with estimates $${i.bom.grand_total_usd}`,

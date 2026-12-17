@@ -91,6 +91,8 @@ export const Part = z.object({
     read: z.string(),
     readings: z.array(z.object({ name: z.string(), label: z.string(), unit: z.string(), type: z.enum(['float', 'int', 'bool']) })),
   }).optional(),
+  /** MCUs only: how to build firmware for it. */
+  toolchain: z.object({ fqbn: z.string(), pio_board: z.string(), pio_platform: z.string() }).optional(),
   /** False until every field has been checked against the datasheet. */
   verified: z.boolean(),
   /** Fields still to be checked against the datasheet / distributor page. */

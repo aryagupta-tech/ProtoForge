@@ -8,13 +8,13 @@ import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { catalog } from '@/lib/catalog'
-import { createProject, getProject } from '@/lib/db'
+import { createProject, getProject, setProjectAnswers, setProjectCustom } from '@/lib/db'
 import { providersFromEnv } from '@/lib/llm'
 import { subscribe } from '@/lib/pipeline/bus'
 import { existsSync, readFileSync } from 'node:fs'
 import { getBlob } from '@/lib/blobs'
 import { artifactPath, runPipeline } from '@/lib/pipeline/orchestrator'
-import { STAGES, type StageEvent, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, type StageEvent, type StageId } from '@/lib/schemas'
 
 const app = new Hono().basePath('/api')
 
@@ -71,7 +71,7 @@ app.post('/projects', async (c) => {
 
 app.get('/projects/:id', (c) => {
   const p = getProject(c.req.param('id'))
-  return p ? c.json({ ...p, answers: JSON.parse(p.answers) }) : c.json({ error: 'not found' }, 404)
+  return p ? c.json({ ...p, answers: JSON.parse(p.answers), custom: JSON.parse(p.custom ?? '{}') }) : c.json({ error: 'not found' }, 404)
 })
 
 const AnswerBody = z.object({ answers: z.record(z.string(), z.string()) })
@@ -81,8 +81,21 @@ app.post('/projects/:id/answer', async (c) => {
   if (!p) return c.json({ error: 'not found' }, 404)
   const body = AnswerBody.safeParse(await c.req.json().catch(() => null))
   if (!body.success) return c.json({ error: 'answers must be an object of strings' }, 400)
-  void runPipeline(p.id, { prompt: p.prompt, answers: body.data.answers })
+  setProjectAnswers(p.id, body.data.answers)
+  void runPipeline(p.id, { prompt: p.prompt, answers: body.data.answers }, JSON.parse(p.custom ?? '{}'))
   return c.json({ ok: true })
+})
+
+/** Save the person's changes (parts, settings, case, board) and rebuild everything downstream. */
+app.post('/projects/:id/customize', async (c) => {
+  const p = getProject(c.req.param('id'))
+  if (!p) return c.json({ error: 'not found' }, 404)
+  const raw = (await c.req.json().catch(() => null)) as { custom?: unknown } | null
+  const body = Customization.safeParse(raw?.custom)
+  if (!body.success) return c.json({ error: body.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }, 400)
+  setProjectCustom(p.id, body.data)
+  void runPipeline(p.id, { prompt: p.prompt, answers: JSON.parse(p.answers) }, body.data)
+  return c.json({ ok: true, custom: body.data })
 })
 
 app.get('/projects/:id/stream', (c) => {

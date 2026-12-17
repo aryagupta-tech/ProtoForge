@@ -1,0 +1,7 @@
+{
+  "task": "parts",
+  "provider": "nexus",
+  "model": "glm-5p3",
+  "raw": "{\n\"mcu\": {\"catalog_id\": \"esp32_c3_mini_1\", \"rationale\": \"Cheapest MCU with I2C and PWM for buzzer; native USB-C suits the USB-C power/data design.\"},\n\"choices\": [\n{\"catalog_id\": \"scd40\", \"qty\": 1, \"functions\": [\"sense_co2\"], \"rationale\": \"Only CO2 candidate; photoacoustic NDIR, +/-50 ppm +5%, I2C, 400-2000 ppm range covers the 1000 ppm alert. Its own T/RH run warm, so a separate SHT40 handles display readings.\"},\n{\"catalog_id\": \"sht40\", \"qty\": 1, \"functions\": [\"sense_temperature\", \"sense_humidity\"], \"rationale\": \"+/-0.2 C / +/-1.8 %RH accuracy for the displayed values, I2C, $1.60; kept away from the self-heating SCD40.\"},\n{\"catalog_id\": \"ssd1306_oled_module\", \"qty\": 1, \"functions\": [\"display_text\"], \"rationale\": \"128x64 I2C OLED, 3.3 V compatible, $2.50; sufficient for temperature/humidity text.\"},\n{\"catalog_id\": \"buzzer_mlt8530\", \"qty\": 1, \"functions\": [\"audible_alert\"], \"rationale\": \"Passive buzzer driven by MCU PWM at ~2.7 kHz resonance for the 200 ms beep; $0.30.\"}\n],\n\"unmet\": []\n}",
+  "recorded_at": "2026-12-17T07:08:39.949Z"
+}
