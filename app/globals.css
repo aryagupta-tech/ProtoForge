@@ -398,3 +398,13 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .sim__serial-h { color: var(--color-muted); margin-bottom: var(--space-2xs); }
 .sim__serial code { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .sim__beep[data-on], .sim__caret { animation: none; } .sim__cursor { transition: none; } }
+
+/* ---------- narrow screens: tabs and view controls stack instead of overlapping ---------- */
+@media (max-width: 48rem) {
+  .canvas__tools { position: static; padding: var(--space-sm) var(--space-sm) 0; }
+  .canvas__tools .seg { width: 100%; }
+  .view, .sch { padding-top: var(--space-sm); }
+  .view__sub { position: static; align-self: flex-start; margin-bottom: var(--space-sm); }
+  .view__sub--row { flex-wrap: wrap; }
+  .notice { margin-top: var(--space-sm); }
+}

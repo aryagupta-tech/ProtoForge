@@ -16,7 +16,11 @@ ENV ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/ard
 RUN curl -fsSL -o /tmp/cli.tgz https://downloads.arduino.cc/arduino-cli/arduino-cli_1.1.1_Linux_64bit.tar.gz && tar -xzf /tmp/cli.tgz -C /usr/local/bin arduino-cli && rm /tmp/cli.tgz && arduino-cli version
 # ESP32 is required; RP2040 is best-effort (its index host is sometimes unreachable from build servers).
 RUN (arduino-cli core update-index || true) && arduino-cli core install esp32:esp32 && rm -rf /tmp/arduino-dl
-RUN (arduino-cli core install rp2040:rp2040 || echo "rp2040 core not installed: RP2040 firmware will not be compiled here") && rm -rf /tmp/arduino-dl
+# arduino-cli cannot fetch this index URL directly on some hosts, but curl can: install from a local copy.
+RUN curl -fsSL -o /opt/arduino/rp2040_index.json https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json \
+ && ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=file:///opt/arduino/rp2040_index.json arduino-cli core update-index \
+ && ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=file:///opt/arduino/rp2040_index.json arduino-cli core install rp2040:rp2040 \
+ || echo "rp2040 core not installed: RP2040 firmware will not be compiled here"; rm -rf /tmp/arduino-dl
 COPY scripts/arduino-libs.mjs /tmp/arduino-libs.mjs
 COPY lib/catalog/parts /tmp/parts
 RUN arduino-cli lib update-index && node /tmp/arduino-libs.mjs /tmp/parts && rm -rf /tmp/arduino-dl

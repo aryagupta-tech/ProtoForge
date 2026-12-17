@@ -107,7 +107,7 @@ function derive(events: StageEvent[]) {
       case 'run_finished': finished = e.status; break
     }
   }
-  const models = [...new Set(STAGE_ORDER.map((s) => stages[s].provider).filter((p): p is string => !!p).map(shortModel))]
+  const models = [...new Set(STAGE_ORDER.map((s) => stages[s].provider).filter((p): p is string => !!p && p.includes(':')).map(shortModel))]
   return { stages, logs, checks, errors, art, finished, done, models }
 }
 
