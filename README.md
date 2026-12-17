@@ -8,18 +8,24 @@ ProtoForge turns that into a structured spec, real orderable parts with rational
 
 Built solo for the [Fireworks Ultra-fast Buildathon](https://ultra-fast-buildathon.fireworks.ai/) (Dec 14–20, 2026).
 
-## Status
+## What it makes
 
-| Stage | State |
+From one sentence (a gaming mouse, a macro pad, a game controller, a TV remote, a rover robot, a pulse watch, a plant waterer, a kitchen scale...):
+
+| Output | How |
 |---|---|
-| 1. Intent → Spec | ✅ live (LLM, schema-validated, repair loop) |
-| 2. Spec → Parts | ✅ live (LLM picks from catalog candidates only; support parts added by rules) |
-| 3. Pin assignment + netlist | ⏳ M1 |
-| 4. Schematic + PCB (tscircuit) | ⏳ M1 |
-| 5. Enclosure (manifold-3d) | ⏳ M1 / differentiator in M4 |
-| 6. Firmware (arduino-cli compile) | ⏳ M1 |
-| 7. Checks | ⏳ M2 (catalog + unmet-requirement checks live) |
-| 8. BOM + pricing / 9. Export zip | ⏳ M1 |
+| Spec | Nexus model, schema-validated with a repair loop; 37 device functions incl. USB/Bluetooth mouse, keyboard and gamepad |
+| Parts | Nexus picks only from a 71-part catalog (ESP32-C3/C6/S3, RP2040, nRF52840, sensors, HID inputs, displays, motors, IR, audio, storage); power path and datasheet support parts added by rules |
+| Netlist | Nexus assigns pins (I2C, SPI, ADC, PWM aware); nets built from catalog wiring rules |
+| Board | tscircuit placement + autorouting, 2 layers, Gerbers, drill, pick-and-place; real land patterns where known |
+| Case | manifold-3d CSG: box, rounded or mouse shell, cut-outs for every connector, key, knob, lens and grille; wall or strap mounting |
+| Firmware | Template + catalog fragments for ESP32 / RP2040 / nRF52: HID reports, debounced inputs, alarms, displays, light sleep on battery; compiled with arduino-cli on the server |
+| Checks | Deterministic: power budget, battery runtime (with sleep), I2C, pins, decoupling, USB-C, logic levels, routing, fit, HID support, compile |
+| BOM | Per-unit cost at 1 / 10 / 100 units |
+
+In the browser: follow the build live, change it in chat ("add a second button", "make it wireless"), customize every part, setting, colour and the case, try the device in a live simulation, follow a step-by-step build guide on the exploded 3D model, and inspect the Gerbers as manufactured.
+
+**Honest scope.** A laptop, monitor or TV contains sub-assemblies nobody designs from a sentence (display panels, multilayer mainboards). ProtoForge designs the parts a maker can build (control boards, inputs, power, case) and lists the bought modules separately. Requirements no catalog part can meet are reported, and the rest of the device is still built.
 
 ## Principles
 
@@ -85,18 +91,18 @@ docker compose up -d --build
 
 ## Catalog
 
-16 parts covering golden prompt #1 (ESP32-C3-MINI-1, SHT40, SCD40, SSD1306 OLED module, AP2112K-3.3, USB-C receptacle, passive buzzer + NPN driver + flyback diode, 0603 passives).
+71 parts in `lib/catalog/parts`. LCSC numbers for 17 of them were confirmed against LCSC's product pages (Dec 17, 2026); prices are still catalog estimates.
 
-**All parts are currently `verified: false`.** They were entered from the author's knowledge and still need checking against datasheets and LCSC. Each part lists its outstanding fields in `verify_todo`; `npm run validate-catalog` prints them. The pipeline refuses unverified parts unless `ALLOW_UNVERIFIED_PARTS=1`, and when allowed it emits a warning check.
+**All parts are still `verified: false`.** They were entered from the author's knowledge and still need a full datasheet check. Each part lists its outstanding fields in `verify_todo`; `npm run validate-catalog` prints them. The pipeline refuses unverified parts unless `ALLOW_UNVERIFIED_PARTS=1`, and when allowed it emits a warning check.
 
 ## How we used Fireworks Nexus
 
 - **Building:** the codebase was written with Claude Code running through `nexus claude` (Nexus Auto), with the author reviewing, testing and making the calls.
-- **Running:** the app's own LLM calls (spec extraction, part selection) go through Nexus Auto by default.
+- **Running:** every model call in the app goes through Nexus Auto: spec extraction, part selection, pin assignment, and chat edits of a design. The UI credits the model that served each design (e.g. DeepSeek Ultra-fast, GLM).
 - _Dashboard screenshots and specifics: to be added before submission._
 
 ## AI assistance and prior work disclosure
 
 - This project was started during the buildathon (Dec 14, 2026). No prior code.
 - Most code was written by an AI coding agent (Claude Code via Fireworks Nexus) under the author's direction and review.
-- Third-party libraries: Next.js, React, Tailwind CSS (MIT), Hono (MIT), Zod (MIT). Planned: tscircuit (MIT), manifold-3d (Apache-2.0). arduino-cli (GPL-3.0) will be invoked as an external program only, never linked.
+- Third-party libraries: Next.js, React, Tailwind CSS (MIT), Hono (MIT), Zod (MIT). tscircuit (MIT), manifold-3d (Apache-2.0), three.js / react-three-fiber (MIT). arduino-cli (GPL-3.0) and the ESP32 / RP2040 Arduino cores run as external programs on the server, never linked.

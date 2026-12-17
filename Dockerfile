@@ -12,9 +12,11 @@ RUN cd pcb-worker && npm ci --no-audit --no-fund
 FROM node:24-slim AS toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates python3 && rm -rf /var/lib/apt/lists/*
 ENV ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_DIRECTORIES_DOWNLOADS=/tmp/arduino-dl \
-    ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+    ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS=https://espressif.github.io/arduino-esp32/package_esp32_index.json,https://github.com/earlephilhower/arduino-pico/releases/download/6.5.0/package_rp2040_index.json
 RUN curl -fsSL -o /tmp/cli.tgz https://downloads.arduino.cc/arduino-cli/arduino-cli_1.1.1_Linux_64bit.tar.gz && tar -xzf /tmp/cli.tgz -C /usr/local/bin arduino-cli && rm /tmp/cli.tgz && arduino-cli version
-RUN arduino-cli core update-index && arduino-cli core install esp32:esp32 && arduino-cli core install rp2040:rp2040 && rm -rf /tmp/arduino-dl
+# ESP32 is required; RP2040 is best-effort (its index host is sometimes unreachable from build servers).
+RUN (arduino-cli core update-index || true) && arduino-cli core install esp32:esp32 && rm -rf /tmp/arduino-dl
+RUN (arduino-cli core install rp2040:rp2040 || echo "rp2040 core not installed: RP2040 firmware will not be compiled here") && rm -rf /tmp/arduino-dl
 COPY scripts/arduino-libs.mjs /tmp/arduino-libs.mjs
 COPY lib/catalog/parts /tmp/parts
 RUN arduino-cli lib update-index && node /tmp/arduino-libs.mjs /tmp/parts && rm -rf /tmp/arduino-dl
