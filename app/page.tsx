@@ -38,6 +38,12 @@ interface Artifacts {
   enclosure: Enclosure | null; firmware: Firmware | null; checks: CheckResult[] | null; bom: Bom | null; export: ExportArtifact | null
 }
 
+/** Any stored customization, old or partial, in its full shape. */
+function normalizeCustom(c: unknown): Customization {
+  const o = (c && typeof c === 'object' ? c : {}) as Partial<Customization>
+  return { parts: o.parts ?? {}, parameters: o.parameters ?? {}, enclosure: o.enclosure ?? {}, board: o.board ?? {} }
+}
+
 /** "nexus:deepseek-v4p1-flash-1214-ultrafast" -> "DeepSeek Ultra-fast" */
 function shortModel(provider: string) {
   const m = provider.split(':').pop() ?? provider
@@ -139,7 +145,7 @@ export default function Home() {
     if (!projectId) { setCustom(null); return }
     fetch(`/api/projects/${projectId}`).then((r) => (r.ok ? r.json() : null)).then((p) => {
       if (!p) return
-      setCustom(p.custom ?? null)
+      setCustom(normalizeCustom(p.custom))
       setPrompt((cur) => cur || p.prompt)
     }).catch(() => {})
   }, [projectId])
@@ -149,7 +155,7 @@ export default function Home() {
     const res = await fetch(`/api/projects/${projectId}/customize`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ custom: next }) })
     const body = await res.json()
     if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
-    setCustom(body.custom)
+    setCustom(normalizeCustom(body.custom))
     following.current = true
     followed.current = 0
     showAt.current = 0
@@ -220,8 +226,8 @@ export default function Home() {
 
   const a = run.art
   const running = projectId !== null && run.finished === null
-  const caseHex = FILAMENTS[(custom?.enclosure.color ?? a.enclosure?.params.color ?? 'black') as Filament] ?? FILAMENTS.black
-  const maskHex = MASKS[(custom?.board.mask ?? 'green') as Mask]
+  const caseHex = FILAMENTS[(custom?.enclosure?.color ?? a.enclosure?.params?.color ?? 'black') as Filament] ?? FILAMENTS.black
+  const maskHex = MASKS[(custom?.board?.mask ?? 'green') as Mask] ?? MASKS.green
   const busy = submitting || running
 
   return (

@@ -273,3 +273,4 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .crash h1 { font-size: var(--text-2xl); margin-inline: auto; }
 .crash p { margin: var(--space-sm) auto var(--space-lg); max-width: 48ch; color: var(--color-ink-2); }
 .crash__actions { display: flex; gap: var(--space-xs); justify-content: center; }
+.crash__code { font-size: var(--text-xs); color: var(--color-muted); font-family: var(--font-outlier); }

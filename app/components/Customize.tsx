@@ -20,7 +20,7 @@ const WALLS = [1.6, 2.0, 2.4, 3.0]
 const CORNERS = [1, 3, 5]
 const THICKNESS = [0.8, 1.0, 1.2, 1.6] as const
 
-function clean(c: Customization): Customization {
+function clean(c: Partial<Customization>): Customization {
   return { parts: { ...c.parts }, parameters: { ...c.parameters }, enclosure: { ...c.enclosure }, board: { ...c.board } }
 }
 const same = (a: Customization, b: Customization) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
@@ -32,10 +32,10 @@ export function Customize({ options, spec, applied, busy, onApply }: {
   busy: boolean
   onApply: (c: Customization) => Promise<void>
 }) {
-  const base = applied ?? EMPTY
-  const [draft, setDraft] = useState<Customization>(base)
+  const base = clean({ ...EMPTY, ...(applied ?? {}) })
+  const [draft, setDraft] = useState<Customization>(() => base)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => setDraft(applied ?? EMPTY), [applied])
+  useEffect(() => setDraft(clean({ ...EMPTY, ...(applied ?? {}) })), [applied])
   const dirty = !same(draft, base)
   const changed = useMemo(() => {
     let n = 0

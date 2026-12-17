@@ -69,9 +69,19 @@ app.post('/projects', async (c) => {
   return c.json({ project_id: id })
 })
 
+/** Client-side crashes, so they show up in the server log instead of only in someone's browser. */
+app.post('/client-error', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { message?: string; stack?: string; url?: string; digest?: string } | null
+  if (body) console.error(`[client-error] ${String(body.url ?? '').slice(0, 200)} ${String(body.message ?? '').slice(0, 500)}\n${String(body.stack ?? '').slice(0, 1500)}`)
+  return c.json({ ok: true })
+})
+
 app.get('/projects/:id', (c) => {
   const p = getProject(c.req.param('id'))
-  return p ? c.json({ ...p, answers: JSON.parse(p.answers), custom: JSON.parse(p.custom ?? '{}') }) : c.json({ error: 'not found' }, 404)
+  if (!p) return c.json({ error: 'not found' }, 404)
+  // Always the full shape, defaults filled, whatever is stored.
+  const custom = Customization.safeParse(JSON.parse(p.custom || '{}'))
+  return c.json({ ...p, answers: JSON.parse(p.answers), custom: custom.success ? custom.data : Customization.parse({}) })
 })
 
 const AnswerBody = z.object({ answers: z.record(z.string(), z.string()) })
@@ -105,7 +115,7 @@ app.get('/projects/:id/stream', (c) => {
   // After a restart the in-memory log is empty: resume an interrupted run (cached stages are
   // instant) or replay a finished one from disk.
   if (!hasRun(id)) {
-    if (project.status === 'running') void runPipeline(id, { prompt: project.prompt, answers: JSON.parse(project.answers) }, JSON.parse(project.custom ?? '{}'))
+    if (project.status === 'running') void runPipeline(id, { prompt: project.prompt, answers: JSON.parse(project.answers) }, JSON.parse(project.custom || '{}'))
     else for (const e of replayFromDisk(id, project.status)) emit(id, e)
   }
   return streamSSE(c, async (stream) => {
