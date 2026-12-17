@@ -1,0 +1,154 @@
+{
+  "id": "st7789_tft_154",
+  "mpn": "1.54\" ST7789 240x240 IPS module",
+  "manufacturer": "Sitronix (module: generic)",
+  "lcsc": null,
+  "category": "display",
+  "capability_tags": [
+    "display_graphics",
+    "spi"
+  ],
+  "description": "1.54 inch 240 x 240 colour IPS TFT, SPI (graphics, icons, large numbers)",
+  "footprint": "custom:tft_header8",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VCC",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "SCL",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_SCK"
+    },
+    {
+      "name": "SDA",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MOSI"
+    },
+    {
+      "name": "RES",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.RST"
+    },
+    {
+      "name": "DC",
+      "number": "6",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.DC"
+    },
+    {
+      "name": "CS",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "BLK",
+      "number": "8",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    }
+  ],
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 25,
+  "current_max_mA": 40,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 31.5,
+    "w": 39,
+    "h": 4
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 3.2
+    },
+    {
+      "qty": 10,
+      "unit_usd": 2.7
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.rhydolabz.com/documents/33/ST7789.pdf",
+  "arduino_library": {
+    "name": "Adafruit ST7735 and ST7789 Library",
+    "version": "1.11.0",
+    "include": "#include <Adafruit_ST7789.h>",
+    "init_snippet": "Adafruit_ST7789 tft(&SPI, PIN_TFT, PIN_TFT_DC, PIN_TFT_RST);\n// in setup():\ntft.init(240, 240);\ntft.setRotation(2);\ntft.fillScreen(ST77XX_BLACK);"
+  },
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "TFT",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "out",
+    "extra": [
+      {
+        "suffix": "DC",
+        "needs": "gpio",
+        "direction": "out"
+      },
+      {
+        "suffix": "RST",
+        "needs": "gpio",
+        "direction": "out"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "display_window",
+    "edge": null,
+    "mount_height_mm": 4,
+    "window_mm": {
+      "w": 28,
+      "h": 28
+    }
+  },
+  "notes": "",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

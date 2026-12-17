@@ -1,0 +1,99 @@
+{
+  "id": "max4466_mic",
+  "mpn": "MAX4466 electret mic module",
+  "manufacturer": "Analog Devices (module: generic)",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "sense_sound"
+  ],
+  "description": "Electret microphone with adjustable-gain amplifier, analog output (loudness, claps)",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "VCC",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "OUT",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    }
+  ],
+  "supply_voltage_min": 2.4,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.3,
+  "current_max_mA": 0.5,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 20,
+    "w": 14,
+    "h": 6
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.1
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.85
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX4465-MAX4469.pdf",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "MIC",
+    "needs": "adc",
+    "chain": false,
+    "direction": "in",
+    "extra": []
+  },
+  "mech": {
+    "feature": "vent",
+    "edge": null,
+    "mount_height_mm": 6
+  },
+  "notes": "",
+  "firmware": {
+    "read": "{ uint32_t t0 = millis(); int lo = 4095, hi = 0; while (millis() - t0 < 50) { int v = analogRead(PIN_MIC); lo = min(lo, v); hi = max(hi, v); } soundLevel = hi - lo; }",
+    "readings": [
+      {
+        "name": "soundLevel",
+        "label": "Sound",
+        "unit": "",
+        "type": "int"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

@@ -280,6 +280,8 @@
   "toolchain": {
     "fqbn": "esp32:esp32:esp32c3:CDCOnBoot=cdc",
     "pio_board": "esp32-c3-devkitm-1",
-    "pio_platform": "espressif32"
+    "pio_platform": "espressif32",
+    "family": "esp32",
+    "sleep_uA": 130
   }
 }

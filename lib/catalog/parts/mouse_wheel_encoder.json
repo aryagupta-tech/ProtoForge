@@ -1,0 +1,98 @@
+{
+  "id": "mouse_wheel_encoder",
+  "mpn": "EC10E1220501 + 24 mm wheel",
+  "manufacturer": "Alps Alpine",
+  "lcsc": null,
+  "category": "switch",
+  "capability_tags": [
+    "scroll_wheel"
+  ],
+  "description": "Mouse scroll-wheel encoder (24 detents) with a 24 mm rubber-tyred wheel",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "A",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "C",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "B",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.B"
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": 5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0,
+  "current_max_mA": 1,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 12,
+    "w": 10,
+    "h": 12
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.6
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.5
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://tech.alpsalpine.com/e/products/category/encorders/sub/01/series/ec10e/",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "WHEEL",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "in",
+    "extra": [
+      {
+        "suffix": "B",
+        "needs": "gpio",
+        "direction": "in"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "wheel",
+    "edge": null,
+    "mount_height_mm": 12,
+    "window_mm": {
+      "w": 9,
+      "h": 26
+    }
+  },
+  "notes": "Quadrature A/B with INPUT_PULLUP; the wheel pokes through a slot in the shell.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

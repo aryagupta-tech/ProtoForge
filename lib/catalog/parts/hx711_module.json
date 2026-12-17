@@ -1,0 +1,119 @@
+{
+  "id": "hx711_module",
+  "mpn": "HX711 load-cell module",
+  "manufacturer": "Avia Semiconductor (module: generic)",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "sense_weight"
+  ],
+  "description": "24-bit load-cell amplifier with a 4-wire load-cell terminal (kitchen or luggage scales)",
+  "footprint": "pinrow4",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "DT",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "SCK",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.SCK"
+    },
+    {
+      "name": "VCC",
+      "number": "4",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    }
+  ],
+  "supply_voltage_min": 2.6,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 1.5,
+  "current_max_mA": 1.6,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 34,
+    "w": 21,
+    "h": 4
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.9
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.7
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.lcsc.com/search?q=HX711",
+  "arduino_library": {
+    "name": "HX711 Arduino Library",
+    "version": "0.7.5",
+    "include": "#include <HX711.h>",
+    "init_snippet": "HX711 scale;\n// in setup():\nscale.begin(PIN_SCALE, PIN_SCALE_SCK);\nscale.set_scale(SCALE_CALIBRATION);\nscale.tare();"
+  },
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "SCALE",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "in",
+    "extra": [
+      {
+        "suffix": "SCK",
+        "needs": "gpio",
+        "direction": "out"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "cable",
+    "edge": "any",
+    "mount_height_mm": 4
+  },
+  "notes": "Calibrate SCALE_CALIBRATION with a known weight. The load cell itself is bought with the module.",
+  "firmware": {
+    "read": "if (scale.is_ready()) weightG = scale.get_units(5);",
+    "readings": [
+      {
+        "name": "weightG",
+        "label": "Weight",
+        "unit": "g",
+        "type": "float"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

@@ -8,9 +8,9 @@ import { readCache, stageKey, writeCache } from '@/lib/cache'
 import { getPart } from '@/lib/catalog'
 import { DATA_DIR, getDb, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
-import { Customization, STAGES, type CheckResult, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, type CheckResult, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
 import { assembleParts } from './assemble'
-import { emit, resetRun } from './bus'
+import { emit, resetRun, touchedStages } from './bus'
 import { bomStage } from './stages/bom'
 import { checksStage } from './stages/checks'
 import { enclosureStage } from './stages/enclosure'
@@ -100,7 +100,23 @@ function customizedSelection(sel: PartSelection, spec: Spec, custom: Customizati
   return { selection: { ...sel, parts, options }, changes }
 }
 
-export async function runPipeline(projectId: string, input: SpecInput, customInput: unknown = {}): Promise<void> {
+/** The case shape a product of this kind gets unless the user picks another. */
+export function shapeFor(form: Spec['form_factor']): { shape: 'box' | 'rounded' | 'mouse'; mount: 'none' | 'wall' | 'strap' } {
+  if (form === 'mouse') return { shape: 'mouse', mount: 'none' }
+  if (form === 'handheld' || form === 'remote') return { shape: 'rounded', mount: 'none' }
+  if (form === 'wearable') return { shape: 'rounded', mount: 'strap' }
+  if (form === 'wall_mount') return { shape: 'box', mount: 'wall' }
+  return { shape: 'box', mount: 'none' }
+}
+
+export interface RunOptions {
+  /** A spec edited in chat: used instead of asking the model for one. */
+  specOverride?: Spec | null
+  /** The previous design's part pick, so an edit keeps what still fits. */
+  previous?: PartChoiceLLM | null
+}
+
+export async function runPipeline(projectId: string, input: SpecInput, customInput: unknown = {}, opts: RunOptions = {}): Promise<void> {
   const custom = Customization.parse(customInput ?? {})
   resetRun(projectId)
   setProjectStatus(projectId, 'running')
@@ -108,16 +124,29 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     setProjectStatus(projectId, status)
     emit(projectId, { type: 'run_finished', stage: 'export', at: Date.now(), status })
   }
-  let current: StageId = 'spec'
+  // A stage that fails no longer stops the build: what does not depend on it still builds.
+  const attempt = async <T>(fn: () => Promise<T>): Promise<T | null> => { try { return await fn() } catch { return null } }
+  const skip = (stage: StageId, reason: string) => emit(projectId, { type: 'stage_skipped', stage, at: Date.now(), reason })
   try {
-    const spec = await runStage(projectId, specStage, input)
+    let spec: Spec
+    if (opts.specOverride) {
+      spec = opts.specOverride
+      const at = Date.now()
+      emit(projectId, { type: 'stage_started', stage: 'spec', at })
+      emit(projectId, { type: 'stage_log', stage: 'spec', at, message: 'using the spec as edited in chat' })
+      mkdirSync(join(DATA_DIR, 'projects', projectId), { recursive: true })
+      writeFileSync(artifactPath(projectId, 'spec'), JSON.stringify(spec))
+      recordStage({ project_id: projectId, stage: 'spec', status: 'completed', cached: true, provider: 'edit', started_at: at, finished_at: at })
+      emit(projectId, { type: 'stage_completed', stage: 'spec', at, duration_ms: 0, cached: true, provider: 'edit', artifact: spec })
+    } else {
+      spec = await runStage(projectId, specStage, input)
+    }
     if (spec.open_questions.some((q) => q.blocking)) {
       skipFrom(projectId, 'parts', 'waiting for your answers')
       return finish('needs_input')
     }
 
-    current = 'parts'
-    const modelSelection = await runStage(projectId, partsStage, spec)
+    const modelSelection = await runStage(projectId, partsStage, { spec, previous: opts.previous ?? null })
     const { selection, changes } = customizedSelection(modelSelection, spec, custom)
     if (changes.length || modelSelection.choice) {
       for (const c of changes) emit(projectId, { type: 'stage_log', stage: 'parts', at: Date.now(), message: c })
@@ -126,46 +155,47 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
       emit(projectId, { type: 'stage_completed', stage: 'parts', at: Date.now(), duration_ms: 0, cached: true, provider: null, artifact: selection })
     }
     const built = customizedSpec(spec, custom)
-    if (selection.unmet.length) {
-      for (const u of selection.unmet)
-        check(projectId, 'parts', {
-          id: 'parts.unmet', stage: 'parts', severity: 'error', passed: false,
-          message: `Cannot meet "${u.requirement}": ${u.reason}`, fix_suggestion: 'Relax the requirement or add a suitable part to the catalog.', auto_fixable: false,
-        })
-      skipFrom(projectId, 'netlist', 'stopped: a requirement cannot be met with catalog parts')
-      return finish('failed')
-    }
+    // Requirements no catalog part meets are reported, and everything else is still built.
+    const unmetChecks: CheckResult[] = selection.unmet.map((u) => ({
+      id: 'parts.unmet', stage: 'parts', severity: 'error', passed: false,
+      message: `Not covered yet: "${u.requirement.replace(/_/g, ' ')}". ${u.reason}. The rest of the device is built without it.`,
+      fix_suggestion: 'Ask for a different way to do it in chat, or leave it out.', auto_fixable: false,
+    }))
+    for (const c of unmetChecks) check(projectId, 'parts', c)
+    if (selection.unmet.length) emit(projectId, { type: 'stage_log', stage: 'parts', at: Date.now(), message: `continuing without ${selection.unmet.map((u) => u.requirement).join(', ')}` })
 
-    current = 'netlist'
     const netlist = await runStage(projectId, netlistStage, selection)
-    current = 'pcb'
     const routed = await runStage(projectId, pcbStage, netlist)
     const pcb = custom.board.thickness ? { ...routed, board: { ...routed.board, thickness: custom.board.thickness } } : routed
-    current = 'enclosure'
+
     const offBoard = netlist.components
       .filter((c) => getPart(c.catalog_id).mech.off_board)
-      .map((c) => { const d = getPart(c.catalog_id).dimensions_mm; return { ref: c.ref, l: d.l, w: d.w, h: d.h } })
-    const enclosure = await runStage(projectId, enclosureStage, { board: pcb.board, label: spec.name, off_board: offBoard, options: custom.enclosure })
-    current = 'firmware'
-    const firmware = await runStage(projectId, firmwareStage, { spec: built, netlist })
-    current = 'checks'
+      .map((c) => { const p = getPart(c.catalog_id); const d = p.dimensions_mm; return { ref: c.ref, l: d.l, w: d.w, h: d.h, feature: p.mech.feature } })
+    const enclosure = await attempt(() => runStage(projectId, enclosureStage, {
+      board: pcb.board, label: spec.name, off_board: offBoard, options: { ...shapeFor(spec.form_factor), ...custom.enclosure },
+    }))
+    const firmware = await attempt(() => runStage(projectId, firmwareStage, { spec: built, netlist }))
     const checks = await runStage(projectId, checksStage, {
       spec: built, selection, netlist,
       pcb: { routed: pcb.routed, route_note: pcb.route_note, errors: pcb.errors, approximate_footprints: pcb.approximate_footprints, board: pcb.board },
-      enclosure: { fit: enclosure.fit },
-      firmware: { compile: firmware.compile },
+      enclosure: enclosure ? { fit: enclosure.fit } : null,
+      firmware: firmware ? { compile: firmware.compile, power: firmware.power, hid: firmware.hid ?? null } : null,
     })
     for (const c of checks) check(projectId, c.stage as StageId, c)
-    current = 'bom'
     const bom = await runStage(projectId, bomStage, {
-      selection, board: { width: pcb.board.outline.width, height: pcb.board.outline.height }, volume_cm3: enclosure.volume_cm3, build_qty: 1,
+      selection, board: { width: pcb.board.outline.width, height: pcb.board.outline.height }, volume_cm3: enclosure?.volume_cm3 ?? 0, build_qty: 1,
+      bought: spec.bought_modules ?? [],
     })
-    current = 'export'
-    await runStage(projectId, exportStage, { spec: built, selection, netlist, pcb, enclosure, firmware, checks, bom, custom })
+    if (!enclosure || !firmware) {
+      skip('export', `not packaged: the ${!enclosure ? 'enclosure' : 'firmware'} stage failed`)
+      return finish('failed')
+    }
+    await runStage(projectId, exportStage, { spec: built, selection, netlist, pcb, enclosure, firmware, checks: [...unmetChecks, ...checks], bom, custom })
     finish('ok')
   } catch {
-    const next = STAGES[STAGES.indexOf(current) + 1]
-    if (next) skipFrom(projectId, next, `blocked: the ${current} stage failed`)
+    // Only the spec, parts, netlist, checks or BOM stages can end here; mark the rest as not built.
+    const done = touchedStages(projectId)
+    for (const s of STAGES) if (!done.has(s)) skip(s, 'blocked by an earlier stage')
     finish('failed')
   }
 }

@@ -1,0 +1,71 @@
+{
+  "id": "terminal_2p",
+  "mpn": "KF350-3.5-2P",
+  "manufacturer": "Cixi Kefa",
+  "lcsc": null,
+  "category": "connector",
+  "capability_tags": [
+    "terminal"
+  ],
+  "description": "2-way 3.5 mm pitch screw terminal block (motor or speaker wires)",
+  "footprint": "custom:terminal_2p",
+  "pins": [
+    {
+      "name": "1",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "2",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 7,
+    "w": 7.2,
+    "h": 8.5
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.08
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.05
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.lcsc.com/search?q=KF350-3.5-2P",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "cable",
+    "edge": "any",
+    "mount_height_mm": 8.5
+  },
+  "notes": "",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

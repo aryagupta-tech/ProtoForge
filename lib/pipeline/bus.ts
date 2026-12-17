@@ -33,3 +33,8 @@ export function subscribe(projectId: string, listener: Listener): { history: Sta
 export function hasRun(projectId: string): boolean {
   return (logs.get(projectId)?.events.length ?? 0) > 0
 }
+
+/** Stages that started, completed, failed or were skipped in the current run. */
+export function touchedStages(projectId: string): Set<string> {
+  return new Set((logs.get(projectId)?.events ?? []).filter((e) => e.type === 'stage_completed' || e.type === 'stage_failed' || e.type === 'stage_skipped').map((e) => e.stage))
+}

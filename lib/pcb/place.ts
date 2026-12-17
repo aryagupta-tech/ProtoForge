@@ -6,7 +6,7 @@
 import { getPart } from '@/lib/catalog'
 import type { Netlist, Part } from '@/lib/schemas'
 
-export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow4: 4, dfn4: 4 }
+export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow3: 3, pinrow4: 4, pinrow5: 5, pinrow7: 7, dfn4: 4, soic8: 8, msop8: 8, tssop16: 16 }
 export const MARGIN = 6 // keeps parts clear of the M3 holes in the corners
 export const HOLE_INSET = 3.5
 export const GAP = 2
@@ -50,13 +50,26 @@ export function place(net: Netlist): Placement {
     const mp = parts.get(m.ref)!
     const me = extent(mp)
     const kids = (children.get(m.ref) ?? []).map((r) => ({ ref: r, ...extent(parts.get(r)!) }))
-    const rowW = kids.reduce((s, k) => s + k.w + 0.8, 0)
-    const w = Math.max(me.w, rowW)
-    const kidsH = kids.length ? Math.max(...kids.map((k) => k.h)) + 1.2 : 0
+    // Support parts in rows beneath the main part, wrapped so a chip with many passives stays compact.
+    const maxRow = Math.max(me.w, 18)
+    const kidRows: (typeof kids)[] = []
+    for (const k of kids) {
+      const row = kidRows.at(-1)
+      if (row && row.reduce((s, x) => s + x.w + 0.8, 0) + k.w <= maxRow) row.push(k)
+      else kidRows.push([k])
+    }
+    const rowWs = kidRows.map((r) => r.reduce((s, k) => s + k.w + 0.8, -0.8))
+    const rowHs = kidRows.map((r) => Math.max(...r.map((k) => k.h)))
+    const w = Math.max(me.w, ...rowWs, 0)
+    const kidsH = rowHs.reduce((s, h) => s + h + 1.0, 0) + (kids.length ? 0.2 : 0)
     const layout = [{ ref: m.ref, dx: (w - me.w) / 2, dy: kidsH, w: me.w, h: me.h }]
-    let x = (w - rowW) / 2
-    for (const k of kids) { layout.push({ ref: k.ref, dx: x, dy: 0, w: k.w, h: k.h }); x += k.w + 0.8 }
-    const cable = [m.ref, ...kids.map((k) => k.ref)].some((r) => parts.get(r)!.mech.feature === 'cable')
+    let y = 0
+    kidRows.forEach((row, ri) => {
+      let x = (w - rowWs[ri]) / 2
+      for (const k of row) { layout.push({ ref: k.ref, dx: x, dy: y, w: k.w, h: k.h }); x += k.w + 0.8 }
+      y += rowHs[ri] + 1.0
+    })
+    const cable = [m.ref, ...kids.map((k) => k.ref)].some((r) => ['cable', 'card'].includes(parts.get(r)!.mech.feature ?? ''))
     const edge = mp.mech.feature === 'usb_c' || cable ? 'left' : mp.category === 'mcu' ? 'right' : null
     return { refs: [m.ref, ...kids.map((k) => k.ref)], w, h: me.h + kidsH, layout, edge }
   })

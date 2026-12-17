@@ -1,0 +1,276 @@
+{
+  "id": "drv8833",
+  "mpn": "DRV8833PWPR",
+  "manufacturer": "Texas Instruments",
+  "lcsc": null,
+  "category": "driver",
+  "capability_tags": [
+    "motor_drive"
+  ],
+  "description": "Dual H-bridge motor driver, 1.5 A per channel, 2.7-10.8 V: two DC motors forwards and backwards with speed control",
+  "footprint": "tssop16",
+  "pins": [
+    {
+      "name": "nSLEEP",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    },
+    {
+      "name": "AOUT1",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$AO1"
+    },
+    {
+      "name": "AISEN",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "AOUT2",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$AO2"
+    },
+    {
+      "name": "BOUT2",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$BO2"
+    },
+    {
+      "name": "BISEN",
+      "number": "6",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "BOUT1",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$BO1"
+    },
+    {
+      "name": "nFAULT",
+      "number": "8",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "BIN1",
+      "number": "9",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.B1"
+    },
+    {
+      "name": "BIN2",
+      "number": "10",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.B2"
+    },
+    {
+      "name": "VCP",
+      "number": "11",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$VCP"
+    },
+    {
+      "name": "VM",
+      "number": "12",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "GND",
+      "number": "13",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VINT",
+      "number": "14",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$VINT"
+    },
+    {
+      "name": "AIN2",
+      "number": "15",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.A2"
+    },
+    {
+      "name": "AIN1",
+      "number": "16",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    }
+  ],
+  "supply_voltage_min": 2.7,
+  "supply_voltage_max": 10.8,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 300,
+  "current_max_mA": 1200,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 5,
+    "w": 4.4,
+    "h": 1.2
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.3
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.05
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "VM bulk capacitance",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VM decoupling",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_2u2_0603",
+      "qty": 1,
+      "purpose": "VINT regulator capacitor",
+      "nets": {
+        "1": "$VINT",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10nf_0603",
+      "qty": 1,
+      "purpose": "charge-pump capacitor",
+      "nets": {
+        "1": "$VCP",
+        "2": "VBUS"
+      }
+    },
+    {
+      "catalog_id": "terminal_2p",
+      "qty": 1,
+      "purpose": "motor A terminal",
+      "nets": {
+        "1": "$AO1",
+        "2": "$AO2"
+      }
+    },
+    {
+      "catalog_id": "terminal_2p",
+      "qty": 1,
+      "purpose": "motor B terminal",
+      "nets": {
+        "1": "$BO1",
+        "2": "$BO2"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "MOTOR",
+    "needs": "pwm",
+    "chain": false,
+    "direction": "out",
+    "extra": [
+      {
+        "suffix": "A2",
+        "needs": "pwm",
+        "direction": "out"
+      },
+      {
+        "suffix": "B1",
+        "needs": "pwm",
+        "direction": "out"
+      },
+      {
+        "suffix": "B2",
+        "needs": "pwm",
+        "direction": "out"
+      }
+    ]
+  },
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.2
+  },
+  "notes": "Motors are bought separately and wired to the two screw terminals. From USB the motors share 500 mA with everything else. The footprint omits the HTSSOP thermal pad: add it before fab for full current.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

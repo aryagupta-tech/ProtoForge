@@ -2,7 +2,11 @@ import { getPart } from '@/lib/catalog'
 import type { Bom, PartSelection } from '@/lib/schemas'
 import type { Stage } from '../types'
 
-export interface BomInput { selection: PartSelection; board: { width: number; height: number }; volume_cm3: number; build_qty: number }
+export interface BomInput {
+  selection: PartSelection; board: { width: number; height: number }; volume_cm3: number; build_qty: number
+  /** Finished sub-assemblies bought separately (not priced: they vary too much by model). */
+  bought?: { name: string; purpose: string; why_bought: string }[]
+}
 
 function unitAt(breaks: { qty: number; unit_usd: number }[], qty: number) {
   return [...breaks].sort((a, b) => a.qty - b.qty).filter((b) => b.qty <= qty).pop()?.unit_usd ?? breaks[0].unit_usd
@@ -10,8 +14,8 @@ function unitAt(breaks: { qty: number; unit_usd: number }[], qty: number) {
 
 export const bomStage: Stage<BomInput, Bom> = {
   id: 'bom',
-  version: 2,
-  async run({ selection, board, volume_cm3, build_qty }, ctx) {
+  version: 3,
+  async run({ selection, board, volume_cm3, build_qty, bought = [] }, ctx) {
     const groups = new Map<string, string[]>()
     for (const p of selection.parts) groups.set(p.catalog_id, [...(groups.get(p.catalog_id) ?? []), p.ref])
     const lines = [...groups].map(([id, refs]) => {
@@ -32,11 +36,23 @@ export const bomStage: Stage<BomInput, Bom> = {
       { item: `PCB fabrication, 5 boards, ${board.width} x ${board.height} mm, 2 layers`, usd: fab, basis: 'flat estimate for a 2-layer board at a budget fab, before shipping; 2026-12-15' },
       { item: `Enclosure print, ${volume_cm3} cm3 of PLA per unit`, usd: print, basis: '$0.06 per cm3 of filament, estimate; 2026-12-15' },
     ]
-    ctx.log(`${lines.length} BOM lines, parts $${parts_total} for ${build_qty} unit${build_qty === 1 ? '' : 's'}`)
+    // Volume pricing: parts at their price breaks, boards in one fab order, filament per unit.
+    const areaCm2 = (board.width * board.height) / 100
+    const fabFor = (n: number) => (n <= 5 ? 2 : n <= 10 ? 5 : Math.max(15, 0.012 * areaCm2 * n + 8))
+    const tiers = [1, 10, 100].map((n) => {
+      const partsUsd = [...groups].reduce((s, [id, refs]) => s + unitAt(getPart(id).price_usd, refs.length * n) * refs.length * n, 0)
+      const pcbUsd = fabFor(n)
+      const printUsd = volume_cm3 * 0.06 * n
+      const total = partsUsd + pcbUsd + printUsd
+      return { qty: n, parts_usd: +partsUsd.toFixed(2), pcb_usd: +pcbUsd.toFixed(2), print_usd: +printUsd.toFixed(2), per_unit_usd: +(total / n).toFixed(2), total_usd: +total.toFixed(2) }
+    })
+    ctx.log(`${lines.length} BOM lines, parts $${parts_total} for ${build_qty} unit${build_qty === 1 ? '' : 's'}; per unit $${tiers[0].per_unit_usd} (1), $${tiers[1].per_unit_usd} (10), $${tiers[2].per_unit_usd} (100)`)
+    if (bought.length) ctx.log(`bought separately: ${bought.map((b) => b.name).join('; ')}`)
     return {
       artifact: {
         build_qty, lines, parts_total_usd: parts_total, estimates,
         grand_total_usd: +(parts_total + estimates.reduce((s, e) => s + e.usd, 0)).toFixed(2),
+        tiers, bought,
         note: lines.every((l) => !l.verified) ? 'Every price is a catalog estimate, not a live quote, and every catalog entry still awaits its datasheet and price check.' : 'Every price is a catalog estimate, not a live quote; entries without a datasheet check are listed under Checks.',
       },
       provider: null,

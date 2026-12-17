@@ -1,0 +1,113 @@
+{
+  "id": "ir_led_940",
+  "mpn": "TSAL6200",
+  "manufacturer": "Vishay",
+  "lcsc": null,
+  "category": "led",
+  "capability_tags": [
+    "ir_transmit"
+  ],
+  "description": "940 nm high-power infrared LED with transistor driver (sends TV / AC remote codes, ~8 m range)",
+  "footprint": "custom:led5mm",
+  "pins": [
+    {
+      "name": "A",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$ANODE"
+    },
+    {
+      "name": "K",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$CATH"
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 1,
+  "current_max_mA": 100,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 5.8,
+    "w": 5.8,
+    "h": 8.6
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.2
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.15
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.vishay.com/docs/81010/tsal6200.pdf",
+  "arduino_library": {
+    "name": "IRremote",
+    "version": "4.4.1",
+    "include": "#include <IRremote.hpp>",
+    "init_snippet": "// in setup():\nIrSender.begin(PIN_IR_TX);"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "res_33r_0603",
+      "qty": 1,
+      "purpose": "IR LED current limit (~50 mA pulses)",
+      "nets": {
+        "1": "3V3",
+        "2": "$ANODE"
+      }
+    },
+    {
+      "catalog_id": "mmbt3904",
+      "qty": 1,
+      "purpose": "IR LED low-side driver",
+      "nets": {
+        "1": "$BASE",
+        "2": "GND",
+        "3": "$CATH"
+      }
+    },
+    {
+      "catalog_id": "res_1k_0603",
+      "qty": 1,
+      "purpose": "driver base resistor",
+      "nets": {
+        "1": "$SIG",
+        "2": "$BASE"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "IR_TX",
+    "needs": "pwm",
+    "chain": false,
+    "direction": "out",
+    "extra": []
+  },
+  "mech": {
+    "feature": "ir",
+    "edge": null,
+    "mount_height_mm": 8.6
+  },
+  "notes": "",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

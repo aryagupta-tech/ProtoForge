@@ -1,0 +1,742 @@
+{
+  "id": "rp2040",
+  "mpn": "RP2040",
+  "manufacturer": "Raspberry Pi",
+  "lcsc": null,
+  "category": "mcu",
+  "capability_tags": [
+    "mcu",
+    "i2c",
+    "spi",
+    "adc",
+    "pwm",
+    "usb_native",
+    "usb_hid",
+    "pio"
+  ],
+  "description": "Dual Cortex-M0+ MCU at 133 MHz, native USB (mouse, keyboard, gamepad), 30 GPIO, PIO state machines; no radio. Built with the Pico reference circuit",
+  "footprint": "custom:qfn56_7x7",
+  "pins": [
+    {
+      "name": "IOVDD",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GPIO0",
+      "number": "2",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO1",
+      "number": "3",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO2",
+      "number": "4",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_sck"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO3",
+      "number": "5",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_mosi"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO4",
+      "number": "6",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO5",
+      "number": "7",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO6",
+      "number": "8",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_sck"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO7",
+      "number": "9",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_mosi"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "IOVDD",
+      "number": "10",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GPIO8",
+      "number": "11",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO9",
+      "number": "12",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO10",
+      "number": "13",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO11",
+      "number": "14",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO12",
+      "number": "15",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO13",
+      "number": "16",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO14",
+      "number": "17",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO15",
+      "number": "18",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "TESTEN",
+      "number": "19",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "XIN",
+      "number": "20",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$XIN"
+    },
+    {
+      "name": "XOUT",
+      "number": "21",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$XOUT"
+    },
+    {
+      "name": "IOVDD",
+      "number": "22",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "DVDD",
+      "number": "23",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": null,
+      "net": "$V1V1"
+    },
+    {
+      "name": "SWCLK",
+      "number": "24",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "SWD",
+      "number": "25",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "RUN",
+      "number": "26",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "GPIO16",
+      "number": "27",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO17",
+      "number": "28",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO18",
+      "number": "29",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_sck"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO19",
+      "number": "30",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_mosi"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO20",
+      "number": "31",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO21",
+      "number": "32",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "IOVDD",
+      "number": "33",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GPIO22",
+      "number": "34",
+      "functions": [
+        "gpio",
+        "pwm",
+        "spi_sck"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO23",
+      "number": "35",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO24",
+      "number": "36",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO25",
+      "number": "37",
+      "functions": [
+        "gpio",
+        "pwm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO26",
+      "number": "38",
+      "functions": [
+        "gpio",
+        "pwm",
+        "adc"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO27",
+      "number": "39",
+      "functions": [
+        "gpio",
+        "pwm",
+        "adc"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO28",
+      "number": "40",
+      "functions": [
+        "gpio",
+        "pwm",
+        "adc"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO29",
+      "number": "41",
+      "functions": [
+        "gpio",
+        "pwm",
+        "adc"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "IOVDD",
+      "number": "42",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "ADC_AVDD",
+      "number": "43",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "VREG_VIN",
+      "number": "44",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "VREG_VOUT",
+      "number": "45",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": null,
+      "net": "$V1V1"
+    },
+    {
+      "name": "USB_DM",
+      "number": "46",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$USBM"
+    },
+    {
+      "name": "USB_DP",
+      "number": "47",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$USBP"
+    },
+    {
+      "name": "USB_VDD",
+      "number": "48",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "IOVDD",
+      "number": "49",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "DVDD",
+      "number": "50",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": null,
+      "net": "$V1V1"
+    },
+    {
+      "name": "QSPI_SD3",
+      "number": "51",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD3"
+    },
+    {
+      "name": "QSPI_SCLK",
+      "number": "52",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSCK"
+    },
+    {
+      "name": "QSPI_SD0",
+      "number": "53",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD0"
+    },
+    {
+      "name": "QSPI_SD2",
+      "number": "54",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD2"
+    },
+    {
+      "name": "QSPI_SD1",
+      "number": "55",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD1"
+    },
+    {
+      "name": "QSPI_SS",
+      "number": "56",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSS"
+    },
+    {
+      "name": "GND",
+      "number": "57",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    }
+  ],
+  "supply_voltage_min": 1.8,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 25,
+  "current_max_mA": 50,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 7,
+    "w": 7,
+    "h": 0.9
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.8
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.75
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.7
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "w25q16jv",
+      "qty": 1,
+      "purpose": "program flash (QSPI)"
+    },
+    {
+      "catalog_id": "crystal_12mhz",
+      "qty": 1,
+      "purpose": "12 MHz reference clock"
+    },
+    {
+      "catalog_id": "cap_15pf_0603",
+      "qty": 1,
+      "purpose": "crystal load capacitor",
+      "nets": {
+        "1": "$XIN",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_15pf_0603",
+      "qty": 1,
+      "purpose": "crystal load capacitor",
+      "nets": {
+        "1": "$XOUT",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_27r_0603",
+      "qty": 1,
+      "purpose": "USB D- series termination",
+      "nets": {
+        "1": "$USBM",
+        "2": "USB_DM"
+      }
+    },
+    {
+      "catalog_id": "res_27r_0603",
+      "qty": 1,
+      "purpose": "USB D+ series termination",
+      "nets": {
+        "1": "$USBP",
+        "2": "USB_DP"
+      }
+    },
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "IOVDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "IOVDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "IOVDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "flash decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "regulator input",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "1.1 V core output",
+      "nets": {
+        "1": "$V1V1",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "3V3 bulk",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_1k_0603",
+      "qty": 1,
+      "purpose": "BOOTSEL button series resistor",
+      "nets": {
+        "1": "$QSS",
+        "2": "$BOOT"
+      }
+    },
+    {
+      "catalog_id": "tact_switch_6x6",
+      "qty": 1,
+      "purpose": "BOOTSEL button (hold while plugging in to flash)",
+      "nets": {
+        "1": "$BOOT",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 0.9
+  },
+  "notes": "Copies the Raspberry Pi Pico reference design (flash, crystal, USB), so the Pico board definition builds firmware for it. Hold BOOTSEL while plugging in to get the UF2 drive.",
+  "toolchain": {
+    "fqbn": "rp2040:rp2040:rpipico",
+    "pio_board": "pico",
+    "pio_platform": "https://github.com/maxgerhardt/platform-raspberrypi.git",
+    "family": "rp2040",
+    "sleep_uA": 18000
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number (QFN-56 pads)",
+    "price_usd",
+    "crystal load capacitance for the chosen crystal"
+  ]
+}

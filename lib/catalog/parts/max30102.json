@@ -1,0 +1,114 @@
+{
+  "id": "max30102",
+  "mpn": "MAX30102 module",
+  "manufacturer": "Analog Devices (module: generic)",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "sense_heart_rate",
+    "i2c"
+  ],
+  "description": "Pulse oximeter and heart-rate sensor (red + IR LEDs, photodetector), I2C",
+  "footprint": "pinrow4",
+  "pins": [
+    {
+      "name": "VIN",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "SCL",
+      "number": "3",
+      "functions": [
+        "i2c_scl"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SDA",
+      "number": "4",
+      "functions": [
+        "i2c_sda"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 1,
+  "current_max_mA": 50,
+  "output_current_max_mA": null,
+  "i2c_addresses": [
+    "0x57"
+  ],
+  "dimensions_mm": {
+    "l": 14,
+    "w": 14,
+    "h": 3
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.6
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.3
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf",
+  "arduino_library": {
+    "name": "SparkFun MAX3010x Pulse and Proximity Sensor Library",
+    "version": "1.1.2",
+    "include": "#include <MAX30105.h>\n#include <heartRate.h>",
+    "init_snippet": "MAX30105 pulse;\nuint32_t lastBeatMs = 0;\n// in setup():\nif (!pulse.begin(Wire, I2C_SPEED_FAST)) { Serial.println(\"MAX30102 not found\"); }\npulse.setup();\npulse.setPulseAmplitudeRed(0x0A);"
+  },
+  "support_parts": [],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "optical",
+    "edge": null,
+    "mount_height_mm": 3
+  },
+  "notes": "Needs fast sampling (every 20 ms); the window in the case must be clear plastic or an opening.",
+  "firmware": {
+    "read": "long ir = pulse.getIR();\nfingerOn = ir > 50000;\nif (fingerOn && checkForBeat(ir)) { uint32_t gap = millis() - lastBeatMs; lastBeatMs = millis(); if (gap > 300 && gap < 2000) heartBPM = 60000 / gap; }",
+    "readings": [
+      {
+        "name": "heartBPM",
+        "label": "Pulse",
+        "unit": "bpm",
+        "type": "int"
+      },
+      {
+        "name": "fingerOn",
+        "label": "Finger",
+        "unit": "",
+        "type": "bool"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

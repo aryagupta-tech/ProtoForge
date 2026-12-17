@@ -1,35 +1,73 @@
-import { candidatesFor, getPart, mcuCandidates, partSummary } from '@/lib/catalog'
+import { candidatesFor, freePins, getPart, MCU_FUNCTIONS, mcuCandidates, mcuNeeds, partSummary, signalCount } from '@/lib/catalog'
 import { generateStructured } from '@/lib/llm'
 import { PartChoiceLLM, type FunctionId, type Part, type PartSelection, type Spec } from '@/lib/schemas'
 import { assembleParts } from '../assemble'
 import type { Stage } from '../types'
 
-/** Functions provided by the MCU itself rather than a separate part. */
-const MCU_FUNCTIONS: FunctionId[] = ['wifi', 'ble']
+export interface PartsInput {
+  spec: Spec
+  /** The previous design's pick, when this build is an edit of it: keep what still fits. */
+  previous: PartChoiceLLM | null
+}
 
 const SYSTEM = `You are a hardware engineer choosing parts for a device. You may ONLY choose parts from the candidate lists you are given, by their exact catalog_id. Never invent a part.
 
 Rules:
-- Pick exactly one MCU from the MCU candidates.
+- Pick exactly one MCU from the MCU candidates. Its free_gpio must cover the sum of mcu_pins_needed x qty of your choices (plus 2 for an I2C bus and 3 for an SPI bus if any chosen part uses one). Prefer the cheaper MCU when both fit.
 - Cover every required function. One part may cover several functions (list all of them in "functions"), but only functions listed in that part's capabilities.
 - Prefer the fewest parts, then accuracy for the user's stated needs, then cost.
 - If no candidate can meet a function, put it in "unmet" with the reason. Do not force a bad fit.
 - Electrical compatibility (logic levels, supply rails, current budget) is checked afterwards by code, which adds fixes. Never mark a function unmet for that reason: choose the part and mention the concern in its rationale.
 - Battery (LiPo) devices: parts that run between 3.5 and 4.2 V (e.g. WS2812B) are powered from the cell automatically. Relays and servos need USB 5 V and stop when unplugged; avoid them on battery unless the user asked for them.
 - Prefer one combined sensor over two when it covers the functions with adequate accuracy (e.g. BME280 for temperature + humidity + pressure).
-- qty: the number of instances the user asked for (e.g. "4 keys" = 4 switches; "an LED under each key" = 4 LEDs).
+- qty: the number of instances the user asked for or the product obviously needs (a mouse has 3 clicks: left, right, wheel; "4 keys" = 4 switches; "an LED under each key" = 4 LEDs).
+- Mice use mouse micro switches for clicks; keyboards and macro pads use mechanical key switches; other devices use tactile buttons.
+- If a previous design is given, keep its parts unless the new requirements need a change.
 - Rationale: one line, concrete (e.g. "SHT40: +/-0.2 C accuracy, I2C, 3.3 V, $1.60").
 - Do not add power, regulator, passive or support parts. They are added automatically.`
 
-export const partsStage: Stage<Spec, PartSelection> = {
+/** Rough MCU pin demand of a choice: each part's signals, plus shared buses. */
+export function pinsNeeded(choices: PartChoiceLLM['choices']): number {
+  let n = 0
+  let i2c = false
+  let spi = false
+  for (const c of choices) {
+    const p = getPart(c.catalog_id)
+    n += signalCount(p) * c.qty
+    if (p.i2c_addresses.length) i2c = true
+    if (p.pins.some((pin) => pin.net?.startsWith('SPI_'))) spi = true
+  }
+  return n + (i2c ? 2 : 0) + (spi ? 3 : 0)
+}
+
+/** Deterministic pick when no model is reachable: cheapest MCU that fits, cheapest part per function. */
+function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId, Part[]>, mcus: Part[]): PartChoiceLLM {
+  const cheap = (ps: Part[]) => [...ps].sort((a, b) => a.price_usd[0].unit_usd - b.price_usd[0].unit_usd)[0]
+  // Buttons follow the product: mouse clicks for a mouse, key switches for a keyboard.
+  const wantTag = spec.form_factor === 'mouse' ? 'mouse_click' : spec.form_factor === 'keypad' ? 'key_switch' : null
+  const choices = needed.map((fn) => {
+    const pool = candidates.get(fn)!
+    const fit = fn === 'button_input' && wantTag ? pool.filter((p) => p.capability_tags.includes(wantTag)) : []
+    const p = cheap(fit.length ? fit : pool)
+    const qty = fn === 'button_input' ? (spec.form_factor === 'mouse' ? 3 : spec.form_factor === 'keypad' ? 4 : 1) : 1
+    return { functions: [fn], catalog_id: p.id, qty, rationale: `Catalog part that provides ${fn.replace(/_/g, ' ')} for a ${spec.form_factor} (${p.mpn})` }
+  })
+  const need = pinsNeeded(choices)
+  // On a battery, a low-power MCU when one has the required capabilities.
+  const pool = spec.power.source === 'lipo' && mcus.some((m) => m.capability_tags.includes('low_power')) ? mcus.filter((m) => m.capability_tags.includes('low_power')) : mcus
+  const mcu = cheap(pool.filter((m) => freePins(m) >= need)) ?? cheap(pool)
+  return { mcu: { catalog_id: mcu.id, rationale: `Cheapest MCU with the required capabilities and ${freePins(mcu)} free pins` }, choices, unmet: [] }
+}
+
+export const partsStage: Stage<PartsInput, PartSelection> = {
   id: 'parts',
-  version: 7,
-  async run(spec, ctx) {
+  version: 8,
+  async run({ spec, previous }, ctx) {
     const unmet: PartSelection['unmet'] = []
 
     if (spec.power.source === 'coin_cell') {
       // Deterministic refusal: a coin cell cannot supply an ESP32's current peaks.
-      unmet.push({ requirement: 'power source coin_cell', reason: 'a CR2032 delivers a few mA; the ESP32-class MCUs in the catalog peak at hundreds of mA. Use a LiPo cell (supported) or USB-C power' })
+      unmet.push({ requirement: 'power source coin_cell', reason: 'a CR2032 delivers a few mA; the MCUs in the catalog peak at tens to hundreds of mA. Use a LiPo cell (supported) or USB-C power' })
     }
 
     const required = spec.functions.map((f) => f.id).filter((f) => !MCU_FUNCTIONS.includes(f))
@@ -37,10 +75,15 @@ export const partsStage: Stage<Spec, PartSelection> = {
     for (const fn of required) {
       const c = candidatesFor(fn)
       if (c.length) candidates.set(fn, c)
-      else unmet.push({ requirement: fn, reason: 'no catalog part provides this function' })
+      else unmet.push({ requirement: fn, reason: 'no catalog part provides this function yet' })
     }
-    const mcus = mcuCandidates(spec.connectivity)
-    if (!mcus.length) throw new Error(`No catalog MCU supports connectivity "${spec.connectivity}"`)
+    let mcus = mcuCandidates(spec)
+    if (!mcus.length) {
+      const needs = mcuNeeds(spec)
+      unmet.push({ requirement: `MCU with ${needs.join(' + ')}`, reason: `no catalog MCU has all of ${needs.join(', ')}; using the closest one` })
+      mcus = mcuCandidates(spec.connectivity)
+      if (!mcus.length) mcus = mcuCandidates('none')
+    }
 
     const allowedIds = new Set([...candidates.values()].flat().map((p) => p.id))
     const mcuIds = new Set(mcus.map((p) => p.id))
@@ -48,46 +91,62 @@ export const partsStage: Stage<Spec, PartSelection> = {
 
     const user = JSON.stringify(
       {
-        device: { name: spec.name, summary: spec.summary, power: spec.power, constraints: spec.constraints, parameters: spec.parameters },
+        device: { name: spec.name, summary: spec.summary, form_factor: spec.form_factor, power: spec.power, constraints: spec.constraints, parameters: spec.parameters },
         required_functions: needed,
+        mcu_must_support: mcuNeeds(spec),
         mcu_candidates: mcus.map(partSummary),
         candidates_by_function: Object.fromEntries([...candidates].map(([fn, ps]) => [fn, ps.map(partSummary)])),
+        ...(previous ? { previous_design: previous } : {}),
       },
       null,
       1,
     )
 
-    const r = await generateStructured({
-      task: 'parts',
-      schema: PartChoiceLLM,
-      system: SYSTEM,
-      user,
-      log: ctx.log,
-      validate: (d) => {
-        const errs: string[] = []
-        if (!mcuIds.has(d.mcu.catalog_id)) errs.push(`mcu.catalog_id "${d.mcu.catalog_id}" is not one of: ${[...mcuIds].join(', ')}`)
-        for (const c of d.choices) {
-          if (!allowedIds.has(c.catalog_id)) {
-            errs.push(`choices: "${c.catalog_id}" is not a candidate. Allowed: ${[...allowedIds].join(', ')}`)
-            continue
+    let choice: PartChoiceLLM
+    let provider: string | null = null
+    try {
+      const r = await generateStructured({
+        task: 'parts',
+        schema: PartChoiceLLM,
+        system: SYSTEM,
+        user,
+        log: ctx.log,
+        validate: (d) => {
+          const errs: string[] = []
+          if (!mcuIds.has(d.mcu.catalog_id)) errs.push(`mcu.catalog_id "${d.mcu.catalog_id}" is not one of: ${[...mcuIds].join(', ')}`)
+          for (const c of d.choices) {
+            if (!allowedIds.has(c.catalog_id)) {
+              errs.push(`choices: "${c.catalog_id}" is not a candidate. Allowed: ${[...allowedIds].join(', ')}`)
+              continue
+            }
+            const tags = getPart(c.catalog_id).capability_tags
+            for (const fn of c.functions)
+              if (!tags.includes(fn)) errs.push(`choices: ${c.catalog_id} cannot provide "${fn}" (capabilities: ${tags.join(', ')})`)
           }
-          const tags = getPart(c.catalog_id).capability_tags
-          for (const fn of c.functions)
-            if (!tags.includes(fn)) errs.push(`choices: ${c.catalog_id} cannot provide "${fn}" (capabilities: ${tags.join(', ')})`)
-        }
-        const covered = new Set([...d.choices.flatMap((c) => c.functions), ...d.unmet.map((u) => u.function)])
-        for (const fn of needed) if (!covered.has(fn)) errs.push(`function "${fn}" is neither covered by a choice nor listed in unmet`)
-        return errs
-      },
-    })
-    const choice = r.data
-    ctx.log(`parts chosen by ${r.provider} (${r.model}) in ${r.attempts} attempt(s)`)
+          const covered = new Set([...d.choices.flatMap((c) => c.functions), ...d.unmet.map((u) => u.function)])
+          for (const fn of needed) if (!covered.has(fn)) errs.push(`function "${fn}" is neither covered by a choice nor listed in unmet`)
+          if (mcuIds.has(d.mcu.catalog_id) && d.choices.every((c) => allowedIds.has(c.catalog_id))) {
+            const need = pinsNeeded(d.choices)
+            const have = freePins(getPart(d.mcu.catalog_id))
+            const bigger = mcus.filter((m) => freePins(m) >= need).map((m) => m.id)
+            if (need > have && bigger.length) errs.push(`the choices need ${need} MCU pins but ${d.mcu.catalog_id} has ${have} free; pick one of: ${bigger.join(', ')}`)
+          }
+          return errs
+        },
+      })
+      choice = r.data
+      provider = `${r.provider}:${r.model}`
+      ctx.log(`parts chosen by ${r.provider} (${r.model}) in ${r.attempts} attempt(s)`)
+    } catch (e) {
+      ctx.log(`model part choice unavailable (${(e as Error).message.split('\n')[0]}); choosing by rule`)
+      choice = ruleChoice(spec, needed, candidates, mcus)
+    }
 
     // ---- Deterministic assembly: refs, power path, support parts. ----
     const { parts, options } = assembleParts(spec, choice)
     const alternatives = [...candidates].map(([fn, ps]) => ({ role: fn, catalog_ids: ps.map((p) => p.id) }))
     for (const u of choice.unmet) unmet.push({ requirement: u.function, reason: u.reason })
 
-    return { artifact: { parts, alternatives, unmet, choice, options }, provider: `${r.provider}:${r.model}` }
+    return { artifact: { parts, alternatives, unmet, choice, options }, provider }
   },
 }

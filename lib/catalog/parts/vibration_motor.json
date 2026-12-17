@@ -1,0 +1,108 @@
+{
+  "id": "vibration_motor",
+  "mpn": "1027 coin vibration motor",
+  "manufacturer": "generic",
+  "lcsc": null,
+  "category": "motor",
+  "capability_tags": [
+    "vibration"
+  ],
+  "description": "10 mm coin ERM vibration motor, 3 V, driven by a MOSFET (haptics)",
+  "footprint": "custom:pads2",
+  "pins": [
+    {
+      "name": "+",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "3V3"
+    },
+    {
+      "name": "-",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$DRV"
+    }
+  ],
+  "supply_voltage_min": 2.5,
+  "supply_voltage_max": 3.7,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 60,
+  "current_max_mA": 90,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 10,
+    "w": 10,
+    "h": 2.7
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.35
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.25
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.lcsc.com/search?q=1027%20vibration%20motor",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "ao3400",
+      "qty": 1,
+      "purpose": "low-side motor switch",
+      "nets": {
+        "1": "$SIG",
+        "2": "GND",
+        "3": "$DRV"
+      }
+    },
+    {
+      "catalog_id": "res_100k_0603",
+      "qty": 1,
+      "purpose": "gate pull-down (motor off at boot)",
+      "nets": {
+        "1": "$SIG",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "diode_1n4148w",
+      "qty": 1,
+      "purpose": "flyback diode across the motor",
+      "nets": {
+        "1": "3V3",
+        "2": "$DRV"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "VIBRATE",
+    "needs": "pwm",
+    "chain": false,
+    "direction": "out",
+    "extra": []
+  },
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 2.7
+  },
+  "notes": "",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

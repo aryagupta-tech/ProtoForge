@@ -40,5 +40,7 @@ export const Netlist = z.object({
   pin_map: z.array(z.object({ signal: z.string(), mcu_pin: z.string(), rationale: Rationale, source: z.enum(['llm', 'rule']) })),
   mcu_ref: z.string(),
   warnings: z.array(z.string()),
+  /** Signals that found no free MCU pin (the part is placed but not wired to the MCU). */
+  unassigned: z.array(z.string()).default([]),
 })
 export type Netlist = z.infer<typeof Netlist>

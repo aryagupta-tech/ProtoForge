@@ -24,5 +24,8 @@ export const Bom = z.object({
   estimates: z.array(z.object({ item: z.string(), usd: z.number(), basis: z.string() })),
   grand_total_usd: z.number(),
   note: z.string(),
+  /** Cost per unit when building 1, 10 or 100 (price breaks, shared board panels, print). */
+  tiers: z.array(z.object({ qty: z.number().int(), parts_usd: z.number(), pcb_usd: z.number(), print_usd: z.number(), per_unit_usd: z.number(), total_usd: z.number() })).optional(),
+  bought: z.array(z.object({ name: z.string(), purpose: z.string(), why_bought: z.string() })).optional(),
 })
 export type Bom = z.infer<typeof Bom>

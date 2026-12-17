@@ -1,0 +1,661 @@
+{
+  "id": "esp32_s3_mini_1",
+  "mpn": "ESP32-S3-MINI-1-N8",
+  "manufacturer": "Espressif Systems",
+  "lcsc": null,
+  "category": "mcu",
+  "capability_tags": [
+    "mcu",
+    "wifi",
+    "ble",
+    "i2c",
+    "spi",
+    "adc",
+    "pwm",
+    "usb_native",
+    "usb_hid"
+  ],
+  "description": "Dual-core Xtensa LX7 MCU module, 8 MB flash, Wi-Fi 4 + BLE 5, native USB OTG (acts as a USB mouse, keyboard or gamepad), 33 GPIO",
+  "footprint": "custom:esp32_s3_mini_1",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "3V3",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "EN",
+      "number": "45",
+      "functions": [
+        "enable"
+      ],
+      "voltage_domain": "3V3",
+      "net": "EN"
+    },
+    {
+      "name": "GPIO0",
+      "number": "4",
+      "functions": [
+        "gpio",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO1",
+      "number": "5",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO2",
+      "number": "6",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO3",
+      "number": "7",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO4",
+      "number": "8",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO5",
+      "number": "9",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO6",
+      "number": "10",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO7",
+      "number": "11",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO8",
+      "number": "12",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO9",
+      "number": "13",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO10",
+      "number": "14",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO11",
+      "number": "15",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO12",
+      "number": "16",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO13",
+      "number": "17",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO14",
+      "number": "18",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO15",
+      "number": "19",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO16",
+      "number": "20",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO17",
+      "number": "21",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO18",
+      "number": "22",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO21",
+      "number": "25",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO33",
+      "number": "26",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO34",
+      "number": "27",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO35",
+      "number": "28",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO36",
+      "number": "29",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO37",
+      "number": "30",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO38",
+      "number": "31",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO39",
+      "number": "32",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO40",
+      "number": "33",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO41",
+      "number": "34",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO42",
+      "number": "35",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO45",
+      "number": "41",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO46",
+      "number": "44",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso",
+        "strapping"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO47",
+      "number": "37",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO48",
+      "number": "36",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO19",
+      "number": "23",
+      "functions": [
+        "usb_dm",
+        "avoid"
+      ],
+      "voltage_domain": "3V3",
+      "net": "USB_DM"
+    },
+    {
+      "name": "GPIO20",
+      "number": "24",
+      "functions": [
+        "usb_dp",
+        "avoid"
+      ],
+      "voltage_domain": "3V3",
+      "net": "USB_DP"
+    },
+    {
+      "name": "GPIO43",
+      "number": "39",
+      "functions": [
+        "uart_tx",
+        "avoid"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GPIO44",
+      "number": "40",
+      "functions": [
+        "uart_rx",
+        "avoid"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 90,
+  "current_max_mA": 355,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 15.4,
+    "w": 20.5,
+    "h": 2.4
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 2.9
+    },
+    {
+      "qty": 10,
+      "unit_usd": 2.6
+    },
+    {
+      "qty": 100,
+      "unit_usd": 2.35
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "3V3 decoupling at module",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "3V3 bulk capacitance for RF current bursts",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_10k_0603",
+      "qty": 1,
+      "purpose": "EN pull-up",
+      "nets": {
+        "1": "3V3",
+        "2": "EN"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "EN RC power-on delay",
+      "nets": {
+        "1": "EN",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "antenna",
+    "edge": "any",
+    "mount_height_mm": 2.4
+  },
+  "notes": "Native USB on GPIO19/20 does HID (mouse, keyboard, gamepad) through TinyUSB. GPIO0/3/45/46 are strapping pins; GPIO43/44 carry the UART0 log. ADC1 (GPIO1-10) works with Wi-Fi on; ADC2 does not.",
+  "toolchain": {
+    "fqbn": "esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=cdc",
+    "pio_board": "esp32-s3-devkitc-1",
+    "pio_platform": "espressif32",
+    "family": "esp32s3",
+    "sleep_uA": 240
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number (module pad numbers)",
+    "current_typ_mA",
+    "price_usd",
+    "antenna keep-out dimensions"
+  ]
+}

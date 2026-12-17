@@ -1,0 +1,79 @@
+{
+  "id": "ao3400",
+  "mpn": "AO3400A",
+  "manufacturer": "Alpha & Omega",
+  "lcsc": null,
+  "category": "transistor",
+  "capability_tags": [
+    "mosfet_n"
+  ],
+  "description": "N-channel logic-level MOSFET, 30 V 5.7 A, SOT-23 (low-side switch for motors)",
+  "footprint": "sot23",
+  "pins": [
+    {
+      "name": "G",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "S",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "D",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null
+    }
+  ],
+  "supply_voltage_min": null,
+  "supply_voltage_max": null,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0,
+  "current_max_mA": 0,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 2.9,
+    "w": 1.6,
+    "h": 1.1
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.04
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.02
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.aosmd.com/res/datasheets/AO3400A.pdf",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.1
+  },
+  "notes": "",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

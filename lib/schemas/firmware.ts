@@ -18,5 +18,21 @@ export const Firmware = z.object({
     binary_path: z.string().nullable(),
     attempts: z.number().int(),
   }),
+  family: z.string().optional(),
+  hid: z.string().nullable().optional(),
+  /** What the live preview needs to run the same alarm logic in the browser. */
+  sim: z.object({
+    readings: z.array(z.object({ name: z.string(), label: z.string(), unit: z.string(), type: z.enum(['float', 'int', 'bool']) })),
+    rules: z.array(z.object({ reading: z.string(), op: z.enum(['<', '>']), constant: z.string(), value: z.number(), source: z.string() })),
+    motion_gated: z.boolean(),
+    buttons: z.array(z.string()),
+    encoders: z.array(z.string()),
+    outputs: z.array(z.string()),
+    display: z.enum(['oled', 'tft']).nullable(),
+    hid: z.enum(['mouse', 'keyboard', 'gamepad']).nullable(),
+    hid_transport: z.enum(['usb', 'ble']).nullable(),
+    interval_ms: z.number(),
+  }).optional(),
+  power: z.object({ sleeps: z.boolean(), cycle_ms: z.number(), awake_ms: z.number(), sleep_uA: z.number(), note: z.string() }).optional(),
 })
 export type Firmware = z.infer<typeof Firmware>

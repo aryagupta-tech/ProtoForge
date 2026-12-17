@@ -1,0 +1,114 @@
+{
+  "id": "tsop38238",
+  "mpn": "TSOP38238",
+  "manufacturer": "Vishay",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "ir_receive"
+  ],
+  "description": "38 kHz infrared remote-control receiver (TV, AC and media remotes)",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "OUT",
+      "number": "1",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VS",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    }
+  ],
+  "supply_voltage_min": 2.5,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.35,
+  "current_max_mA": 0.45,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 6,
+    "w": 5.6,
+    "h": 9
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.55
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.45
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.vishay.com/docs/82491/tsop382.pdf",
+  "arduino_library": {
+    "name": "IRremote",
+    "version": "4.4.1",
+    "include": "#include <IRremote.hpp>",
+    "init_snippet": "// in setup():\nIrReceiver.begin(PIN_IR_RX, DISABLE_LED_FEEDBACK);"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "supply filter",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "IR_RX",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "in",
+    "extra": []
+  },
+  "mech": {
+    "feature": "ir",
+    "edge": null,
+    "mount_height_mm": 9
+  },
+  "notes": "",
+  "firmware": {
+    "read": "if (IrReceiver.decode()) { irCode = IrReceiver.decodedIRData.command; IrReceiver.resume(); }",
+    "readings": [
+      {
+        "name": "irCode",
+        "label": "IR",
+        "unit": "",
+        "type": "int"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

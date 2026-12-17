@@ -1,0 +1,158 @@
+{
+  "id": "microsd_socket",
+  "mpn": "TF-01A",
+  "manufacturer": "HRO / XKB",
+  "lcsc": null,
+  "category": "connector",
+  "capability_tags": [
+    "sd_storage",
+    "spi"
+  ],
+  "description": "Push-push microSD card socket, SPI mode (data logging)",
+  "footprint": "custom:microsd",
+  "pins": [
+    {
+      "name": "DAT2",
+      "number": "1",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "CS",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "CMD",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MOSI"
+    },
+    {
+      "name": "VDD",
+      "number": "4",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "CLK",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_SCK"
+    },
+    {
+      "name": "VSS",
+      "number": "6",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "DAT0",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MISO"
+    },
+    {
+      "name": "DAT1",
+      "number": "8",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    }
+  ],
+  "supply_voltage_min": 2.7,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 30,
+  "current_max_mA": 100,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 14,
+    "w": 15,
+    "h": 1.9
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.25
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.18
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.lcsc.com/search?q=TF-01A",
+  "arduino_library": {
+    "name": "SD",
+    "version": "1.3.0",
+    "include": "#include <SD.h>",
+    "init_snippet": "bool sdReady = false;\n// in setup():\nsdReady = SD.begin(PIN_SD_CS);\nif (!sdReady) Serial.println(\"microSD not found\");"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "card supply decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "res_10k_0603",
+      "qty": 1,
+      "purpose": "CS pull-up (card idle at boot)",
+      "nets": {
+        "1": "3V3",
+        "2": "$SIG"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "SD_CS",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "out",
+    "extra": []
+  },
+  "mech": {
+    "feature": "card",
+    "edge": "any",
+    "mount_height_mm": 1.9
+  },
+  "notes": "The card slides in through a slot in the left wall.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

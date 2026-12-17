@@ -1,0 +1,127 @@
+{
+  "id": "w25q16jv",
+  "mpn": "W25Q16JVSNIQ",
+  "manufacturer": "Winbond",
+  "lcsc": null,
+  "category": "memory",
+  "capability_tags": [
+    "flash_qspi"
+  ],
+  "description": "16 Mbit (2 MB) QSPI NOR flash, SOIC-8, program storage for the RP2040",
+  "footprint": "soic8",
+  "pins": [
+    {
+      "name": "/CS",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSS"
+    },
+    {
+      "name": "DO",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD1"
+    },
+    {
+      "name": "/WP",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD2"
+    },
+    {
+      "name": "GND",
+      "number": "4",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "DI",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD0"
+    },
+    {
+      "name": "CLK",
+      "number": "6",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSCK"
+    },
+    {
+      "name": "/HOLD",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$QSD3"
+    },
+    {
+      "name": "VCC",
+      "number": "8",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    }
+  ],
+  "supply_voltage_min": 2.7,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 4,
+  "current_max_mA": 25,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 4.9,
+    "w": 3.9,
+    "h": 1.75
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.32
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.27
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.winbond.com/hq/product/code-storage-flash-memory/serial-nor-flash/?__locale=en&partNo=W25Q16JV",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.75
+  },
+  "notes": "Same flash as the Raspberry Pi Pico, so the Pico boot2 stage works unchanged.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

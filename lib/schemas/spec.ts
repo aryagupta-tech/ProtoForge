@@ -43,6 +43,12 @@ export const Spec = z.object({
     cost_ceiling_usd: z.number().positive().nullable(),
     environment: z.enum(['indoor', 'outdoor']),
   }),
+  form_factor: z.enum(['box', 'mouse', 'keypad', 'handheld', 'remote', 'wearable', 'wall_mount']).default('box').describe('overall shape of the product, used for the case'),
+  bought_modules: z.array(z.object({
+    name: z.string().describe('e.g. "15.6 inch 1080p IPS panel with HDMI driver board"'),
+    purpose: z.string(),
+    why_bought: z.string().describe('why this is bought ready-made rather than designed here'),
+  })).max(6).default([]).describe('finished sub-assemblies the product needs but that are bought, not designed (display panels, computers, motors, speakers); empty for most devices'),
   parameters: z.array(Parameter).describe('numeric thresholds and settings the firmware needs'),
   assumptions: z.array(z.string()).describe('anything inferred rather than stated by the user'),
   open_questions: z.array(OpenQuestion).max(2),

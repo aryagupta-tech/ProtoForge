@@ -1,0 +1,166 @@
+{
+  "id": "pam8302_amp",
+  "mpn": "PAM8302A + 28 mm 8 Ohm speaker",
+  "manufacturer": "Diodes Inc.",
+  "lcsc": null,
+  "category": "audio",
+  "capability_tags": [
+    "audio_output"
+  ],
+  "description": "2.5 W mono class-D amplifier driving a 28 mm 8 Ohm speaker (tones, melodies, voice prompts)",
+  "footprint": "msop8",
+  "pins": [
+    {
+      "name": "SD",
+      "number": "1",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "NC",
+      "number": "2",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "IN+",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "IN-",
+      "number": "4",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VO+",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SPK_P"
+    },
+    {
+      "name": "VDD",
+      "number": "6",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "GND",
+      "number": "7",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VO-",
+      "number": "8",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SPK_N"
+    }
+  ],
+  "supply_voltage_min": 2,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 4,
+  "current_max_mA": 300,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 3,
+    "w": 3,
+    "h": 1.1
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.4
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.15
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.diodes.com/assets/Datasheets/PAM8302A.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "VDD bulk",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "jst_ph_2",
+      "qty": 1,
+      "purpose": "speaker connector",
+      "nets": {
+        "1": "$SPK_P",
+        "2": "$SPK_N"
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "SPEAKER",
+    "needs": "pwm",
+    "chain": false,
+    "direction": "out",
+    "extra": []
+  },
+  "mech": {
+    "feature": "speaker",
+    "edge": null,
+    "mount_height_mm": 1.1,
+    "window_mm": {
+      "w": 24,
+      "h": 24
+    }
+  },
+  "notes": "Driven by tone() on a PWM pin. The 28 mm speaker is glued under the grille in the lid.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd",
+    "speaker part number"
+  ]
+}

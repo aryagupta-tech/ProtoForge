@@ -17,7 +17,7 @@ const spec: Spec = {
     { key: 'park_distance_cm', value: 30, unit: 'cm', rationale: 'asked' },
     { key: 'sample_interval_s', value: 5, unit: 's', rationale: 'rate' },
   ],
-  assumptions: [], open_questions: [],
+  form_factor: 'box', bought_modules: [], assumptions: [], open_questions: [],
 }
 const choice: PartChoiceLLM = {
   mcu: { catalog_id: 'esp32_c3_mini_1', rationale: 'only MCU' },

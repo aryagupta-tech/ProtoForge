@@ -35,14 +35,31 @@ function customFootprint(p) {
       const k = i < per ? i : n - 1 - i
       pads.push({ x: side * cx, y: ((per - 1) / 2 - k) * pitch, w, h })
     })
-  } else {
-    // Module: pads down the left side, along the bottom, up the right side.
-    const sides = [Math.ceil(n / 3), Math.floor(n / 3), n - Math.ceil(n / 3) - Math.floor(n / 3)]
+  } else if (Math.min(L, W) < 10) {
+    // Small package (QFN/QFP): pads on all four sides, pitch shrunk to fit inside the body.
+    const per = Math.ceil(n / 4)
+    const pl = 0.7
+    // Keep every row clear of the corners so pads on neighbouring sides never touch.
+    const pitch = Math.min(0.8, (Math.min(L, W) - 2 * pl - 0.5) / Math.max(1, per - 1))
+    const pw = Math.max(0.15, pitch * 0.55)
     let i = 0
-    const pitch = 0.8
-    for (let k = 0; k < sides[0]; k++, i++) pads.push({ x: -L / 2 + 0.4, y: W / 2 - 2 - k * pitch, w: 0.8, h: 0.4 })
-    for (let k = 0; k < sides[1]; k++, i++) pads.push({ x: -L / 2 + 2 + k * pitch, y: -W / 2 + 0.4, w: 0.4, h: 0.8 })
-    for (let k = 0; k < sides[2]; k++, i++) pads.push({ x: L / 2 - 0.4, y: -W / 2 + 2 + k * pitch, w: 0.8, h: 0.4 })
+    for (let side = 0; side < 4 && i < n; side++)
+      for (let k = 0; k < per && i < n; k++, i++) {
+        const t = (k - (per - 1) / 2) * pitch
+        if (side === 0) pads.push({ x: -L / 2 + pl / 2, y: -t, w: pl, h: pw })
+        else if (side === 1) pads.push({ x: t, y: -W / 2 + pl / 2, w: pw, h: pl })
+        else if (side === 2) pads.push({ x: L / 2 - pl / 2, y: t, w: pl, h: pw })
+        else pads.push({ x: -t, y: W / 2 - pl / 2, w: pw, h: pl })
+      }
+  } else {
+    // Module: pads down the left side, along the bottom, up the right side, pitch shrunk to fit.
+    const sides = [Math.ceil(n / 3), Math.floor(n / 3), n - Math.ceil(n / 3) - Math.floor(n / 3)]
+    const pitchY = Math.min(0.8, (W - 3) / Math.max(1, Math.max(sides[0], sides[2]) - 1))
+    const pitchX = Math.min(0.8, (L - 3) / Math.max(1, sides[1] - 1))
+    const ph = Math.max(0.2, Math.min(pitchY, pitchX) * 0.5)
+    for (let k = 0; k < sides[0]; k++) pads.push({ x: -L / 2 + 0.4, y: W / 2 - 1.5 - k * pitchY, w: 0.8, h: ph })
+    for (let k = 0; k < sides[1]; k++) pads.push({ x: -L / 2 + 1.5 + k * pitchX, y: -W / 2 + 0.4, w: ph, h: 0.8 })
+    for (let k = 0; k < sides[2]; k++) pads.push({ x: L / 2 - 0.4, y: -W / 2 + 1.5 + k * pitchY, w: 0.8, h: ph })
   }
   return h('footprint', {}, ...pads.map((pd, i) =>
     h('smtpad', { key: i, shape: 'rect', width: `${pd.w}mm`, height: `${pd.h}mm`, pcbX: `${pd.x}mm`, pcbY: `${pd.y}mm`, portHints: [`pin${i + 1}`] })))

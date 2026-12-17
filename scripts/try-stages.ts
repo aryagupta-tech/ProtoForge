@@ -10,7 +10,7 @@ const ctx = { log: (m: string) => console.log('   ', m) }
 const t = Date.now()
 const spec = (await specStage.run({ prompt, answers: {} }, ctx)).artifact
 console.log('spec', spec.functions.map((f) => f.id).join(','))
-const sel = (await partsStage.run(spec, ctx)).artifact
+const sel = (await partsStage.run({ spec, previous: null }, ctx)).artifact
 console.log('parts', sel.parts.length, 'unmet', JSON.stringify(sel.unmet))
 const net = (await netlistStage.run(sel, ctx)).artifact
 console.log('nets', net.nets.map((n) => `${n.name}(${n.connections.length})`).join(' '), '\nwarnings', net.warnings)

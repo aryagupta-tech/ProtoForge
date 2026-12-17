@@ -72,10 +72,30 @@ export function candidatesFor(fn: FunctionId): Part[] {
   return usableParts().filter((p) => p.capability_tags.includes(fn) && p.category !== 'mcu')
 }
 
-export function mcuCandidates(connectivity: 'none' | 'wifi' | 'ble'): Part[] {
-  return usableParts().filter(
-    (p) => p.category === 'mcu' && (connectivity === 'none' || p.capability_tags.includes(connectivity)),
-  )
+/** Device functions the MCU itself provides rather than a separate part. */
+export const MCU_FUNCTIONS: FunctionId[] = ['wifi', 'ble', 'hid_mouse', 'hid_keyboard', 'hid_gamepad']
+
+/** What the MCU must support for this spec: radio, and USB or Bluetooth HID. */
+export function mcuNeeds(spec: { connectivity: 'none' | 'wifi' | 'ble'; functions: { id: FunctionId }[] }): string[] {
+  const needs: string[] = []
+  if (spec.connectivity !== 'none') needs.push(spec.connectivity)
+  if (spec.functions.some((f) => f.id.startsWith('hid_'))) needs.push(spec.connectivity === 'ble' ? 'ble_hid' : 'usb_hid')
+  return needs
+}
+
+export function mcuCandidates(spec: Parameters<typeof mcuNeeds>[0] | 'none' | 'wifi' | 'ble'): Part[] {
+  const needs = typeof spec === 'string' ? (spec === 'none' ? [] : [spec]) : mcuNeeds(spec)
+  return usableParts().filter((p) => p.category === 'mcu' && needs.every((n) => p.capability_tags.includes(n)))
+}
+
+/** MCU pins free for peripherals (GPIO that are not strapping or reserved). */
+export function freePins(mcu: Part): number {
+  return mcu.pins.filter((p) => p.functions.includes('gpio') && !p.functions.includes('avoid') && !p.functions.includes('strapping') && p.net === undefined).length
+}
+
+/** MCU signals one instance of a part needs (its own plus extras). */
+export function signalCount(p: Part): number {
+  return p.mcu_signal ? 1 + (p.mcu_signal.extra?.length ?? 0) : 0
 }
 
 /** Compact view of a part for LLM prompts: only what is needed to choose, nothing it could copy wrongly. */
@@ -89,6 +109,7 @@ export function partSummary(p: Part) {
     current_typ_mA: p.current_typ_mA,
     size_mm: p.dimensions_mm,
     unit_price_usd: p.price_usd[0].unit_usd,
+    ...(p.category === 'mcu' ? { free_gpio: freePins(p) } : { mcu_pins_needed: signalCount(p) }),
     notes: p.notes,
   }
 }

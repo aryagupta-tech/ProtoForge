@@ -1,0 +1,99 @@
+{
+  "id": "ttp223_touch",
+  "mpn": "TTP223 module",
+  "manufacturer": "Tontek (module: generic)",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "sense_touch"
+  ],
+  "description": "Capacitive touch pad module, works through 2 mm of plastic",
+  "footprint": "pinrow3",
+  "pins": [
+    {
+      "name": "VCC",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "OUT",
+      "number": "2",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    }
+  ],
+  "supply_voltage_min": 2,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.003,
+  "current_max_mA": 0.01,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 15,
+    "w": 11,
+    "h": 2
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.25
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.18
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.lcsc.com/search?q=TTP223",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "TOUCH",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "in",
+    "extra": []
+  },
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 2
+  },
+  "notes": "Mount the pad against the lid underside; it senses a finger through the plastic.",
+  "firmware": {
+    "read": "touched = digitalRead(PIN_TOUCH) == HIGH;",
+    "readings": [
+      {
+        "name": "touched",
+        "label": "Touch",
+        "unit": "",
+        "type": "bool"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "id": "joystick_thumb",
+  "mpn": "RKJXV1224005 module",
+  "manufacturer": "Alps Alpine (module: generic)",
+  "lcsc": null,
+  "category": "switch",
+  "capability_tags": [
+    "joystick_input"
+  ],
+  "description": "Analog thumbstick with push button (two 10 kOhm pots), PS2-style",
+  "footprint": "pinrow5",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VCC",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "VRX",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "VRY",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.Y"
+    },
+    {
+      "name": "SW",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.SW"
+    }
+  ],
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 0.5,
+  "current_max_mA": 1,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 26,
+    "w": 34,
+    "h": 17
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.2
+    },
+    {
+      "qty": 10,
+      "unit_usd": 0.95
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://tech.alpsalpine.com/e/products/category/multi-control-devices/sub/09/series/rkjxv/",
+  "arduino_library": null,
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "STICK",
+    "needs": "adc",
+    "chain": false,
+    "direction": "in",
+    "extra": [
+      {
+        "suffix": "Y",
+        "needs": "adc",
+        "direction": "in"
+      },
+      {
+        "suffix": "SW",
+        "needs": "gpio",
+        "direction": "in"
+      }
+    ]
+  },
+  "mech": {
+    "feature": "stick",
+    "edge": null,
+    "mount_height_mm": 17,
+    "window_mm": {
+      "w": 22,
+      "h": 22
+    }
+  },
+  "notes": "",
+  "firmware": {
+    "read": "stickX = analogRead(PIN_STICK);\nstickY = analogRead(PIN_STICK_Y);\nstickPressed = digitalRead(PIN_STICK_SW) == LOW;",
+    "readings": [
+      {
+        "name": "stickX",
+        "label": "X",
+        "unit": "",
+        "type": "int"
+      },
+      {
+        "name": "stickY",
+        "label": "Y",
+        "unit": "",
+        "type": "int"
+      },
+      {
+        "name": "stickPressed",
+        "label": "Stick btn",
+        "unit": "",
+        "type": "bool"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

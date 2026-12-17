@@ -373,6 +373,8 @@
   "toolchain": {
     "fqbn": "esp32:esp32:esp32c6:CDCOnBoot=cdc",
     "pio_board": "esp32-c6-devkitc-1",
-    "pio_platform": "https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip"
+    "pio_platform": "https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip",
+    "family": "esp32",
+    "sleep_uA": 180
   }
 }

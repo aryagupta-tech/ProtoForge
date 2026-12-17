@@ -3,12 +3,13 @@ import { generateStructured } from '@/lib/llm'
 import { PinAssignmentLLM, type Net, type Netlist, type NetlistComponent, type Part, type PartSelection } from '@/lib/schemas'
 import type { Stage } from '../types'
 
-interface Signal { name: string; needs: 'gpio' | 'pwm' | 'adc' | 'i2c_sda' | 'i2c_scl'; owner: string | null }
+type Needs = 'gpio' | 'pwm' | 'adc' | 'i2c_sda' | 'i2c_scl' | 'spi_sck' | 'spi_mosi' | 'spi_miso'
+interface Signal { name: string; needs: Needs; owner: string | null }
 
 const SYSTEM = `You are an embedded hardware engineer assigning microcontroller pins to signals.
 Choose ONLY from the candidate pins given, by exact name. Each signal gets a different pin.
-Rules: a pin must list the capability the signal needs (pwm, adc, i2c_sda, i2c_scl, gpio). Never use a pin marked strapping.
-Prefer keeping I2C SDA/SCL on neighbouring pins and grouping related signals. One-line concrete rationale per assignment.`
+Rules: a pin must list the capability the signal needs (pwm, adc, i2c_sda, i2c_scl, spi_sck, spi_mosi, spi_miso, gpio). When no candidate pin lists spi_*, any gpio pin can carry SPI. Never use a pin marked strapping.
+Prefer keeping bus pins (I2C, SPI) on neighbouring pins and grouping related signals. Save adc pins for analog signals. One-line concrete rationale per assignment.`
 
 function derivedNet(pin: Part['pins'][number]): string | null {
   if (pin.net !== undefined) return pin.net === '' ? null : pin.net
@@ -22,10 +23,16 @@ function derivedNet(pin: Part['pins'][number]): string | null {
   return null
 }
 
+/** Whether any part wires a pin to this bus net (an SPI display has no MISO, for example). */
+const usesNet = (sel: PartSelection, net: string) => sel.parts.some((p) =>
+  getPart(p.catalog_id).pins.some((pin) => pin.net === net) || Object.values(p.nets ?? {}).includes(net))
+
 export function signalsFor(sel: PartSelection): Signal[] {
   const out: Signal[] = []
   const hasI2c = sel.parts.some((p) => getPart(p.catalog_id).i2c_addresses.length > 0)
   if (hasI2c) out.push({ name: 'I2C_SDA', needs: 'i2c_sda', owner: null }, { name: 'I2C_SCL', needs: 'i2c_scl', owner: null })
+  for (const [name, needs] of [['SPI_SCK', 'spi_sck'], ['SPI_MOSI', 'spi_mosi'], ['SPI_MISO', 'spi_miso']] as const)
+    if (usesNet(sel, name)) out.push({ name, needs, owner: null })
   const byName = new Map<string, string[]>()
   for (const p of sel.parts) {
     const sig = getPart(p.catalog_id).mcu_signal
@@ -34,9 +41,12 @@ export function signalsFor(sel: PartSelection): Signal[] {
     byName.set(sig.name, [...(byName.get(sig.name) ?? []), p.ref])
   }
   for (const [name, refs] of byName) {
-    const needs = getPart(sel.parts.find((p) => p.ref === refs[0])!.catalog_id).mcu_signal!.needs
-    if (refs.length === 1) out.push({ name, needs, owner: refs[0] })
-    else refs.forEach((r, i) => out.push({ name: `${name}_${i + 1}`, needs, owner: r }))
+    const sig = getPart(sel.parts.find((p) => p.ref === refs[0])!.catalog_id).mcu_signal!
+    refs.forEach((r, i) => {
+      const base = refs.length === 1 ? name : `${name}_${i + 1}`
+      out.push({ name: base, needs: sig.needs, owner: r })
+      for (const x of sig.extra ?? []) out.push({ name: `${base}_${x.suffix}`, needs: x.needs, owner: r })
+    })
   }
   return out
 }
@@ -45,27 +55,34 @@ function candidatePins(mcu: Part) {
   return mcu.pins.filter((p) => p.functions.includes('gpio') && !p.functions.includes('avoid'))
 }
 
-function fits(pin: Part['pins'][number], needs: Signal['needs']) {
-  return needs === 'gpio' ? pin.functions.includes('gpio') : pin.functions.includes(needs)
+function fits(pin: Part['pins'][number], needs: Needs, mcu: Part) {
+  if (needs === 'gpio') return pin.functions.includes('gpio')
+  // MCUs with a pin matrix list no fixed SPI pins: any GPIO can carry SPI there.
+  if (needs.startsWith('spi_') && !mcu.pins.some((p) => p.functions.includes(needs))) return pin.functions.includes('gpio')
+  return pin.functions.includes(needs)
 }
 
-/** Deterministic fallback: greedy, most-constrained signal first, never strapping pins. */
+/** Deterministic fallback: most-constrained signal first, never strapping pins. Signals that do not fit are returned, not thrown. */
 export function assignByRule(signals: Signal[], mcu: Part) {
   const free = candidatePins(mcu).filter((p) => !p.functions.includes('strapping'))
-  const order = [...signals].sort((a, b) => (a.needs === 'gpio' ? 1 : 0) - (b.needs === 'gpio' ? 1 : 0))
-  const out: { signal: string; mcu_pin: string; rationale: string }[] = []
+  const rank = (s: Signal) => (s.needs === 'gpio' ? 2 : s.needs === 'pwm' ? 1 : 0)
+  const order = [...signals].sort((a, b) => rank(a) - rank(b))
+  const assignments: { signal: string; mcu_pin: string; rationale: string }[] = []
+  const missing: Signal[] = []
   for (const s of order) {
-    const i = free.findIndex((p) => fits(p, s.needs))
-    if (i < 0) throw new Error(`No free ${mcu.mpn} pin can carry ${s.name} (${s.needs})`)
-    out.push({ signal: s.name, mcu_pin: free[i].name, rationale: `First free non-strapping pin with ${s.needs}` })
+    // Prefer the least capable pin that fits, so scarce ADC and bus pins stay free.
+    const ok = free.map((p, i) => ({ p, i })).filter(({ p }) => fits(p, s.needs, mcu)).sort((a, b) => a.p.functions.length - b.p.functions.length)
+    if (!ok.length) { missing.push(s); continue }
+    const { p, i } = ok[0]
+    assignments.push({ signal: s.name, mcu_pin: p.name, rationale: `Free non-strapping pin with ${s.needs}` })
     free.splice(i, 1)
   }
-  return out
+  return { assignments, missing }
 }
 
 export const netlistStage: Stage<PartSelection, Netlist> = {
   id: 'netlist',
-  version: 4,
+  version: 6,
   async run(sel, ctx) {
     const mcuSel = sel.parts.find((p) => getPart(p.catalog_id).category === 'mcu')
     if (!mcuSel) throw new Error('No MCU in the part selection')
@@ -75,6 +92,7 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
     ctx.log(`${signals.length} signals to place on ${mcu.mpn}: ${signals.map((s) => s.name).join(', ')}`)
 
     let assignments: { signal: string; mcu_pin: string; rationale: string; source: 'llm' | 'rule' }[]
+    let unassigned: string[] = []
     let provider: string | null = null
     const validate = (d: PinAssignmentLLM) => {
       const errs: string[] = []
@@ -85,7 +103,7 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
         const pin = cands.find((p) => p.name === a[0].mcu_pin)
         if (!pin) errs.push(`${s.name}: "${a[0].mcu_pin}" is not a candidate pin. Allowed: ${cands.map((p) => p.name).join(', ')}`)
         else {
-          if (!fits(pin, s.needs)) errs.push(`${s.name} needs ${s.needs}, but ${pin.name} has only ${pin.functions.join(', ')}`)
+          if (!fits(pin, s.needs, mcu)) errs.push(`${s.name} needs ${s.needs}, but ${pin.name} has only ${pin.functions.join(', ')}`)
           if (pin.functions.includes('strapping')) errs.push(`${pin.name} is a strapping pin; pick another for ${s.name}`)
           if (used.has(pin.name)) errs.push(`${pin.name} is assigned twice`)
           used.add(pin.name)
@@ -94,7 +112,15 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
       for (const a of d.assignments) if (!signals.some((s) => s.name === a.signal)) errs.push(`unknown signal ${a.signal}`)
       return errs
     }
+    const byRule = () => {
+      const r = assignByRule(signals, mcu)
+      unassigned = r.missing.map((s) => s.name)
+      if (unassigned.length) ctx.log(`not enough ${mcu.mpn} pins: ${unassigned.join(', ')} left unconnected`)
+      return r.assignments.map((a) => ({ ...a, source: 'rule' as const }))
+    }
+    const usable = cands.filter((p) => !p.functions.includes('strapping')).length
     if (!signals.length) assignments = []
+    else if (signals.length > usable) assignments = byRule()
     else {
       try {
         const r = await generateStructured({
@@ -113,16 +139,16 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
         assignments = r.data.assignments.map((a) => ({ ...a, source: 'llm' as const }))
         provider = `${r.provider}:${r.model}`
       } catch (e) {
-        ctx.log(`model pin assignment unavailable (${(e as Error).message}); assigning by rule`)
-        assignments = assignByRule(signals, mcu).map((a) => ({ ...a, source: 'rule' as const }))
+        ctx.log(`model pin assignment unavailable (${(e as Error).message.split('\n')[0]}); assigning by rule`)
+        assignments = byRule()
       }
     }
     for (const a of assignments) ctx.log(`${a.signal} -> ${a.mcu_pin}`)
 
     // ---- Deterministic net construction from catalog wiring rules ----
+    const assigned = new Set(assignments.map((a) => a.signal))
     const pinToSignal = new Map(assignments.map((a) => [a.mcu_pin, a.signal]))
-    const signalOfOwner = new Map(signals.filter((s) => s.owner).map((s) => [s.owner!, s.name]))
-    const byRef = new Map(sel.parts.map((p) => [p.ref, p]))
+    const signalOfOwner = new Map(signals.filter((s) => s.owner && s.name === signals.find((x) => x.owner === s.owner)!.name).map((s) => [s.owner!, s.name]))
     // chains (e.g. WS2812B): order instances, link DOUT -> next DIN
     const chainPrev = new Map<string, string>()
     const chainNext = new Map<string, string>()
@@ -157,7 +183,13 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
       if (token === '$SIG') {
         const prev = chainPrev.get(owner)
         if (prev) return `${prev}_DOUT`
-        return signalOfOwner.get(owner) ?? null
+        const s = signalOfOwner.get(owner)
+        return s && assigned.has(s) ? s : null
+      }
+      if (token.startsWith('$SIG.')) {
+        const base = signalOfOwner.get(owner)
+        const s = base ? `${base}_${token.slice(5)}` : null
+        return s && assigned.has(s) ? s : null
       }
       if (token === '$NEXT') return chainNext.has(owner) ? `${owner}_DOUT` : null
       return `${owner}_${token.slice(1)}`
@@ -174,7 +206,8 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
         // An MCU GPIO that can carry a bus is not on it: only assigned pins connect.
         else if (p.ref === mcuSel.ref && pin.net === undefined && pin.functions.includes('gpio')) net = null
         else if (p.nets && p.nets[pin.number] !== undefined) net = resolve(p.nets[pin.number], owner)
-        else net = resolve(derivedNet(pin), p.ref)
+        // A support part's own "$X" tokens (an RP2040's flash and crystal) join its parent's local nets.
+        else net = resolve(derivedNet(pin), owner)
         if (net) nets.set(net, [...(nets.get(net) ?? []), { ref: p.ref, pin: pin.number }])
         return { number: pin.number, name: pin.name, net }
       })
@@ -182,17 +215,23 @@ export const netlistStage: Stage<PartSelection, Netlist> = {
     }
 
     const warnings: string[] = []
+    if (unassigned.length) warnings.push(`${mcu.mpn} ran out of pins: ${unassigned.join(', ')} not connected`)
     const kind = (n: string): Net['kind'] =>
-      n === 'GND' ? 'ground' : n === '3V3' || n === 'VBUS' || n === 'VBAT' ? 'power' : n.startsWith('I2C_') || n.startsWith('USB_') ? 'bus' : 'signal'
+      n === 'GND' ? 'ground' : n === '3V3' || n === 'VBUS' || n === 'VBAT' ? 'power' : /^(I2C|USB|SPI)_/.test(n) ? 'bus' : 'signal'
     const netList: Net[] = []
     for (const [name, conns] of nets) {
-      if (conns.length < 2) { warnings.push(`net ${name} has a single connection (${conns[0].ref}.${conns[0].pin}) and is left unconnected`); continue }
+      if (conns.length < 2) {
+        warnings.push(`net ${name} has a single connection (${conns[0].ref}.${conns[0].pin}) and is left unconnected`)
+        // Drop the dangling net from the pin too, so the board router is not asked to route it.
+        const pin = components.find((c) => c.ref === conns[0].ref)?.pins.find((x) => x.number === conns[0].pin)
+        if (pin) pin.net = null
+        continue
+      }
       netList.push({ name, kind: kind(name), connections: conns })
     }
-    void byRef
     ctx.log(`${netList.length} nets across ${components.length} components`)
     return {
-      artifact: { components, nets: netList, pin_map: assignments, mcu_ref: mcuSel.ref, warnings },
+      artifact: { components, nets: netList, pin_map: assignments, mcu_ref: mcuSel.ref, warnings, unassigned },
       provider,
     }
   },

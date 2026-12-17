@@ -1,0 +1,675 @@
+{
+  "id": "nrf52840_mdbt50q",
+  "mpn": "MDBT50Q-1MV2",
+  "manufacturer": "Raytac",
+  "lcsc": null,
+  "category": "mcu",
+  "capability_tags": [
+    "mcu",
+    "ble",
+    "ble_hid",
+    "i2c",
+    "spi",
+    "adc",
+    "pwm",
+    "usb_native",
+    "low_power"
+  ],
+  "description": "nRF52840 module (Cortex-M4F, BLE 5, native USB), very low power: runs a Bluetooth mouse or keyboard for months on a cell",
+  "footprint": "custom:mdbt50q",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "VDD",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "VBUS",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    },
+    {
+      "name": "D-",
+      "number": "4",
+      "functions": [
+        "usb_dm",
+        "avoid"
+      ],
+      "voltage_domain": null,
+      "net": "USB_DM"
+    },
+    {
+      "name": "D+",
+      "number": "5",
+      "functions": [
+        "usb_dp",
+        "avoid"
+      ],
+      "voltage_domain": null,
+      "net": "USB_DP"
+    },
+    {
+      "name": "RESET",
+      "number": "6",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "SWDIO",
+      "number": "7",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "SWCLK",
+      "number": "8",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "P0.02",
+      "number": "9",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.03",
+      "number": "10",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.04",
+      "number": "11",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.05",
+      "number": "12",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.06",
+      "number": "13",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.07",
+      "number": "14",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.08",
+      "number": "15",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.11",
+      "number": "16",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.12",
+      "number": "17",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.13",
+      "number": "18",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.14",
+      "number": "19",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.15",
+      "number": "20",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.16",
+      "number": "21",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.17",
+      "number": "22",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.19",
+      "number": "23",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.20",
+      "number": "24",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.21",
+      "number": "25",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.22",
+      "number": "26",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.24",
+      "number": "27",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.25",
+      "number": "28",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.26",
+      "number": "29",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.27",
+      "number": "30",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.28",
+      "number": "31",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.29",
+      "number": "32",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.30",
+      "number": "33",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P0.31",
+      "number": "34",
+      "functions": [
+        "gpio",
+        "adc",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.00",
+      "number": "35",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.01",
+      "number": "36",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.02",
+      "number": "37",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.04",
+      "number": "38",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.06",
+      "number": "39",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.09",
+      "number": "40",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.11",
+      "number": "41",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.13",
+      "number": "42",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "P1.15",
+      "number": "43",
+      "functions": [
+        "gpio",
+        "pwm",
+        "i2c_sda",
+        "i2c_scl",
+        "spi_sck",
+        "spi_mosi",
+        "spi_miso"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "supply_voltage_min": 1.7,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 3,
+  "current_max_mA": 16,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 10,
+    "w": 15.5,
+    "h": 2.2
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 6.5
+    },
+    {
+      "qty": 10,
+      "unit_usd": 6
+    },
+    {
+      "qty": 100,
+      "unit_usd": 5.4
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.raytac.com/download/index.php?index_id=43",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "VDD bulk",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_1uf_0603",
+      "qty": 1,
+      "purpose": "VBUS decoupling",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    }
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": "antenna",
+    "edge": "any",
+    "mount_height_mm": 2.2
+  },
+  "notes": "Arduino pin numbers equal port*32+pin with the nRF52840 DK board definition (P1.04 = 36). Flash the Adafruit UF2 bootloader once over SWD. P0.09/P0.10 are NFC pins and are not offered.",
+  "toolchain": {
+    "fqbn": "adafruit:nrf52:pca10056",
+    "pio_board": "nrf52840_dk_adafruit",
+    "pio_platform": "nordicnrf52",
+    "family": "nrf52",
+    "sleep_uA": 3
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number (module pad numbers)",
+    "price_usd",
+    "antenna keep-out"
+  ]
+}

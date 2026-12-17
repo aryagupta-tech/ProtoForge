@@ -10,8 +10,8 @@ const bad = (id: string, stage: string, severity: R['severity'], message: string
 export interface ChecksInput {
   spec: Spec; selection: PartSelection; netlist: Netlist
   pcb: Pick<PcbArtifact, 'routed' | 'route_note' | 'errors' | 'approximate_footprints' | 'board'>
-  enclosure: Pick<Enclosure, 'fit'>
-  firmware: Pick<Firmware, 'compile'>
+  enclosure: Pick<Enclosure, 'fit'> | null
+  firmware: (Pick<Firmware, 'compile' | 'power'> & { hid: string | null }) | null
 }
 
 export function runChecks(i: ChecksInput): R[] {
@@ -19,12 +19,15 @@ export function runChecks(i: ChecksInput): R[] {
   const comps = i.netlist.components
   const part = (ref: string) => getPart(comps.find((c) => c.ref === ref)!.catalog_id)
   const onNet = (net: string) => new Set(i.netlist.nets.find((n) => n.name === net)?.connections.map((c) => c.ref) ?? [])
+  // A part loads a rail only through its supply pins (a driver's enable pin tied to 3.3 V draws nothing).
+  const suppliedBy = (net: string) => new Set(comps.filter((c) => c.pins.some((pin) => pin.net === net && getPart(c.catalog_id).pins.find((x) => x.number === pin.number)?.functions.includes('power'))).map((c) => c.ref))
 
   // ---- power budget ----
   // Discretes, passives, connectors and the regulator list ratings, not consumption.
   const NOT_LOADS = ['regulator', 'connector', 'resistor', 'capacitor', 'transistor', 'battery', 'charger']
-  const rail3 = [...onNet('3V3')].filter((r) => !NOT_LOADS.includes(part(r).category))
-  const railV = [...onNet('VBUS')].filter((r) => !NOT_LOADS.includes(part(r).category))
+  const supplied = (net: string) => new Set([...suppliedBy(net), ...[...onNet(net)].filter((r) => ['led', 'audio', 'relay', 'motor'].includes(part(r).category))])
+  const rail3 = [...supplied('3V3')].filter((r) => !NOT_LOADS.includes(part(r).category))
+  const railV = [...supplied('VBUS')].filter((r) => !NOT_LOADS.includes(part(r).category))
   // Worst case: every part at its max, except the MCU, whose radio-transmit peak only counts when the spec uses Wi-Fi or BLE.
   const radio = i.spec.connectivity !== 'none'
   const draw = (r: string) => (part(r).category === 'mcu' && !radio ? part(r).current_typ_mA : part(r).current_max_mA) ?? 0
@@ -53,11 +56,17 @@ export function runChecks(i: ChecksInput): R[] {
   const cell = comps.find((c) => getPart(c.catalog_id).category === 'battery')
   if (cell) {
     const mAh = parseFloat(getPart(cell.catalog_id).value ?? '0')
-    const avg = rail3.reduce((s, r) => s + (part(r).current_typ_mA ?? 0), 0)
+    // Motors and speakers run only in short events, so they are left out of the average.
+    const awake = rail3.filter((r) => !['motor', 'audio'].includes(part(r).category)).reduce((s, r) => s + (part(r).current_typ_mA ?? 0), 0)
+    const pw = i.firmware?.power
+    // Sleeping firmware: the MCU drops to its sleep current between samples; other parts keep their typical draw.
+    const mcuTyp = part(i.netlist.mcu_ref).current_typ_mA ?? 0
+    const asleep = awake - mcuTyp + (pw?.sleep_uA ?? 0) / 1000
+    const avg = pw?.sleeps ? (awake * pw.awake_ms + asleep * (pw.cycle_ms - pw.awake_ms)) / pw.cycle_ms : awake
     const hours = (mAh * 0.8) / Math.max(avg, 0.001)
     const want = i.spec.power.target_runtime_hours
-    const msg = `${mAh} mAh LiPo at about ${avg.toFixed(1)} mA average (always awake) lasts about ${hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`} on a charge`
-    if (want && hours < want) out.push(bad('power.runtime', 'checks', 'error', `${msg}; the spec asks for ${want >= 48 ? `${(want / 24).toFixed(0)} days` : `${want} hours`}`, 'Add deep sleep between samples in firmware, or use a bigger cell.'))
+    const msg = `${mAh} mAh LiPo at about ${avg.toFixed(avg < 1 ? 2 : 1)} mA average (${pw?.sleeps ? `firmware sleeps between ${pw.cycle_ms < 1000 ? 'events' : 'samples'}, awake about ${pw.awake_ms} ms of every ${pw.cycle_ms < 1000 ? `${pw.cycle_ms} ms` : `${(pw.cycle_ms / 1000).toFixed(0)} s`}` : 'always awake'}) lasts about ${hours >= 48 ? `${(hours / 24).toFixed(1)} days` : `${hours.toFixed(1)} hours`} on a charge`
+    if (want && hours < want) out.push(bad('power.runtime', 'checks', 'error', `${msg}; the spec asks for ${want >= 48 ? `${(want / 24).toFixed(0)} days` : `${want} hours`}`, pw?.sleeps ? 'Sample less often, or use a bigger cell.' : 'Use a lower-power MCU (nRF52840) or a longer sample interval so the firmware can sleep, or a bigger cell.'))
     else out.push(ok('power.runtime', 'checks', want ? `${msg}, meeting the ${want} h target` : msg))
     out.push({ id: 'power.dropout', stage: 'checks', severity: 'info', passed: true, message: 'The 3.3 V rail holds until the cell falls to about 3.55 V (250 mV regulator dropout); the last ~10% of charge runs the rail slightly low', fix_suggestion: null, auto_fixable: false })
     const usbOnly = [...onNet('VBUS')].filter((r) => !comps.find((c) => c.ref === r)?.pins.some((pin) => pin.net === 'VBAT') && ['relay', 'led', 'connector', 'module'].includes(part(r).category) && part(r).mech.feature !== 'usb_c' && (part(r).current_max_mA ?? 0) > 0 && !comps.find((c) => c.ref === r)?.parent)
@@ -99,9 +108,21 @@ export function runChecks(i: ChecksInput): R[] {
     if (pin?.functions.includes('strapping')) out.push(bad('pins.strapping', 'checks', 'warn', `${p.signal} uses strapping pin ${p.mcu_pin}, which can stop the board booting`, 'Move it to a non-strapping GPIO.'))
   }
   out.push(ok('pins.assignment', 'checks', `${i.netlist.pin_map.length} signals on ${used.size} distinct MCU pins, none on strapping or USB pins`))
+  if (i.netlist.unassigned?.length) out.push(bad('pins.shortage', 'checks', 'error', `${mcu.mpn} has no free pin for ${i.netlist.unassigned.join(', ')}; those parts are placed but not wired`, 'Choose a bigger MCU in Make it yours (ESP32-S3 or RP2040 have 30+ free pins), or use fewer parts.'))
+
+  // ---- HID ----
+  const hidFn = i.spec.functions.find((f) => f.id.startsWith('hid_'))
+  if (hidFn) {
+    const tags = mcu.capability_tags
+    const okHid = i.spec.connectivity === 'ble' ? tags.includes('ble_hid') : tags.includes('usb_hid')
+    out.push(okHid
+      ? ok('hid.support', 'checks', `${mcu.mpn} acts as a ${i.firmware?.hid ?? hidFn.id.slice(4)} natively, no driver needed on the computer`)
+      : bad('hid.support', 'checks', 'error', `${mcu.mpn} cannot act as a ${i.spec.connectivity === 'ble' ? 'Bluetooth' : 'USB'} ${hidFn.id.slice(4)}`, i.spec.connectivity === 'ble' ? 'Choose the nRF52840 MCU.' : 'Choose the ESP32-S3 or RP2040 MCU.'))
+  }
 
   // ---- decoupling + USB-C ----
-  const ics = comps.filter((c) => ['mcu', 'sensor', 'regulator'].includes(getPart(c.catalog_id).category))
+  // Modules and off-board assemblies carry their own capacitors.
+  const ics = comps.filter((c) => { const p = getPart(c.catalog_id); return ['mcu', 'sensor', 'regulator', 'driver'].includes(p.category) && !p.mech.off_board && !/module/i.test(p.mpn) })
   const missing = ics.filter((c) => !comps.some((k) => k.parent === c.ref && getPart(k.catalog_id).category === 'capacitor'))
   out.push(missing.length ? bad('power.decoupling', 'checks', 'error', `No decoupling capacitor next to ${missing.map((c) => c.ref).join(', ')}`, 'Add 100 nF next to each supply pin.') : ok('power.decoupling', 'checks', `Every IC (${ics.map((c) => c.ref).join(', ')}) has its datasheet capacitors`))
   if (usb) {
@@ -129,11 +150,17 @@ export function runChecks(i: ChecksInput): R[] {
   if (i.pcb.approximate_footprints.length) out.push(bad('pcb.footprints', 'pcb', 'warn', `Approximate footprints (generated from body size, not the datasheet land pattern): ${i.pcb.approximate_footprints.join(', ')}`, 'Replace with the manufacturer land patterns before ordering boards.'))
   for (const w of i.netlist.warnings) out.push({ id: 'netlist.unconnected', stage: 'netlist', severity: 'info', passed: true, message: w, fix_suggestion: null, auto_fixable: false })
 
+  // ---- bought sub-assemblies ----
+  for (const m of i.spec.bought_modules ?? [])
+    out.push({ id: 'scope.bought', stage: 'parts', severity: 'info', passed: true, message: `Bought, not designed here: ${m.name} (${m.purpose}). ${m.why_bought}`, fix_suggestion: null, auto_fixable: false })
+
   // ---- enclosure ----
-  for (const f of i.enclosure.fit) out.push(f.passed ? ok(`fit.${f.id}`, 'enclosure', f.message) : bad(`fit.${f.id}`, 'enclosure', 'error', f.message, 'Adjust the enclosure parameters and rebuild the case.'))
+  if (!i.enclosure) out.push(bad('enclosure.missing', 'enclosure', 'error', 'The case could not be generated for this board', 'Change the case shape or size in Make it yours and rebuild.'))
+  for (const f of i.enclosure?.fit ?? []) out.push(f.passed ? ok(`fit.${f.id}`, 'enclosure', f.message) : bad(`fit.${f.id}`, 'enclosure', 'error', f.message, 'Adjust the enclosure parameters and rebuild the case.'))
 
   // ---- firmware ----
-  out.push(i.firmware.compile.ok ? ok('firmware.compile', 'firmware', 'Firmware compiles with zero errors') : bad('firmware.compile', 'firmware', i.firmware.compile.attempts ? 'error' : 'warn', i.firmware.compile.attempts ? 'Firmware does not compile' : 'Firmware generated but not compiled: arduino-cli is not installed on this server', i.firmware.compile.attempts ? 'Read the compile log.' : 'Compile with PlatformIO (platformio.ini is in the package) or install arduino-cli.'))
+  if (!i.firmware) out.push(bad('firmware.missing', 'firmware', 'error', 'Firmware could not be generated for this design', 'Report this design; the template does not cover one of its parts.'))
+  else out.push(i.firmware.compile.ok ? ok('firmware.compile', 'firmware', 'Firmware compiles with zero errors') : bad('firmware.compile', 'firmware', i.firmware.compile.attempts ? 'error' : 'warn', i.firmware.compile.attempts ? 'Firmware does not compile' : 'Firmware generated but not compiled: arduino-cli is not installed on this server', i.firmware.compile.attempts ? 'Read the compile log.' : 'Compile with PlatformIO (platformio.ini is in the package) or install arduino-cli.'))
 
   // ---- catalog ----
   const unverified = [...new Set(i.selection.parts.map((p) => p.catalog_id))].filter((id) => !getPart(id).verified)

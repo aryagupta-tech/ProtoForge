@@ -3,14 +3,14 @@ import { DEFAULT_PARAMS, generateEnclosure, type OffBoard } from '@/lib/enclosur
 import type { BoardGeometry, Enclosure, EnclosureParams } from '@/lib/schemas'
 import type { Stage } from '../types'
 
-export interface EnclosureInput { board: BoardGeometry; label: string; off_board: OffBoard[]; options?: Partial<Pick<EnclosureParams, 'wall' | 'corner_radius' | 'fit' | 'boss_style' | 'color'>> }
+export interface EnclosureInput { board: BoardGeometry; label: string; off_board: OffBoard[]; options?: Partial<Pick<EnclosureParams, 'wall' | 'corner_radius' | 'fit' | 'boss_style' | 'color' | 'shape' | 'mount'>> }
 
 export const enclosureStage: Stage<EnclosureInput, Enclosure> = {
   id: 'enclosure',
-  version: 5,
+  version: 6,
   async run({ board, label, off_board, options }, ctx) {
     const params = { ...DEFAULT_PARAMS, ...options, label: label.slice(0, 24) }
-    ctx.log(`case around a ${board.outline.width} x ${board.outline.height} mm board: ${params.wall} mm walls, ${params.corner_radius} mm corners, ${params.fit} snap-fit lid, ${params.boss_style.replace(/_/g, ' ')} bosses, ${params.color} filament`)
+    ctx.log(`${params.shape} case${params.mount !== "none" ? ` (${params.mount} mount)` : ""} around a ${board.outline.width} x ${board.outline.height} mm board: ${params.wall} mm walls, ${params.corner_radius} mm corners, ${params.fit} snap-fit lid, ${params.boss_style.replace(/_/g, ' ')} bosses, ${params.color} filament`)
     const r = await generateEnclosure(board, params, off_board)
     const base = putBlob(r.base, 'stl')
     const lid = putBlob(r.lid, 'stl')

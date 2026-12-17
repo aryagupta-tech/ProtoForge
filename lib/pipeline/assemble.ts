@@ -9,6 +9,7 @@ import type { Customization, Part, PartChoiceLLM, PartOption, PartSelection, Sel
 const REF_PREFIX: Record<Part['category'], string> = {
   mcu: 'U', sensor: 'U', regulator: 'U', module: 'M', display: 'DS', audio: 'BZ', led: 'D',
   switch: 'SW', connector: 'J', transistor: 'Q', resistor: 'R', capacitor: 'C', battery: 'BT', charger: 'U', relay: 'K',
+  driver: 'U', crystal: 'Y', memory: 'U', motor: 'MOT', speaker: 'LS',
 }
 const prefixFor = (p: Part) => (p.capability_tags.includes('diode_signal') ? 'D' : REF_PREFIX[p.category])
 
@@ -16,7 +17,7 @@ const roleOf = (c: PartChoiceLLM['choices'][number]) => c.functions.join(' + ')
 
 /** Catalog parts that can fill a role: every function it covers, same kind of part. */
 export function choicesFor(role: string, spec: Spec): Part[] {
-  if (role === 'mcu') return mcuCandidates(spec.connectivity)
+  if (role === 'mcu') { const m = mcuCandidates(spec); return m.length ? m : mcuCandidates(spec.connectivity) }
   const fns = role.split(' + ')
   return usableParts().filter((p) => p.category !== 'mcu' && fns.every((f) => p.capability_tags.includes(f)))
 }

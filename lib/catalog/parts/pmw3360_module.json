@@ -1,0 +1,163 @@
+{
+  "id": "pmw3360_module",
+  "mpn": "PMW3360DM-T2QU module",
+  "manufacturer": "PixArt (module: generic)",
+  "lcsc": null,
+  "category": "sensor",
+  "capability_tags": [
+    "track_surface",
+    "spi"
+  ],
+  "description": "Gaming-grade optical mouse sensor (100-12000 CPI, 250 IPS) on a small carrier with the LM19-LSI lens; mounts on the case floor, lens through a hole",
+  "footprint": "none",
+  "pins": [
+    {
+      "name": "VIN",
+      "number": "1",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "MOSI",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MOSI"
+    },
+    {
+      "name": "MISO",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MISO"
+    },
+    {
+      "name": "SCK",
+      "number": "5",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_SCK"
+    },
+    {
+      "name": "SS",
+      "number": "6",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "MT",
+      "number": "7",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    }
+  ],
+  "supply_voltage_min": 3,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 20,
+  "current_max_mA": 30,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 22,
+    "w": 26,
+    "h": 5
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 9.5
+    },
+    {
+      "qty": 10,
+      "unit_usd": 8
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://github.com/SunjunKim/PMW3360",
+  "arduino_library": {
+    "name": "PMW3360 Module",
+    "version": "1.1.0",
+    "include": "#include <PMW3360.h>",
+    "init_snippet": "PMW3360 mouseSensor;\n// in setup():\nif (!mouseSensor.begin(PIN_MOUSE_CS, MOUSE_CPI)) { Serial.println(\"PMW3360 not found\"); }"
+  },
+  "support_parts": [
+    {
+      "catalog_id": "header_7p",
+      "qty": 1,
+      "purpose": "cable to the floor-mounted sensor module",
+      "nets": {
+        "1": "3V3",
+        "2": "GND",
+        "3": "SPI_MOSI",
+        "4": "SPI_MISO",
+        "5": "SPI_SCK",
+        "6": "$SIG",
+        "7": ""
+      }
+    }
+  ],
+  "mcu_signal": {
+    "name": "MOUSE_CS",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "out",
+    "extra": []
+  },
+  "mech": {
+    "feature": "lens_bottom",
+    "edge": null,
+    "off_board": true,
+    "mount_height_mm": 5
+  },
+  "notes": "The library uploads the sensor SROM at start-up. The lens must sit 2.4 mm above the desk: the case floor hole is sized for the LM19-LSI lens.",
+  "firmware": {
+    "read": "PMW3360_DATA burst = mouseSensor.readBurst();\nif (burst.isMotion && burst.isOnSurface) { moveX += burst.dx; moveY += burst.dy; }",
+    "readings": [
+      {
+        "name": "moveX",
+        "label": "dX",
+        "unit": "",
+        "type": "int"
+      },
+      {
+        "name": "moveY",
+        "label": "dY",
+        "unit": "",
+        "type": "int"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc (module, not a single part)",
+    "module pinout",
+    "price_usd"
+  ]
+}

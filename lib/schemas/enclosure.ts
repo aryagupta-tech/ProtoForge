@@ -13,6 +13,8 @@ export const EnclosureParams = z.object({
   corner_radius: z.number().default(3),
   fit: z.enum(['tight', 'standard', 'loose']).default('standard'),
   color: z.string().default('black'),
+  shape: z.enum(['box', 'rounded', 'mouse']).default('box'),
+  mount: z.enum(['none', 'wall', 'strap']).default('none'),
 })
 export type EnclosureParams = z.infer<typeof EnclosureParams>
 
@@ -35,7 +37,7 @@ export const Enclosure = z.object({
   /** Where the board's bottom-left corner sits inside the base (mm; z = board bottom surface). */
   board_offset: z.object({ x: z.number(), y: z.number(), z: z.number() }),
   lid_z: z.number(),
-  off_board: z.array(z.object({ ref: z.string(), l: z.number(), w: z.number(), h: z.number(), x: z.number(), y: z.number(), z: z.number() })),
+  off_board: z.array(z.object({ ref: z.string(), l: z.number(), w: z.number(), h: z.number(), x: z.number(), y: z.number(), z: z.number(), feature: z.string().nullable().optional() })),
   fit: z.array(z.object({ id: z.string(), passed: z.boolean(), message: z.string(), measured: z.number().nullable() })),
   triangles: z.object({ base: z.number(), lid: z.number() }),
   volume_cm3: z.number(),

@@ -1,0 +1,162 @@
+{
+  "id": "rc522_rfid",
+  "mpn": "RC522 module",
+  "manufacturer": "NXP (module: generic)",
+  "lcsc": null,
+  "category": "module",
+  "capability_tags": [
+    "rfid_read",
+    "spi"
+  ],
+  "description": "13.56 MHz RFID/NFC reader (MIFARE cards, key fobs), SPI",
+  "footprint": "custom:rc522_header",
+  "pins": [
+    {
+      "name": "SDA",
+      "number": "1",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG"
+    },
+    {
+      "name": "SCK",
+      "number": "2",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_SCK"
+    },
+    {
+      "name": "MOSI",
+      "number": "3",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MOSI"
+    },
+    {
+      "name": "MISO",
+      "number": "4",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "SPI_MISO"
+    },
+    {
+      "name": "IRQ",
+      "number": "5",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
+      "name": "GND",
+      "number": "6",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "RST",
+      "number": "7",
+      "functions": [
+        "passive"
+      ],
+      "voltage_domain": null,
+      "net": "$SIG.RST"
+    },
+    {
+      "name": "3V3",
+      "number": "8",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3",
+      "net": "3V3"
+    }
+  ],
+  "supply_voltage_min": 2.5,
+  "supply_voltage_max": 3.6,
+  "logic_voltage": 3.3,
+  "current_typ_mA": 13,
+  "current_max_mA": 26,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 40,
+    "w": 60,
+    "h": 5
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 1.5
+    },
+    {
+      "qty": 10,
+      "unit_usd": 1.2
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-17",
+  "datasheet_url": "https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf",
+  "arduino_library": {
+    "name": "MFRC522",
+    "version": "1.4.12",
+    "include": "#include <MFRC522.h>",
+    "init_snippet": "MFRC522 rfid(PIN_RFID, PIN_RFID_RST);\n// in setup():\nrfid.PCD_Init();"
+  },
+  "support_parts": [],
+  "mcu_signal": {
+    "name": "RFID",
+    "needs": "gpio",
+    "chain": false,
+    "direction": "out",
+    "extra": [
+      {
+        "suffix": "RST",
+        "needs": "gpio",
+        "direction": "out"
+      }
+    ]
+  },
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 5
+  },
+  "notes": "Reads cards through up to ~3 mm of plastic: keep the antenna under the lid.",
+  "firmware": {
+    "read": "cardPresent = false;\nif (rfid.PICC_IsNewCardPresent() && rfid.PICC_ReadCardSerial()) { cardPresent = true; cardId = 0; for (byte i = 0; i < 4 && i < rfid.uid.size; i++) cardId = (cardId << 8) | rfid.uid.uidByte[i]; rfid.PICC_HaltA(); }",
+    "readings": [
+      {
+        "name": "cardPresent",
+        "label": "Card",
+        "unit": "",
+        "type": "bool"
+      },
+      {
+        "name": "cardId",
+        "label": "ID",
+        "unit": "",
+        "type": "int"
+      }
+    ]
+  },
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pins[].number",
+    "price_usd"
+  ]
+}

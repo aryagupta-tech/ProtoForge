@@ -8,7 +8,7 @@ import { Dimensions } from './common'
 export const PinFunction = z.enum([
   'gpio', 'adc', 'pwm', 'i2c_sda', 'i2c_scl', 'spi', 'uart_tx', 'uart_rx',
   'usb_dp', 'usb_dm', 'power', 'ground', 'enable', 'strapping', 'avoid',
-  'passive', 'data_in', 'data_out', 'cc', 'nc',
+  'passive', 'data_in', 'data_out', 'cc', 'nc', 'spi_sck', 'spi_mosi', 'spi_miso',
 ])
 
 export const Pin = z.object({
@@ -46,6 +46,7 @@ export const Part = z.object({
   category: z.enum([
     'mcu', 'sensor', 'display', 'audio', 'led', 'switch', 'connector',
     'regulator', 'transistor', 'resistor', 'capacitor', 'module', 'battery', 'charger', 'relay',
+    'driver', 'crystal', 'memory', 'motor', 'speaker',
   ]),
   capability_tags: z.array(z.string()),
   description: z.string(),
@@ -70,11 +71,15 @@ export const Part = z.object({
   support_parts: z.array(SupportPart),
   /** The MCU signal this part needs, if any (e.g. a buzzer needs a PWM pin). */
   mcu_signal: z
-    .object({ name: z.string(), needs: z.enum(['gpio', 'pwm', 'adc']), chain: z.boolean(), direction: z.enum(['in', 'out']).default('out') })
+    .object({
+      name: z.string(), needs: z.enum(['gpio', 'pwm', 'adc']), chain: z.boolean(), direction: z.enum(['in', 'out']).default('out'),
+      /** More MCU signals for the same part (e.g. an encoder's B phase); pins reference them as "$SIG.<suffix>". */
+      extra: z.array(z.object({ suffix: z.string(), needs: z.enum(['gpio', 'pwm', 'adc']), direction: z.enum(['in', 'out']) })).default([]),
+    })
     .nullable(),
   /** Mechanical role for the enclosure. */
   mech: z.object({
-    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna', 'optical', 'pir', 'cable']).nullable(),
+    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna', 'optical', 'pir', 'cable', 'wheel', 'lens_bottom', 'key', 'stick', 'ir', 'speaker', 'card', 'knob']).nullable(),
     edge: z.enum(['any']).nullable(),
     /** Sits in the case but not on the PCB (e.g. a battery under the board). */
     off_board: z.boolean().optional(),
@@ -92,7 +97,12 @@ export const Part = z.object({
     readings: z.array(z.object({ name: z.string(), label: z.string(), unit: z.string(), type: z.enum(['float', 'int', 'bool']) })),
   }).optional(),
   /** MCUs only: how to build firmware for it. */
-  toolchain: z.object({ fqbn: z.string(), pio_board: z.string(), pio_platform: z.string() }).optional(),
+  toolchain: z.object({
+    fqbn: z.string(), pio_board: z.string(), pio_platform: z.string(),
+    family: z.enum(['esp32', 'esp32s3', 'rp2040', 'nrf52']).default('esp32'),
+    /** MCU current while the firmware sleeps between samples (light sleep; RAM kept), microamps. */
+    sleep_uA: z.number().nonnegative().default(10),
+  }).optional(),
   /** False until every field has been checked against the datasheet. */
   verified: z.boolean(),
   /** Fields still to be checked against the datasheet / distributor page. */

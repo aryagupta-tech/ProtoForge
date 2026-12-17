@@ -50,6 +50,11 @@ function geometry(pl: Placement): BoardGeometry {
     } else if (f === 'cable') {
       // A slot in the left wall level with the connector, for its cable or wires.
       edge_features.push({ ref: p.ref, kind: 'cable', edge: 'left', center: { x: 0, y: p.y }, opening: { w: 9, h: 6 }, z_center: 4 })
+    } else if (f === 'card') {
+      // Card slot in the left wall, just above the board.
+      edge_features.push({ ref: p.ref, kind: 'card', edge: 'left', center: { x: 0, y: p.y }, opening: { w: 11.4, h: 2.2 }, z_center: part.dimensions_mm.h / 2 })
+    } else if (f === 'lens_bottom') {
+      continue
     } else {
       const win = part.mech.window_mm
       const opening =
@@ -59,6 +64,8 @@ function geometry(pl: Placement): BoardGeometry {
         : f === 'led' ? { w: 3, h: 3 }
         : f === 'optical' ? { w: part.dimensions_mm.l + 1.5, h: part.dimensions_mm.w + 1.5 }
         : f === 'pir' ? { w: 10.6, h: 10.6 }
+        : win ? { w: win.w, h: win.h }
+        : f === 'ir' ? { w: 5.5, h: 5.5 }
         : { w: part.dimensions_mm.l + 0.6, h: part.dimensions_mm.w + 0.6 }
       edge_features.push({ ref: p.ref, kind: f, edge: 'face', center: { x: p.x, y: p.y }, opening, z_center: p.height })
     }
@@ -74,7 +81,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 4,
+  version: 5,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
@@ -107,8 +114,14 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
     }
     if (!out) {
       ctx.log('routing did not finish; producing the placed, unrouted board so the rest of the package can build')
-      out = await runPcbWorker(workerInput(net, pl, false))
       note = 'placement only: autorouting did not complete'
+      try {
+        out = await runPcbWorker(workerInput(net, pl, false))
+      } catch (e) {
+        // Even the board renderer failed: keep the placement so the case, firmware and BOM still build.
+        ctx.log(`board render failed (${(e as Error).message.split('\n')[0]}); continuing with the placement only`)
+        out = { ok: true, ms: 0, stats: {}, errors: [`render failed: ${(e as Error).message.split('\n')[0]}`], warnings: [], nets: 0, routed: { traces: 0, connections: 0 }, pcb_svg: '', schematic_svg: '', gerbers: {}, drill: '', pick_place: [] } as unknown as WorkerOutput
+      }
     }
     return {
       artifact: {

@@ -37,10 +37,13 @@ export function getDb(): DatabaseSync {
   // Older databases predate customization.
   const cols = db.prepare('PRAGMA table_info(projects)').all() as { name: string }[]
   if (!cols.some((c) => c.name === 'custom')) db.exec("ALTER TABLE projects ADD COLUMN custom TEXT NOT NULL DEFAULT '{}'")
+  // ...and chat edits: the edited spec replaces the model's first spec.
+  if (!cols.some((c) => c.name === 'spec_override')) db.exec('ALTER TABLE projects ADD COLUMN spec_override TEXT')
+  if (!cols.some((c) => c.name === 'edits')) db.exec("ALTER TABLE projects ADD COLUMN edits TEXT NOT NULL DEFAULT '[]'")
   return db
 }
 
-export interface ProjectRow { id: string; prompt: string; answers: string; custom: string; status: string; created_at: number }
+export interface ProjectRow { id: string; prompt: string; answers: string; custom: string; status: string; created_at: number; spec_override: string | null; edits: string }
 
 export function createProject(id: string, prompt: string): void {
   getDb().prepare('INSERT INTO projects (id, prompt, created_at) VALUES (?, ?, ?)').run(id, prompt, Date.now())
@@ -76,4 +79,8 @@ export function setProjectCustom(id: string, custom: unknown): void {
 
 export function setProjectAnswers(id: string, answers: unknown): void {
   getDb().prepare('UPDATE projects SET answers = ? WHERE id = ?').run(JSON.stringify(answers), id)
+}
+
+export function setProjectEdit(id: string, spec: unknown, edits: unknown): void {
+  getDb().prepare('UPDATE projects SET spec_override = ?, edits = ? WHERE id = ?').run(JSON.stringify(spec), JSON.stringify(edits), id)
 }

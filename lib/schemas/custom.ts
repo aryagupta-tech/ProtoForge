@@ -28,6 +28,8 @@ export const Customization = z.object({
     corner_radius: z.number().min(0.5).max(8),
     fit: z.enum(['tight', 'standard', 'loose']),
     boss_style: z.enum(['heat_set_insert', 'self_tap']),
+    shape: z.enum(['box', 'rounded', 'mouse']),
+    mount: z.enum(['none', 'wall', 'strap']),
   }).partial().default({}),
   board: z.object({
     mask: z.enum(Object.keys(MASKS) as [Mask, ...Mask[]]),
