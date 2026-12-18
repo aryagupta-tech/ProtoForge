@@ -89,7 +89,7 @@ export function assignByRule(signals: Signal[], mcu: Part) {
 
 export const netlistStage: Stage<PartSelection, Netlist> = {
   id: 'netlist',
-  version: 7,
+  version: 8,
   async run(sel, ctx) {
     const mcuSel = sel.parts.find((p) => getPart(p.catalog_id).category === 'mcu')
     if (!mcuSel) throw new Error('No MCU in the part selection')

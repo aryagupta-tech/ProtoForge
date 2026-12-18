@@ -7,7 +7,7 @@ export interface EnclosureInput { board: BoardGeometry; label: string; off_board
 
 export const enclosureStage: Stage<EnclosureInput, Enclosure> = {
   id: 'enclosure',
-  version: 11,
+  version: 12,
   async run({ board, label, off_board, options }, ctx) {
     const params = { ...DEFAULT_PARAMS, ...options, label: label.slice(0, 24) }
     ctx.log(`${board.layout === 'keyboard' ? 'keyboard' : params.shape} case${params.mount !== "none" ? ` (${params.mount} mount)` : ""} around a ${board.outline.width} x ${board.outline.height} mm board: ${params.wall} mm walls, ${params.corner_radius} mm corners, ${params.fit} snap-fit lid, ${params.boss_style.replace(/_/g, ' ')} bosses, ${params.color} filament`)

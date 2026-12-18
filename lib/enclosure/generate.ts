@@ -210,7 +210,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       cutouts.push({ for_ref: f.ref, kind: f.kind, face: 'left', center: { x: 0, y: cy }, size: { w, h }, label: f.kind === 'usb_c' ? 'USB-C' : f.kind === 'cable' ? 'cable' : f.kind === 'card' ? 'card slot' : null })
       fit.push({ id: `cutout.${f.ref}`, passed: cz + h / 2 < baseH - 1.5, message: `${f.kind.replace('_', ' ')} opening ${w.toFixed(1)} x ${h.toFixed(1)} mm in the ${mouse ? 'nose' : 'left wall'}, centred ${cz.toFixed(1)} mm above the floor`, measured: tol })
       fit.push({ id: `bridge.${f.ref}`, passed: w <= 12, message: `top of the ${f.kind.replace('_', ' ')} opening bridges ${w.toFixed(1)} mm (printable without support up to 12 mm)`, measured: w })
-      if (f.kind === 'usb_c') fit.push({ id: `recess.${f.ref}`, passed: bx - 0.6 <= 6.5, message: `USB-C receptacle sits ${(bx - 0.6).toFixed(1)} mm inside the outer wall (a standard plug reaches 6.5 mm)`, measured: bx - 0.6 })
+      if (f.kind === 'usb_c') fit.push({ id: `recess.${f.ref}`, passed: bx <= 6.5, message: `USB-C receptacle front sits ${bx.toFixed(1)} mm inside the outer wall (a standard plug reaches 6.5 mm)`, measured: bx })
     } else if (f.edge === 'top') {
       // Back wall (keyboards): the opening runs through the wall and notches the plate's edge and lip.
       const cx = bx + f.center.x

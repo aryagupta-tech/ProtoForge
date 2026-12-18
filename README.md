@@ -15,7 +15,7 @@ From one sentence (a gaming mouse, a macro pad, a game controller, a TV remote, 
 | Output | How |
 |---|---|
 | Spec | Nexus model, schema-validated with a repair loop; 37 device functions incl. USB/Bluetooth mouse, keyboard and gamepad |
-| Parts | Nexus picks only from a 74-part catalog (ESP32-C3/C6/S3, RP2040, nRF52840, sensors, HID inputs, displays, motors, IR, audio, storage); power path (a 600 mA or 1 A regulator, sized to the worst-case load) and datasheet support parts added by rules |
+| Parts | Nexus picks only from a 75-part catalog (ESP32-C3/C6/S3, RP2040, nRF52840, sensors, HID inputs, displays, motors, IR, audio, storage); power path (a 600 mA or 1 A regulator, sized to the worst-case load) and datasheet support parts added by rules |
 | Netlist | Nexus assigns pins (I2C, SPI, ADC, PWM aware); nets built from catalog wiring rules |
 | Board | Product-aware placement + tscircuit autorouting, 2 layers, Gerbers, drill, pick-and-place; real land patterns where known. Keyboards: switches on the 19.05 mm grid in real layouts (60% ANSI, 40% ortholinear, numpad/macropad), MX footprints, per-key LEDs in the switch window, a diode matrix past 16 keys. Mice: clicks under the shell's click panels, wheel and middle click, thumb buttons on the edge |
 | Case | manifold-3d CSG: box, rounded, ergonomic mouse shell (flexing click panels with nubs, sized scroll wheel, thumb buttons, lens and glide pockets) or keyboard case whose lid is the 1.5 mm switch plate with stabilizer cut-outs; cut-outs for every connector, knob, lens and grille; printed button caps; wall or strap mounting |
@@ -92,7 +92,7 @@ docker compose up -d --build
 
 ## Catalog
 
-74 parts in `lib/catalog/parts`. LCSC numbers for 17 of them were confirmed against LCSC's product pages (Dec 17, 2026); prices are still catalog estimates.
+75 parts in `lib/catalog/parts`. LCSC numbers for 17 of them were confirmed against LCSC's product pages (Dec 17, 2026); prices are still catalog estimates.
 
 **All parts are still `verified: false`.** They were entered from the author's knowledge and still need a full datasheet check. Each part lists its outstanding fields in `verify_todo`; `npm run validate-catalog` prints them. The pipeline refuses unverified parts unless `ALLOW_UNVERIFIED_PARTS=1`, and when allowed it emits a warning check.
 

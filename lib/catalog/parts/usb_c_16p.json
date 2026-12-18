@@ -13,6 +13,14 @@
   "footprint": "custom:usb_c_16p_hro",
   "pins": [
     {
+      "name": "GND",
+      "number": "A1B12",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
       "name": "VBUS",
       "number": "A4B9",
       "functions": [
@@ -21,12 +29,13 @@
       "voltage_domain": "VBUS"
     },
     {
-      "name": "GND",
-      "number": "A1B12",
+      "name": "SBU2",
+      "number": "B8",
       "functions": [
-        "ground"
+        "nc"
       ],
-      "voltage_domain": null
+      "voltage_domain": null,
+      "net": ""
     },
     {
       "name": "CC1",
@@ -37,6 +46,47 @@
       "voltage_domain": null
     },
     {
+      "name": "DM",
+      "number": "B7",
+      "functions": [
+        "usb_dm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "DP",
+      "number": "A6",
+      "functions": [
+        "usb_dp"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "DM",
+      "number": "A7",
+      "functions": [
+        "usb_dm"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "DP",
+      "number": "B6",
+      "functions": [
+        "usb_dp"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "SBU1",
+      "number": "A8",
+      "functions": [
+        "nc"
+      ],
+      "voltage_domain": null,
+      "net": ""
+    },
+    {
       "name": "CC2",
       "number": "B5",
       "functions": [
@@ -45,20 +95,20 @@
       "voltage_domain": null
     },
     {
-      "name": "DP",
-      "number": "A6B6",
+      "name": "VBUS",
+      "number": "B4A9",
       "functions": [
-        "usb_dp"
+        "power"
       ],
-      "voltage_domain": "3V3"
+      "voltage_domain": "VBUS"
     },
     {
-      "name": "DM",
-      "number": "A7B7",
+      "name": "GND",
+      "number": "B1A12",
       "functions": [
-        "usb_dm"
+        "ground"
       ],
-      "voltage_domain": "3V3"
+      "voltage_domain": null
     },
     {
       "name": "SHIELD",
@@ -116,12 +166,10 @@
       }
     }
   ],
-  "notes": "output_current_max_mA = 500 mA: the safe assumption for a default-USB source without USB-PD negotiation. Must sit on a board edge; receptacle overhang per drawing.",
+  "notes": "output_current_max_mA = 500 mA: the safe assumption for a default-USB source without USB-PD negotiation. Land pattern drawn from the HRO TYPE-C-31-M-12 drawing: 12 SMD pads (0.3 mm signal pads on 0.5 mm pitch, 0.6 mm power pads), four plated shell slots and two locating holes. Both D+ and both D- pads are wired, so the plug works either way round. Must sit on a board edge.",
   "verified": false,
   "verify_todo": [
     "dimensions_mm and edge overhang",
-    "pin pad grouping",
-    "footprint",
     "price_usd"
   ],
   "mcu_signal": null,

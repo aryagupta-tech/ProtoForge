@@ -97,7 +97,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 8,
+  version: 9,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)

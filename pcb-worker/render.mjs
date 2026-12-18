@@ -16,7 +16,23 @@ const read = async () => { let s = ''; for await (const c of process.stdin) s +=
 const netId = (n) => (/^[0-9]/.test(n) ? `V${n}` : n).replace(/[^A-Za-z0-9_]/g, '_')
 
 /** Approximate pads for parts without a matching built-in footprint (flagged in the report). */
+/** HRO TYPE-C-31-M-12 pad x positions (datasheet, mm across the receptacle) by pad name. */
+const USBC_PADS = { A1B12: [-3.25, 0.6], A4B9: [-2.45, 0.6], B8: [-1.75, 0.3], A5: [-1.25, 0.3], B7: [-0.75, 0.3], A6: [-0.25, 0.3], A7: [0.25, 0.3], B6: [0.75, 0.3], A8: [1.25, 0.3], B5: [1.75, 0.3], B4A9: [2.45, 0.6], B1A12: [3.25, 0.6] }
+
 function customFootprint(p) {
+  if (p.footprint === 'custom:usb_c_16p_hro') {
+    // Opening faces -x (the board edge), pads behind the body at +x; datasheet (x, y) maps to (-y, -x).
+    const kids = []
+    p.pins.forEach((pin, i) => {
+      const pad = USBC_PADS[pin.number]
+      if (pad) kids.push(h('smtpad', { key: pin.number, shape: 'rect', width: '1.45mm', height: `${pad[1]}mm`, pcbX: '4.045mm', pcbY: `${-pad[0]}mm`, portHints: [`pin${i + 1}`] }))
+    })
+    const shell = p.pins.findIndex((pin) => pin.number === 'S')
+    const slot = (k, x, y, len, padLen) => h('platedhole', { key: k, shape: 'pill', holeWidth: `${len}mm`, holeHeight: '0.6mm', outerWidth: `${padLen}mm`, outerHeight: '1.0mm', pcbX: `${x}mm`, pcbY: `${y}mm`, portHints: shell >= 0 ? [`pin${shell + 1}`] : [] })
+    kids.push(slot('s1', 3.475, 4.32, 1.7, 2.1), slot('s2', 3.475, -4.32, 1.7, 2.1), slot('s3', -0.705, 4.32, 1.4, 1.8), slot('s4', -0.705, -4.32, 1.4, 1.8))
+    kids.push(h('hole', { key: 'l1', diameter: '0.65mm', pcbX: '2.6mm', pcbY: '2.89mm' }), h('hole', { key: 'l2', diameter: '0.65mm', pcbX: '2.6mm', pcbY: '-2.89mm' }))
+    return h('footprint', {}, ...kids)
+  }
   if (p.footprint === 'custom:mx_switch') {
     // Cherry MX PCB-mount land pattern: two plated pins, the 4 mm centre post and 1.75 mm guide pins.
     const ph = (k, x, y) => h('platedhole', { key: k, shape: 'circle', holeDiameter: '1.5mm', outerDiameter: '2.4mm', pcbX: `${x}mm`, pcbY: `${y}mm`, portHints: [k] })

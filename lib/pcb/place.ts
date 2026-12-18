@@ -19,7 +19,7 @@ export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3,
 /** Footprint-generator strings with datasheet land patterns (wired by pad number in the worker). */
 export const REAL_FOOTPRINT = /^(qfn\d+_|dfn\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$|sot223$)/
 /** Land patterns the worker draws itself from the datasheet (not approximations). */
-export const DRAWN_FOOTPRINTS = new Set(['custom:mx_switch'])
+export const DRAWN_FOOTPRINTS = new Set(['custom:mx_switch', 'custom:usb_c_16p_hro'])
 export const MARGIN = 6 // keeps parts clear of the M3 holes in the corners
 export const HOLE_INSET = 3.5
 export const GAP = 2
@@ -157,9 +157,15 @@ export function place(net: Netlist): Placement {
   const parts = new Map(comps.map((c) => [c.ref, getPart(c.catalog_id)]))
   const tag = (c: NetlistComponent, t: string) => parts.get(c.ref)!.capability_tags.includes(t)
   const keys = comps.filter((c) => !c.parent && tag(c, 'key_switch'))
-  if (keys.length >= 4) return placeKeyboard(comps, parts, keys)
-  if (comps.some((c) => tag(c, 'mouse_click'))) return placeMouse(comps, parts)
-  return placeGeneric(comps, parts)
+  const pl = keys.length >= 4 ? placeKeyboard(comps, parts, keys) : comps.some((c) => tag(c, 'mouse_click')) ? placeMouse(comps, parts) : placeGeneric(comps, parts)
+  // USB-C: the receptacle's front sits flush with the board edge, so a plug seats fully.
+  for (const p of pl.parts) {
+    if (p.feature !== 'usb_c') continue
+    const half = parts.get(p.ref)!.dimensions_mm.l / 2
+    if (p.edge === 'left') p.x = half
+    else if (p.edge === 'top') p.y = pl.height - half
+  }
+  return pl
 }
 
 function placeGeneric(comps: NetlistComponent[], parts: Map<string, Part>): Placement {
