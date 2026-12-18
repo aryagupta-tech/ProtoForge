@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { MASKS, caseColorName, type Bom, type CheckResult, type Customization, type Enclosure, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
 import { Assembly } from './components/Assembly'
 import { ChatEdit, type EditEntry } from './components/ChatEdit'
+import { Assistant } from './components/Assistant'
+import type { AssistAction } from '@/lib/openui/assist'
 import { Customize } from './components/Customize'
 import { GerberView } from './components/GerberView'
 import { MyDevices, rememberDevice } from './components/MyDevices'
@@ -187,6 +189,25 @@ export default function Home() {
     showAt.current = 0
   }
 
+  /** One change from the design assistant: a customization, or a spec edit in words. */
+  async function assistAction(a: AssistAction) {
+    if (!projectId) return
+    if (a.type === 'pf_edit') {
+      const res = await fetch(`/api/projects/${projectId}/edit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: a.params.instruction }) })
+      const body = await res.json()
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
+      onEdited({ message: a.params.instruction, changes: body.changes ?? [], diff: body.diff ?? [], at: Date.now() })
+      return
+    }
+    const c: Customization = custom ?? { parts: {}, parameters: {}, enclosure: {}, board: {} }
+    await applyCustom(
+      a.type === 'pf_part' ? { ...c, parts: { ...c.parts, [a.params.role]: a.params.id } }
+      : a.type === 'pf_param' ? { ...c, parameters: { ...c.parameters, [a.params.key]: a.params.value } }
+      : a.type === 'pf_mask' ? { ...c, board: { ...c.board, mask: a.params.mask } }
+      : { ...c, enclosure: { ...c.enclosure, ...(a.type === 'pf_shape' ? { shape: a.params.shape } : a.type === 'pf_color' ? { color: a.params.color } : { finish: a.params.finish }) } },
+    )
+  }
+
   // Follow the build, holding each view long enough to be seen, until the user picks one.
   useEffect(() => {
     if (run.done.length < followed.current) followed.current = 0
@@ -339,7 +360,11 @@ export default function Home() {
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
-              chat={a.spec ? <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={a.spec.form_factor} /> : null}
+              chat={a.spec ? <>
+                {<Assistant projectId={projectId} form={a.spec.form_factor} options={a.parts?.options ?? []} params={a.spec.parameters}
+                  custom={custom} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !a.parts?.options} onAction={assistAction} />}
+                <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={a.spec.form_factor} />
+              </> : null}
               order={a.spec ? <OrderPanel projectId={projectId} name={a.spec.name} ready={run.finished === 'ok' && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
                 ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />

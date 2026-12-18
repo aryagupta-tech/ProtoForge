@@ -5,19 +5,20 @@
 import { randomUUID } from 'node:crypto'
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
-import { streamSSE } from 'hono/streaming'
+import { stream, streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { catalog } from '@/lib/catalog'
 import { allOrders, createOrder, createProject, getProject, ordersFor, setProjectAnswers, setProjectCustom, setProjectEdit, type ProjectRow } from '@/lib/db'
 import { ORDER_STEPS, OrderRequest, quote } from '@/lib/orders'
-import type { Bom } from '@/lib/schemas'
-import { providersFromEnv } from '@/lib/llm'
+import { providersFromEnv, streamText } from '@/lib/llm'
+import { assistContext, assistPrompt, checkAnswer, fallbackAnswer, type AssistInput } from '@/lib/openui/assist'
 import { emit, hasRun, subscribe } from '@/lib/pipeline/bus'
 import { existsSync, readFileSync } from 'node:fs'
 import { getBlob } from '@/lib/blobs'
 import { customFromEdit, editSpec, specDiff } from '@/lib/pipeline/edit'
+import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import { artifactPath, replayFromDisk, runPipeline, type RunOptions } from '@/lib/pipeline/orchestrator'
-import { Customization, PartChoiceLLM, Spec, STAGES, caseColorName, isCaseColor, type PartSelection, type StageEvent, type StageId } from '@/lib/schemas'
+import { Customization, PartChoiceLLM, Spec, STAGES, shapeFor, type Bom, type CheckResult, type Enclosure, caseColorName, isCaseColor, type PartSelection, type StageEvent, type StageId } from '@/lib/schemas'
 
 interface EditRecord { message: string; changes: string[]; diff: string[]; at: number; previous: unknown }
 
@@ -245,6 +246,62 @@ app.post('/projects/:id/customize', async (c) => {
   setProjectCustom(p.id, body.data)
   void runPipeline(p.id, { prompt: p.prompt, answers: JSON.parse(p.answers) }, body.data, runOptions(p))
   return c.json({ ok: true, custom: body.data })
+})
+
+const AssistBody = z.object({ message: z.string().trim().min(2).max(500) })
+/** Marks where a broken streamed answer is replaced by the rule-based one. */
+export const ASSIST_REPLACE = '\n%%PF_REPLACE%%\n'
+
+/**
+ * The design assistant. The model answers in OpenUI Lang (see lib/openui/assist.ts), streamed
+ * as plain text; the browser renders it as controls that change the design. An answer that
+ * does not parse is replaced by a rule-based one built from the same design data.
+ */
+app.post('/projects/:id/assist', async (c) => {
+  const p = getProject(c.req.param('id'))
+  if (!p) return c.json({ error: 'not found' }, 404)
+  const body = AssistBody.safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: 'ask in 2-500 characters' }, 400)
+  const spec = Spec.safeParse(runOptions(p).specOverride ?? readArtifact<Spec>(p.id, 'spec'))
+  if (!spec.success) return c.json({ error: 'the design has no spec yet' }, 409)
+  const custom = Customization.parse(JSON.parse(p.custom || '{}'))
+  const pcb = readArtifact<PcbArtifact>(p.id, 'pcb')
+  const enc = readArtifact<Enclosure>(p.id, 'enclosure')
+  const input: AssistInput = {
+    spec: spec.data, parts: readArtifact<PartSelection>(p.id, 'parts'), custom, bom: readArtifact<Bom>(p.id, 'bom'),
+    checks: readArtifact<CheckResult[]>(p.id, 'checks'), board: pcb?.board.outline ?? null, caseSize: enc?.outer ?? null,
+    shape: enc?.params.shape ?? custom.enclosure.shape ?? shapeFor(spec.data.form_factor).shape,
+  }
+  const user = `${assistContext(input)}\n\nTHE PERSON ASKS: ${body.data.message}`
+  const log = (m: string) => console.log(`[assist ${p.id}] ${m}`)
+  c.header('Content-Type', 'text/plain; charset=utf-8')
+  c.header('Cache-Control', 'no-cache, no-transform')
+  c.header('X-Accel-Buffering', 'no')
+  return stream(c, async (out) => {
+    const ac = new AbortController()
+    out.onAbort(() => ac.abort())
+    let text = ''
+    let source = 'rules'
+    try {
+      const gen = streamText({ system: assistPrompt(), user, log, signal: ac.signal })
+      for (;;) {
+        const r = await gen.next()
+        if (r.done) { source = `${r.value.provider}:${r.value.model}`; break }
+        text += r.value
+        await out.write(r.value)
+      }
+    } catch (e) {
+      log(`model failed: ${(e as Error).message}`)
+    }
+    if (ac.signal.aborted) return
+    const check = text ? checkAnswer(text) : { ok: false, errors: ['empty'], blocks: 0 }
+    if (!check.ok) {
+      if (text) log(`answer replaced: ${check.errors.slice(0, 3).join(' | ')}`)
+      source = 'rules'
+      await out.write((text ? ASSIST_REPLACE : '') + fallbackAnswer(input, body.data.message))
+    }
+    log(`answered by ${source}`)
+  })
 })
 
 app.get('/projects/:id/stream', (c) => {

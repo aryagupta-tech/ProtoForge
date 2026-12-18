@@ -22,9 +22,10 @@ From one sentence (a gaming mouse, a macro pad, a game controller, a TV remote, 
 | Firmware | Template + catalog fragments for ESP32 / RP2040 / nRF52: HID reports, debounced inputs, alarms, displays, light sleep on battery; compiled with arduino-cli on the server |
 | Checks | Deterministic: power budget, battery runtime (with sleep), I2C, pins, decoupling, USB-C, logic levels, routing, fit, HID support, compile |
 | BOM | Per-unit cost at 1 / 10 / 100 units, including the assembly hardware (keycaps, stabilizers, feet, inserts) |
+| Assistant | Ask about the built design ("make it cheaper", "make it look cooler"); a Nexus model answers in OpenUI Lang and the answer renders as live controls (part swaps with real prices, case shapes, colours and gradients, finishes, board colours, parameters, bigger edits) that each rebuild the design when applied |
 | Order | Quote for 1 to 1000 units made and shipped (parts, boards, case, assembly and testing, shipping), an order request with the shipping address and a frozen copy of the package; the maker's inbox at `/orders` (admin token). No payment is taken in the app: the price is confirmed by email after a design review |
 
-In the browser: follow the build live, change it in chat ("add a second button", "make it wireless"), customize every part, setting, colour and the case, try the device in a live simulation, follow a step-by-step build guide on the exploded 3D model, and inspect the Gerbers as manufactured.
+In the browser: follow the build live, ask the design assistant and apply its answers, change it in chat ("add a second button", "make it wireless"), customize every part, setting, colour and the case, try the device in a live simulation, follow a step-by-step build guide on the exploded 3D model, and inspect the Gerbers as manufactured.
 
 **Honest scope.** A laptop, monitor or TV contains sub-assemblies nobody designs from a sentence (display panels, multilayer mainboards). ProtoForge designs the parts a maker can build (control boards, inputs, power, case) and lists the bought modules separately. Requirements no catalog part can meet are reported, and the rest of the device is still built.
 
@@ -96,14 +97,26 @@ docker compose up -d --build
 
 **All parts are still `verified: false`.** They were entered from the author's knowledge and still need a full datasheet check. Each part lists its outstanding fields in `verify_todo`; `npm run validate-catalog` prints them. The pipeline refuses unverified parts unless `ALLOW_UNVERIFIED_PARTS=1`, and when allowed it emits a warning check.
 
+## Generative UI with OpenUI
+
+The design assistant answers with UI, not text. It uses [OpenUI](https://www.openui.com) (`@openuidev/react-lang`, `@openuidev/lang-core` 1.3.1):
+
+1. `lib/openui/assist.ts` defines a ProtoForge component library with `defineComponent` / `createLibrary`: `Answer`, `Text`, `Warning`, `Stats`/`Stat`, `Section`, and the design controls `PartSwap`, `ShapePick`, `ColorPick`, `FinishPick`, `MaskPick`, `ParamSet`, `EditButton` (Zod props).
+2. The system prompt is generated from that library with `library.prompt()` (OpenUI Lang syntax, component signatures, streaming order), plus ProtoForge rules and examples. The user message carries the built design: every swappable part with its real catalog alternatives and prices, the parameters, cost, size, open checks and the allowed shapes, colours and finishes.
+3. `POST /api/projects/:id/assist` streams the model's OpenUI Lang straight from Nexus (`streamText` in `lib/llm.ts`, Groq as backup). When the stream ends, the server parses the answer with OpenUI's `createParser`. If it does not parse (no root, unknown components, missing props), or no model is reachable, a rule-based answer built from the same design data replaces it.
+4. `app/components/Assistant.tsx` renders the stream with OpenUI's `<Renderer isStreaming>`, so controls appear while the model is still writing. Each control fires `useTriggerAction` with a typed action (`pf_part`, `pf_shape`, `pf_color`, `pf_finish`, `pf_mask`, `pf_param`, `pf_edit`). `onAction` sends it to the same customize and edit endpoints as the rest of the app, which validate it again server side.
+5. The controls show facts from the design, not from the model: the part number and price change come from the catalog. A control that names a part, role, parameter or colour the design does not have renders nothing.
+
+Tests: `tests/assist.test.ts` (prompt contents, parsing a recorded Nexus answer, rejecting bad answers, the fallback, streaming and provider fallback).
+
 ## How we used Fireworks Nexus
 
 - **Building:** the codebase was written with Claude Code running through `nexus claude` (Nexus Auto), with the author reviewing, testing and making the calls.
-- **Running:** every model call in the app goes through Nexus Auto: spec extraction, part selection, pin assignment, and chat edits of a design. The UI credits the model that served each design (e.g. DeepSeek Ultra-fast, GLM).
+- **Running:** every model call in the app goes through Nexus Auto: spec extraction, part selection, pin assignment, chat edits of a design, and the design assistant's streamed OpenUI answers. The UI credits the model that served each design (e.g. DeepSeek Ultra-fast, GLM).
 - _Dashboard screenshots and specifics: to be added before submission._
 
 ## AI assistance and prior work disclosure
 
 - This project was started during the buildathon (Dec 14, 2026). No prior code.
 - Most code was written by an AI coding agent (Claude Code via Fireworks Nexus) under the author's direction and review.
-- Third-party libraries: Next.js, React, Tailwind CSS (MIT), Hono (MIT), Zod (MIT). tscircuit (MIT), manifold-3d (Apache-2.0), three.js / react-three-fiber (MIT). arduino-cli (GPL-3.0) and the ESP32 / RP2040 Arduino cores run as external programs on the server, never linked.
+- Third-party libraries: Next.js, React, Tailwind CSS (MIT), Hono (MIT), Zod (MIT), OpenUI `@openuidev/react-lang` and `@openuidev/lang-core` (MIT). tscircuit (MIT), manifold-3d (Apache-2.0), three.js / react-three-fiber (MIT). arduino-cli (GPL-3.0) and the ESP32 / RP2040 Arduino cores run as external programs on the server, never linked.

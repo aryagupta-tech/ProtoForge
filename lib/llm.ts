@@ -279,3 +279,66 @@ export async function generateStructured<T>(o: GenerateOptions<T>): Promise<Gene
   if (!providers.length) failures.push('no LLM provider configured (set NEXUS_API_KEY and/or GROQ_API_KEY in .env)')
   throw new LlmError(`LLM call "${o.task}" failed`, failures)
 }
+
+export interface StreamOptions {
+  system: string
+  user: string
+  maxTokens?: number
+  log?: (message: string) => void
+  providers?: Provider[]
+  signal?: AbortSignal
+}
+
+/**
+ * Stream a plain-text reply (used for OpenUI Lang answers), Nexus first. A provider that
+ * fails before sending any text is skipped for the next; once text has flowed, a failure
+ * is thrown so the caller can finish the answer another way.
+ */
+export async function* streamText(o: StreamOptions): AsyncGenerator<string, { provider: string; model: string }> {
+  const log = o.log ?? (() => {})
+  const providers = o.providers ?? providersFromEnv()
+  const failures: string[] = []
+  for (const p of providers) {
+    let sent = false
+    try {
+      log(`streaming from ${p.id} (${p.model})`)
+      const res = await fetch(`${p.baseURL}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${p.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: p.model, stream: true, temperature: 0.3, max_tokens: o.maxTokens ?? 1800,
+          messages: [{ role: 'system', content: o.system }, { role: 'user', content: o.user }],
+        }),
+        signal: o.signal ? AbortSignal.any([o.signal, AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS ?? 90_000))]) : AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS ?? 90_000)),
+      })
+      if (!res.ok || !res.body) throw new ProviderUnavailable(`${p.id}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`)
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+      let buf = ''
+      let model = p.model
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buf += value
+        let nl: number
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim()
+          buf = buf.slice(nl + 1)
+          if (!line.startsWith('data:')) continue
+          const data = line.slice(5).trim()
+          if (data === '[DONE]') return { provider: p.id, model }
+          let d: { model?: string; choices?: { delta?: { content?: string | null } }[] }
+          try { d = JSON.parse(data) } catch { continue }
+          if (d.model) model = d.model
+          const text = d.choices?.[0]?.delta?.content
+          if (text) { sent = true; yield text }
+        }
+      }
+      return { provider: p.id, model }
+    } catch (e) {
+      if (sent || o.signal?.aborted) throw e
+      failures.push((e as Error).message)
+      log(`${p.id} failed: ${(e as Error).message}`)
+    }
+  }
+  throw new LlmError('no model could answer', providers.length ? failures : ['no LLM provider configured'])
+}
