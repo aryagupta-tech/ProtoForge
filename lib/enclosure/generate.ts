@@ -86,7 +86,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const { Manifold, CrossSection } = await wasm()
   const { wall, floor, clearance: clr, cutout_tolerance: tol } = params
   const keyboard = board.layout === 'keyboard'
-  const shape = keyboard ? 'box' : params.shape ?? 'box'
+  const shape = keyboard ? 'box' : board.layout === 'mouse' ? 'mouse' : params.shape ?? 'box'
   const mouse = shape === 'mouse'
   const LID = keyboard ? PLATE_T : 2.0
   const LIP_GAP = LIP_GAPS[params.fit ?? 'standard']

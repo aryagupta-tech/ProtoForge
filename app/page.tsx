@@ -415,9 +415,10 @@ function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artif
       <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex}
           files={<p className="view__files"><a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Download base STL</a> <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Download lid STL</a></p>} /></div>
       <p className="view__caption">
-        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {enclosure.params.shape === 'mouse' ? 'mouse shell' : enclosure.params.shape === 'rounded' ? 'rounded case' : 'case'}, {enclosure.params.color} base and {enclosure.params.fit} snap-fit lid, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
+        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {pcb.board.layout === 'keyboard' ? 'keyboard case, the lid is the 1.5 mm switch plate' : enclosure.params.shape === 'mouse' ? 'mouse shell with click panels' : enclosure.params.shape === 'rounded' ? 'rounded case' : 'case'}, {enclosure.params.color} base and {enclosure.params.fit} snap-fit {pcb.board.layout === 'keyboard' ? 'plate' : 'lid'}, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
-        <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Lid STL</a>
+        <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">{pcb.board.layout === 'keyboard' ? 'Plate STL' : 'Lid STL'}</a>
+        {enclosure.files.parts_stl && <>{' '}<a href={`/api/blobs/${enclosure.files.parts_stl}`} download="enclosure_parts.stl">Small parts STL</a></>}
       </p>
     </div>
   )

@@ -140,14 +140,17 @@ export function Customize({ options, spec, applied, busy, onApply }: {
             </select>
           </div>
         </div>
-        <div className="custom__row">
-          <span className="custom__label" id="shape-l">Shape</span>
-          <div className="seg seg--small" role="radiogroup" aria-labelledby="shape-l">
-            {([['box', 'Box'], ['rounded', 'Rounded'], ['mouse', 'Mouse shell']] as const).map(([v, l]) => (
-              <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.shape ?? defaultShape) === v} className="seg__btn" onClick={() => setEnc('shape', v)}>{l}</button>
-            ))}
+        {/* A mouse's shell and a keyboard's plate case follow from the product, not a pick. */}
+        {spec.form_factor !== 'mouse' && spec.form_factor !== 'keypad' && (
+          <div className="custom__row">
+            <span className="custom__label" id="shape-l">Shape</span>
+            <div className="seg seg--small" role="radiogroup" aria-labelledby="shape-l">
+              {([['box', 'Box'], ['rounded', 'Rounded']] as const).map(([v, l]) => (
+                <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.shape ?? defaultShape) === v} className="seg__btn" onClick={() => setEnc('shape', v)}>{l}</button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div className="custom__row">
           <span className="custom__label" id="mount-l">Mounting</span>
           <div className="seg seg--small" role="radiogroup" aria-labelledby="mount-l">
