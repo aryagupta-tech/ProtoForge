@@ -5,9 +5,14 @@ import { useState, type FormEvent } from 'react'
 
 export interface EditEntry { message: string; changes: string[]; diff: string[]; at: number }
 
-const SUGGEST = ['Add another button', 'Make it battery powered', 'Add a buzzer', 'Make the case blue', 'Add Bluetooth']
+const SUGGEST: Record<string, string[]> = {
+  keypad: ['Make it wireless', 'Make it a 40% ortholinear', 'Add a volume knob', 'Make the case white', 'Remove the RGB'],
+  mouse: ['Make it wireless', 'Add RGB lighting', 'Add a DPI button', 'Make the shell white', 'Use 3 buttons'],
+  default: ['Add another button', 'Make it battery powered', 'Add a buzzer', 'Make the case blue', 'Add Bluetooth'],
+}
 
-export function ChatEdit({ projectId, edits, busy, onDone }: { projectId: string; edits: EditEntry[]; busy: boolean; onDone: (e: EditEntry) => void }) {
+export function ChatEdit({ projectId, edits, busy, onDone, form }: { projectId: string; edits: EditEntry[]; busy: boolean; onDone: (e: EditEntry) => void; form?: string }) {
+  const suggest = SUGGEST[form ?? ''] ?? SUGGEST.default
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +56,7 @@ export function ChatEdit({ projectId, edits, busy, onDone }: { projectId: string
       </form>
       {!edits.length && (
         <ul className="chips chips--small" aria-label="Example changes">
-          {SUGGEST.map((s) => <li key={s}><button type="button" className="chip" disabled={disabled} onClick={() => void send(s)}>{s}</button></li>)}
+          {suggest.map((s) => <li key={s}><button type="button" className="chip" disabled={disabled} onClick={() => void send(s)}>{s}</button></li>)}
         </ul>
       )}
       {error && <p id="chat-err" className="help help--error" role="alert">{error}</p>}

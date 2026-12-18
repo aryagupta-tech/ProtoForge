@@ -336,7 +336,7 @@ export default function Home() {
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
-              chat={a.spec ? <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} /> : null}
+              chat={a.spec ? <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={a.spec.form_factor} /> : null}
               order={a.spec ? <OrderPanel projectId={projectId} name={a.spec.name} ready={run.finished === 'ok' && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
                 ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
