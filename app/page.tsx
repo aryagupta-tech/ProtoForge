@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { MASKS, caseColorName, type Bom, type CheckResult, type Customization, type Enclosure, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
+import { MASKS, caseColorName, type Bom, type CheckResult, type Customization, type Enclosure, type Firmware, type Mask, type Netlist, type PartOption, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
 import { Assembly } from './components/Assembly'
 import { ChatEdit, type EditEntry } from './components/ChatEdit'
 import { Assistant } from './components/Assistant'
@@ -273,6 +273,13 @@ export default function Home() {
 
   const a = run.art
   const running = projectId !== null && run.finished === null
+  // A rebuild clears the stage artifacts for a moment; keep the last spec and part options so the
+  // assistant and chat stay mounted (and keep their answers) through it.
+  const kept = useRef<{ id: string | null; spec: Spec | null; options: PartOption[] }>({ id: null, spec: null, options: [] })
+  if (kept.current.id !== projectId) kept.current = { id: projectId, spec: null, options: [] }
+  if (a.spec) kept.current.spec = a.spec
+  if (a.parts?.options) kept.current.options = a.parts.options
+  const keptSpec = kept.current.spec
   const caseHex = custom?.enclosure?.color ?? a.enclosure?.params?.color ?? 'black'
   const finish = custom?.enclosure?.finish ?? a.enclosure?.params?.finish ?? 'matte'
   const maskHex = MASKS[(custom?.board?.mask ?? 'green') as Mask] ?? MASKS.green
@@ -360,10 +367,10 @@ export default function Home() {
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
-              chat={a.spec ? <>
-                {<Assistant projectId={projectId} form={a.spec.form_factor} options={a.parts?.options ?? []} params={a.spec.parameters}
-                  custom={custom} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !a.parts?.options} onAction={assistAction} />}
-                <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={a.spec.form_factor} />
+              chat={keptSpec ? <>
+                <Assistant projectId={projectId} form={keptSpec.form_factor} options={kept.current.options} params={keptSpec.parameters}
+                  custom={custom} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !kept.current.options.length} onAction={assistAction} />
+                <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={keptSpec.form_factor} />
               </> : null}
               order={a.spec ? <OrderPanel projectId={projectId} name={a.spec.name} ready={run.finished === 'ok' && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
