@@ -2,7 +2,7 @@
   "id": "ws2812b_2020",
   "mpn": "WS2812B-2020",
   "manufacturer": "Worldsemi",
-  "lcsc": null,
+  "lcsc": "C965555",
   "category": "led",
   "capability_tags": [
     "rgb_led",
@@ -74,7 +74,7 @@
   ],
   "price_source": "UNVERIFIED estimate - confirm on LCSC",
   "price_date": "2026-12-18",
-  "datasheet_url": "https://www.lcsc.com/search?q=WS2812B-2020",
+  "datasheet_url": "https://www.lcsc.com/product-detail/RGB-LEDs-Built-in-IC_Worldsemi-WS2812B-2020_C965555.html",
   "arduino_library": {
     "name": "Adafruit NeoPixel",
     "version": "1.12.3",
@@ -106,8 +106,8 @@
   "notes": "Placed in the north LED window of each MX switch: the light shines through the switch housing, so the case needs no hole. 3.3 V data is below the 0.7 x VDD threshold at 5 V; it usually works, a level shifter fixes it.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
     "pin numbering",
-    "price_usd"
+    "price_usd",
+    "land pattern (datasheet drawing)"
   ]
 }

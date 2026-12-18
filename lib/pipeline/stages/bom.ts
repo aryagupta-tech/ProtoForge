@@ -31,7 +31,7 @@ function unitAt(breaks: { qty: number; unit_usd: number }[], qty: number) {
 
 export const bomStage: Stage<BomInput, Bom> = {
   id: 'bom',
-  version: 4,
+  version: 5,
   async run({ selection, board, volume_cm3, build_qty, bought = [], features }, ctx) {
     const extras = features ? assemblyExtras(features) : []
     const extrasUnit = extras.reduce((s, e) => s + e.qty * e.unit_usd, 0)
