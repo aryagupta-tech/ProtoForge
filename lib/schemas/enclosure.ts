@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Vec2 } from './common'
+import { CASE_SHAPES, FINISHES } from './custom'
 
 /** Parameters the enclosure generator renders from (Stage 5). */
 export const EnclosureParams = z.object({
@@ -13,7 +14,8 @@ export const EnclosureParams = z.object({
   corner_radius: z.number().default(3),
   fit: z.enum(['tight', 'standard', 'loose']).default('standard'),
   color: z.string().default('black'),
-  shape: z.enum(['box', 'rounded', 'mouse']).default('box'),
+  shape: z.enum(CASE_SHAPES).default('box'),
+  finish: z.enum(FINISHES).default('matte'),
   mount: z.enum(['none', 'wall', 'strap']).default('none'),
 })
 export type EnclosureParams = z.infer<typeof EnclosureParams>

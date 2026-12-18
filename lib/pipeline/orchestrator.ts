@@ -8,7 +8,7 @@ import { readCache, stageKey, writeCache } from '@/lib/cache'
 import { getPart } from '@/lib/catalog'
 import { DATA_DIR, getDb, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
-import { Customization, STAGES, type CheckResult, type Firmware, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, shapeFor, type CheckResult, type Firmware, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
 import { compileCheck } from '@/lib/checks/run'
 import { compileKey, compileQueued } from '@/lib/firmware/compile'
 import { assembleParts } from './assemble'
@@ -128,14 +128,6 @@ async function compileAfter(projectId: string, firmware: Firmware) {
   emit(projectId, { type: 'check_result', stage: 'firmware', at: Date.now(), result })
 }
 
-/** The case shape a product of this kind gets unless the user picks another. */
-export function shapeFor(form: Spec['form_factor']): { shape: 'box' | 'rounded' | 'mouse'; mount: 'none' | 'wall' | 'strap' } {
-  if (form === 'mouse') return { shape: 'mouse', mount: 'none' }
-  if (form === 'handheld' || form === 'remote') return { shape: 'rounded', mount: 'none' }
-  if (form === 'wearable') return { shape: 'rounded', mount: 'strap' }
-  if (form === 'wall_mount') return { shape: 'box', mount: 'wall' }
-  return { shape: 'box', mount: 'none' }
-}
 
 export interface RunOptions {
   /** A spec edited in chat: used instead of asking the model for one. */

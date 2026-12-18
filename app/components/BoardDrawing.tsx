@@ -2,10 +2,11 @@
 
 /**
  * The board as an engineering drawing, built from the real BoardGeometry (mm, y up):
- * outline, mounting holes with a callout, every footprint with its ref, edge features,
- * and dimension lines. Annotations are the accent; everything else is hairline ink.
+ * outline, routed copper (top layer bright, bottom layer dim, pads, vias, plated holes),
+ * mounting holes with a callout, every footprint with its ref, edge features and dimension
+ * lines. Parts are buttons when `onSelect` is given: clicking one opens its part card.
  */
-import type { BoardGeometry } from '@/lib/schemas'
+import type { BoardGeometry, Copper } from '@/lib/schemas'
 
 const PAD = 14 // mm of margin for dimension lines and callouts
 
@@ -14,7 +15,16 @@ const FEATURE_LABEL: Record<string, string> = {
   optical: 'Optical window', pir: 'PIR dome', cable: 'Cable exit', header: 'Header',
 }
 
-export function BoardDrawing({ board }: { board: BoardGeometry }) {
+export type CopperLayers = 'both' | 'top' | 'bottom' | 'none'
+
+export function BoardDrawing({ board, copper, layers = 'both', thickness = 1.6, selected, onSelect }: {
+  board: BoardGeometry
+  copper?: Copper | null
+  layers?: CopperLayers
+  thickness?: number
+  selected?: string | null
+  onSelect?: (ref: string) => void
+}) {
   const W = board.outline.width
   const H = board.outline.height
   const vbW = W + PAD * 2
@@ -24,9 +34,12 @@ export function BoardDrawing({ board }: { board: BoardGeometry }) {
   const holes = board.mounting_holes
   const h0 = holes[holes.length - 1]
   const features = new Map(board.edge_features.map((f) => [f.ref, f]))
+  const showTop = layers === 'both' || layers === 'top'
+  const showBottom = layers === 'both' || layers === 'bottom'
+  const path = (p: number[]) => { let d = `M${X(p[0])} ${Y(p[1])}`; for (let i = 2; i < p.length; i += 2) d += `L${X(p[i])} ${Y(p[i + 1])}`; return d }
 
   return (
-    <svg className="drawing" viewBox={`0 0 ${vbW} ${vbH}`} role="img" aria-label={`Board drawing, ${W} by ${H} millimetres`}>
+    <svg className="drawing" viewBox={`0 0 ${vbW} ${vbH}`} role="img" aria-label={`Board drawing, ${W} by ${H} millimetres${copper ? `, ${copper.tracks.length} copper tracks` : ''}`}>
       <defs>
         <marker id="dim-arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
           <path d="M0 0 L6 3 L0 6 z" className="drawing__arrowhead" />
@@ -35,12 +48,36 @@ export function BoardDrawing({ board }: { board: BoardGeometry }) {
 
       <rect x={X(0)} y={Y(H)} width={W} height={H} rx={0.8} pathLength={1} className="drawing__outline" />
 
+      {copper && layers !== 'none' && (
+        <g className="cu" aria-hidden="true">
+          {showBottom && <g className="cu__bottom">{copper.tracks.filter((t) => t.l === 1).map((t, i) => <path key={i} d={path(t.p)} strokeWidth={t.w} />)}</g>}
+          {showTop && <g className="cu__top">{copper.tracks.filter((t) => t.l === 0).map((t, i) => <path key={i} d={path(t.p)} strokeWidth={t.w} />)}</g>}
+          <g className="cu__pads">
+            {copper.pads.filter((p) => (p[4] === 0 ? showTop : showBottom)).map(([x, y, w, h, , round], i) => (
+              <rect key={i} x={X(x - w / 2)} y={Y(y + h / 2)} width={w} height={h} rx={round ? Math.min(w, h) / 2 : 0.08} />
+            ))}
+            {copper.holes.map(([x, y, od, id], i) => (
+              <g key={i}><circle cx={X(x)} cy={Y(y)} r={od / 2} /><circle cx={X(x)} cy={Y(y)} r={id / 2} className="cu__drill" /></g>
+            ))}
+          </g>
+          <g className="cu__vias">
+            {copper.vias.map(([x, y, d], i) => <g key={i}><circle cx={X(x)} cy={Y(y)} r={d / 2} /><circle cx={X(x)} cy={Y(y)} r={d / 4} className="cu__drill" /></g>)}
+          </g>
+        </g>
+      )}
+
       {board.components.map((c, i) => {
         const f = features.get(c.ref)
         const w = Math.max(0.8, c.size.w - 0.6)
         const h = Math.max(0.6, c.size.h - 0.6)
+        const cls = ['drawing__part', f && 'drawing__part--feature', onSelect && 'drawing__part--pick', selected === c.ref && 'drawing__part--on', copper && layers !== 'none' && 'drawing__part--cu'].filter(Boolean).join(' ')
         return (
-          <g key={c.ref} className={f ? 'drawing__part drawing__part--feature' : 'drawing__part'} style={{ animationDelay: `${400 + i * 35}ms` }}>
+          <g key={c.ref} className={cls} style={{ animationDelay: `${400 + i * 35}ms` }}
+            {...(onSelect ? {
+              role: 'button', tabIndex: 0, 'aria-label': `${c.ref}: show part`, 'aria-pressed': selected === c.ref,
+              onClick: () => onSelect(c.ref),
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(c.ref) } },
+            } : {})}>
             <rect x={X(c.center.x - w / 2)} y={Y(c.center.y + h / 2)} width={w} height={h} rx={0.3} />
             {w > 3 && h > 2 && <text x={X(c.center.x)} y={Y(c.center.y) + 0.8} className="drawing__ref">{c.ref}</text>}
           </g>
@@ -87,7 +124,7 @@ export function BoardDrawing({ board }: { board: BoardGeometry }) {
         <text x={X(W) + 7.6} y={Y(H / 2)} transform={`rotate(-90 ${X(W) + 7.6} ${Y(H / 2)})`} textAnchor="middle" dy="-0.6">{H.toFixed(1)}</text>
       </g>
 
-      <text x={X(0)} y={Y(H) - 4} className="drawing__title">{`Top view, ${board.components.length} parts, 2 layers, 1.6 mm FR-4`}</text>
+      <text x={X(0)} y={Y(H) - 4} className="drawing__title">{`Top view, ${board.components.length} parts, 2 layers, ${thickness.toFixed(1)} mm FR-4`}</text>
     </svg>
   )
 }

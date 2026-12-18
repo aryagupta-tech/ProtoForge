@@ -25,6 +25,7 @@ Rules:
 - Mice use mouse micro switches for clicks; keyboards and macro pads use mechanical key switches; other devices use tactile buttons.
 - Keyboards: key switch qty = the key_count parameter exactly; per-key RGB = one addressable LED per key. Up to 16 keys get a pin each; more keys are wired as a diode matrix automatically and need only rows + columns pins (61 keys: 20 pins, 48 keys: 16), not one pin per key.
 - Mice: mouse micro switch qty = the button_count parameter (a gaming mouse: 5). The first three are the left, right and middle clicks; the rest become thumb buttons in the side wall automatically.
+- Every other product (a remote, a gamepad, a tracker): tactile button qty = the button_count parameter when the spec has one.
 - If a previous design is given, keep its parts unless the new requirements need a change.
 - Rationale: one line, concrete (e.g. "SHT40: +/-0.2 C accuracy, I2C, 3.3 V, $1.60").
 - Do not add power, regulator, passive or support parts. They are added automatically.`
@@ -56,7 +57,9 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
     const p = cheap(fit.length ? fit : pool)
     const param = (re: RegExp) => spec.parameters.find((q) => re.test(q.key))?.value
     const keys = Math.round(param(/^key_?count|^keys$/i) ?? 12)
-    const qty = fn === 'button_input' ? (spec.form_factor === 'mouse' ? Math.round(param(/button_?count/i) ?? 3) : spec.form_factor === 'keypad' ? keys : 1)
+    // An asked-for button count holds for any product (a remote's buttons, a gamepad's), capped at 16.
+    const buttons = param(/button_?count/i)
+    const qty = fn === 'button_input' ? (spec.form_factor === 'keypad' ? keys : Math.max(1, Math.min(16, Math.round(buttons ?? (spec.form_factor === 'mouse' ? 3 : 1)))))
       : fn === 'rgb_led' && spec.form_factor === 'keypad' ? keys : 1
     return { functions: [fn], catalog_id: p.id, qty, rationale: `Catalog part that provides ${fn.replace(/_/g, ' ')} for a ${spec.form_factor} (${p.mpn})` }
   })
@@ -69,7 +72,7 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
 
 export const partsStage: Stage<PartsInput, PartSelection> = {
   id: 'parts',
-  version: 13,
+  version: 14,
   async run({ spec, previous }, ctx) {
     const unmet: PartSelection['unmet'] = []
 

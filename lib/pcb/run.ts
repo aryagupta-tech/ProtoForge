@@ -9,6 +9,7 @@ export interface WorkerPart {
 }
 export interface WorkerInput { width: number; height: number; holes: { x: number; y: number; d: number }[]; parts: WorkerPart[]; route: boolean; routeRemaining?: boolean }
 export interface WorkerOutput {
+  copper?: import('@/lib/schemas').Copper
   ok: boolean; ms: number; stats: Record<string, number>; errors: string[]; warnings: string[]; nets: number
   routed: { traces: number; connections: number }
   pcb_svg: string; schematic_svg: string; gerbers: Record<string, string>; drill: string

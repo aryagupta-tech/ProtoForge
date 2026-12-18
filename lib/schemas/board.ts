@@ -35,3 +35,12 @@ export const BoardGeometry = z.object({
   ),
 })
 export type BoardGeometry = z.infer<typeof BoardGeometry>
+
+/** Routed copper for the drawings (board coordinates, mm): tracks per layer (0 top, 1 bottom) as flat
+ *  [x0, y0, x1, y1, ...] lists, vias [x, y, d], SMD pads [x, y, w, h, layer, round], plated holes [x, y, outer, drill]. */
+export interface Copper {
+  tracks: { l: 0 | 1; w: number; p: number[] }[]
+  vias: [number, number, number][]
+  pads: [number, number, number, number, 0 | 1, 0 | 1][]
+  holes: [number, number, number, number][]
+}

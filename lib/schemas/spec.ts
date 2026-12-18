@@ -43,7 +43,7 @@ export const Spec = z.object({
     cost_ceiling_usd: z.number().positive().nullable(),
     environment: z.enum(['indoor', 'outdoor']),
   }),
-  form_factor: z.enum(['box', 'mouse', 'keypad', 'handheld', 'remote', 'wearable', 'wall_mount']).default('box').describe('overall shape of the product, used for the case'),
+  form_factor: z.enum(['box', 'mouse', 'keypad', 'handheld', 'remote', 'wearable', 'wall_mount', 'tag']).default('box').describe('overall shape of the product, used for the case'),
   bought_modules: z.array(z.object({
     name: z.string().describe('e.g. "15.6 inch 1080p IPS panel with HDMI driver board"'),
     purpose: z.string(),

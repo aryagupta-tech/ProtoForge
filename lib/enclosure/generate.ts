@@ -27,7 +27,7 @@ async function wasm(): Promise<Wasm> {
 
 export const DEFAULT_PARAMS: EnclosureParams = {
   wall: 2.0, floor: 2.0, clearance: 1.0, cutout_tolerance: 0.3,
-  lid_style: 'snap_fit', boss_style: 'heat_set_insert', label: '', corner_radius: 3, fit: 'standard', color: 'black', shape: 'box', mount: 'none',
+  lid_style: 'snap_fit', boss_style: 'heat_set_insert', label: '', corner_radius: 3, fit: 'standard', color: 'black', shape: 'box', mount: 'none', finish: 'matte',
 }
 const STANDOFF_MIN = 5 // board bottom above the floor
 const LIP_H = 3.0
@@ -88,6 +88,8 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const keyboard = board.layout === 'keyboard'
   const shape = keyboard ? 'box' : board.layout === 'mouse' ? 'mouse' : params.shape ?? 'box'
   const mouse = shape === 'mouse'
+  /** Soft convex shells: the outline is a curve, the board is fitted inside it. */
+  const curvy = shape === 'puck' || shape === 'pebble' || shape === 'capsule'
   const LID = keyboard ? PLATE_T : 2.0
   const LIP_GAP = LIP_GAPS[params.fit ?? 'standard']
   const bw = board.outline.width, bh = board.outline.height
@@ -118,11 +120,26 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     ])
   }
   const contains = (outer: CS, inner: CS) => inner.subtract(outer).area() < 0.05
+  /** Ellipse filling OX x OY (a circle when square): the puck. */
+  const ellipse = (OX: number, OY: number) => CrossSection.circle(1, 160).scale([OX / 2, OY / 2]).translate([OX / 2, OY / 2])
+  /** Superellipse |x|^n + |y|^n = 1 with n = 3.2: a soft squircle, the pebble. */
+  const squircle = (OX: number, OY: number) => {
+    const n = 3.2, pts: [number, number][] = []
+    for (let i = 0; i < 160; i++) {
+      const t = (i / 160) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t)
+      pts.push([OX / 2 + (OX / 2) * Math.sign(c) * Math.abs(c) ** (2 / n), OY / 2 + (OY / 2) * Math.sign(s) * Math.abs(s) ** (2 / n)])
+    }
+    return new CrossSection([pts])
+  }
+  /** Stadium: a pill with fully round ends, the capsule. */
+  const stadium = (OX: number, OY: number) => roundedRect(OX, OY, Math.min(OX, OY) / 2 - 0.05)
 
   let ix = bw + 2 * clr, iy = bh + 2 * clr
   for (const o of offBoard) { ix = Math.max(ix, o.l + 4); iy = Math.max(iy, o.w + 4) }
   let ox: number, oy: number, bx: number, by: number
   let outline: (d: number) => CS
+  /** Width cut off the left of a soft shell to give a connector a flat face. */
+  let flatCut = 0
   if (mouse) {
     // Grow the egg until the board fits with its front edge near the nose (short USB tunnel).
     ox = Math.max(ix + 2 * wall + 22, 116); oy = Math.max(iy + 2 * wall + 18, 64)
@@ -136,6 +153,31 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       if (k % 2) oy += 2; else ox += 3
     }
     const E = egg(ox, oy)
+    outline = (d: number) => (d <= 0 ? E : E.offset(-d, 'Round', 2, 48))
+    ix = ox - 2 * wall; iy = oy - 2 * wall
+  } else if (curvy) {
+    const S = shape === 'puck' ? ellipse : shape === 'pebble' ? squircle : stadium
+    // A near-square board gets a round puck; a long one an oval.
+    const round = shape === 'puck' && Math.max(ix, iy) / Math.min(ix, iy) < 1.5
+    // A connector on the board's left edge gets a flat face in the shell right in front of it,
+    // so a plug reaches it (6.5 mm); the board itself sits centred.
+    const toWall = board.edge_features.some((e) => e.edge === 'left')
+    const offL = offBoard.filter((o) => o.feature !== 'lens_bottom')
+    const offRow = offL.length ? { l: offL.reduce((s, o) => s + o.l, 0) + 2 * (offL.length - 1), w: Math.max(...offL.map((o) => o.w)) } : null
+    ox = bw + 2 * (wall + clr); oy = bh + 2 * (wall + clr)
+    if (round) ox = oy = Math.max(ox, oy)
+    bx = wall + clr; by = (oy - bh) / 2
+    for (let k = 0; k < 200; k++) {
+      by = (oy - bh) / 2
+      const inner = S(ox, oy).offset(-(wall + clr), 'Round', 2, 48)
+      const offOk = !offRow || contains(inner, CrossSection.square([offRow.l, offRow.w]).translate([(ox - offRow.l) / 2, (oy - offRow.w) / 2]))
+      const centred = (ox - bw) / 2
+      if (offOk && contains(inner, CrossSection.square([bw, bh]).translate([centred, by]))) { bx = centred; break }
+      ox *= 1.025; oy *= 1.025
+    }
+    const flat = toWall ? Math.max(0, bx - (wall + clr) - 2.5) : 0
+    flatCut = flat
+    const E = flat > 0 ? S(ox, oy).intersect(CrossSection.square([ox + 2, oy + 2]).translate([flat, -1])) : S(ox, oy)
     outline = (d: number) => (d <= 0 ? E : E.offset(-d, 'Round', 2, 48))
     ix = ox - 2 * wall; iy = oy - 2 * wall
   } else {
@@ -173,10 +215,25 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       : Math.max(STANDOFF + board.thickness + tallest + TOP_CLEAR, STANDOFF + board.thickness + edgeTop + 1.5 + 0.8 + 1.0)
   const baseH = floor + innerH
   // Extra height of a domed lid above its rim.
-  const dome = mouse ? Math.max(12, MOUSE_HEIGHT - baseH - LID) : shape === 'rounded' ? Math.min(8, Math.max(3, Math.min(ox, oy) * 0.1)) : 0
+  const small = Math.min(ox, oy)
+  const dome = mouse ? Math.max(12, MOUSE_HEIGHT - baseH - LID)
+    : shape === 'rounded' ? Math.min(8, Math.max(3, small * 0.1))
+    : shape === 'puck' ? Math.min(7, Math.max(3, small * 0.11))
+    : shape === 'pebble' ? Math.min(12, Math.max(4, small * 0.16))
+    : shape === 'capsule' ? Math.min(9, Math.max(3, small * 0.14))
+    : 0
+  /** Every shape but a box (and a keyboard) gets a rounded bottom edge. */
+  const soft = !keyboard && shape !== 'box'
 
   // ---- base ----
-  let base: M = outline(0).extrude(baseH)
+  // Rounded bottom edge: a quarter-ellipse 2.5 mm tall, 1.2 mm in (the walls are convex, so a hull of layers).
+  const FIL = 2.5, FIL_IN = 1.2
+  let base: M = soft
+    ? Manifold.hull([
+      ...[0, 1, 2, 3, 4].map((k) => { const t = (k / 5) * Math.PI / 2; return outline(FIL_IN * (1 - Math.sin(t))).extrude(0.01).translate([0, 0, FIL * (1 - Math.cos(t))]) }),
+      outline(0).extrude(baseH - FIL).translate([0, 0, FIL]),
+    ])
+    : outline(0).extrude(baseH)
   base = base.subtract(outline(wall).extrude(innerH + 1).translate([0, 0, floor]))
   // snap groove: 0.5 mm deep band inside the wall, 1.5 mm below the rim
   const grooveZ = baseH - 1.5 - 0.8
@@ -189,7 +246,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     const cx = bx + h.center.x, cy = by + h.center.y
     const boss = Manifold.cylinder(STANDOFF, bossD / 2, bossD / 2, 40).translate([cx, cy, floor])
       .subtract(Manifold.cylinder(STANDOFF + 0.01, holeD / 2, holeD / 2, 32).translate([cx, cy, floor + 1.0]))
-    base = base.add(boss)
+    base = base.add(soft ? boss.intersect(outline(wall * 0.5).extrude(baseH)) : boss)
     bosses.push({ center: { x: cx, y: cy }, outer_d: bossD, hole_d: holeD, height: STANDOFF })
   }
 
@@ -210,7 +267,12 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       cutouts.push({ for_ref: f.ref, kind: f.kind, face: 'left', center: { x: 0, y: cy }, size: { w, h }, label: f.kind === 'usb_c' ? 'USB-C' : f.kind === 'cable' ? 'cable' : f.kind === 'card' ? 'card slot' : null })
       fit.push({ id: `cutout.${f.ref}`, passed: cz + h / 2 < baseH - 1.5, message: `${f.kind.replace('_', ' ')} opening ${w.toFixed(1)} x ${h.toFixed(1)} mm in the ${mouse ? 'nose' : 'left wall'}, centred ${cz.toFixed(1)} mm above the floor`, measured: tol })
       fit.push({ id: `bridge.${f.ref}`, passed: w <= 12, message: `top of the ${f.kind.replace('_', ' ')} opening bridges ${w.toFixed(1)} mm (printable without support up to 12 mm)`, measured: w })
-      if (f.kind === 'usb_c') fit.push({ id: `recess.${f.ref}`, passed: bx <= 6.5, message: `USB-C receptacle front sits ${bx.toFixed(1)} mm inside the outer wall (a standard plug reaches 6.5 mm)`, measured: bx })
+      if (f.kind === 'usb_c') {
+        // The wall is curved on soft shapes: measure from where it really is at this height across.
+        const strip = outline(0).intersect(CrossSection.square([ox + 2, 0.4]).translate([-1, cy - 0.2]))
+        const recess = bx - (strip.isEmpty() ? 0 : strip.bounds().min[0])
+        fit.push({ id: `recess.${f.ref}`, passed: recess <= 6.5, message: `USB-C receptacle front sits ${recess.toFixed(1)} mm inside the outer wall (a standard plug reaches 6.5 mm)`, measured: recess })
+      }
     } else if (f.edge === 'top') {
       // Back wall (keyboards): the opening runs through the wall and notches the plate's edge and lip.
       const cx = bx + f.center.x
@@ -244,6 +306,11 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       base = base.subtract(Manifold.cube([10, 8, floor + 2], true).translate([ox * 0.5, oy / 2, floor / 2]))
       cutouts.push({ for_ref: o.ref, kind: 'lens_bottom', face: 'floor', center: { x: ox * 0.5, y: oy / 2 }, size: { w: 10, h: 8 }, label: 'sensor lens' })
       fit.push({ id: `lens.${o.ref}`, passed: true, message: `optical sensor lens opening 10 x 8 mm in the floor, centred under the palm`, measured: null })
+    } else if (curvy) {
+      const offL = offBoard.filter((q) => q.feature !== 'lens_bottom')
+      const rowL = offL.reduce((s, q) => s + q.l, 0) + 2 * (offL.length - 1)
+      const before = offL.slice(0, offL.indexOf(o)).reduce((s, q) => s + q.l + 2, 0)
+      placedOff.push({ ...o, x: (ox - rowL) / 2 + before, y: oy / 2 - o.w / 2, z: floor })
     } else {
       backX -= o.l
       const x = Math.max(wall + clr + 1, backX), y = oy / 2 - o.w / 2
@@ -293,14 +360,16 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const panelY = Math.min(oy * 0.27, oy / 2 - wall - 3)
   if (!dome) {
     lid = outline(0).extrude(LID).translate([0, 0, lidZ])
-  } else if (shape === 'rounded') {
-    const r = radiusFor(ox, oy)
-    const inset = Math.min(dome * 1.3, Math.min(ox, oy) * 0.3)
-    const solid = (grow: number, z0: number) => Manifold.hull([
-      roundedRect(ox - 2 * grow, oy - 2 * grow, r - grow).extrude(0.01).translate([grow, grow, z0]),
-      roundedRect(ox - 2 * inset - 2 * grow, oy - 2 * inset - 2 * grow, r - inset - grow).extrude(0.01).translate([inset + grow, inset + grow, lidZ + dome + LID - grow]),
-    ])
-    lid = solid(0, lidZ).subtract(solid(LID, lidZ - 0.01))
+  } else if (!mouse) {
+    // Elliptical dome profile: vertical at the rim, flat on top (hull of 21 offset layers).
+    const inset = Math.min(dome * (curvy ? 2.2 : 1.6), small * (curvy ? 0.3 : 0.28))
+    const solid = (grow: number, z0: number) => Manifold.hull(Array.from({ length: 21 }, (_, k) => {
+      const t = (k / 20) * Math.PI / 2
+      return outline(grow + inset * (1 - Math.cos(t))).extrude(0.01).translate([0, 0, z0 + (dome + LID - grow) * Math.sin(t)])
+    }))
+    outerSolid = solid(0, lidZ)
+    innerSolid = solid(LID, lidZ - 0.01)
+    lid = outerSolid.subtract(innerSolid)
   } else {
     // Mouse shell: the egg outline hulled with an ellipsoid that peaks behind the middle (under the palm).
     const peak = (grow: number) => Manifold.sphere(1, 96).scale([ox * 0.3 - grow, oy * 0.42 - grow, dome + LID - grow]).translate([ox * 0.62, oy / 2, lidZ])
@@ -479,7 +548,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const b = toStl(base), l = toStl(lid)
   return {
     base: b.stl, lid: l.stl, parts: partsStl,
-    outer: { l: +ox.toFixed(2), w: +oy.toFixed(2), h: +(baseH + LID + dome).toFixed(2) },
+    outer: { l: +(ox - flatCut).toFixed(2), w: +oy.toFixed(2), h: +(baseH + LID + dome).toFixed(2) },
     inner: { l: +ix.toFixed(2), w: +iy.toFixed(2), h: +innerH.toFixed(2) },
     board_offset: { x: bx, y: by, z: bz }, lid_z: lidZ, lid_t: LID, off_board: placedOff,
     bosses, cutouts, fit, printed, triangles: { base: b.tris, lid: l.tris },

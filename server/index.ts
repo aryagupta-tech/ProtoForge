@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { getBlob } from '@/lib/blobs'
 import { customFromEdit, editSpec, specDiff } from '@/lib/pipeline/edit'
 import { artifactPath, replayFromDisk, runPipeline, type RunOptions } from '@/lib/pipeline/orchestrator'
-import { Customization, PartChoiceLLM, Spec, STAGES, type StageEvent, type StageId } from '@/lib/schemas'
+import { Customization, PartChoiceLLM, Spec, STAGES, caseColorName, isCaseColor, type StageEvent, type StageId } from '@/lib/schemas'
 
 interface EditRecord { message: string; changes: string[]; diff: string[]; at: number; previous: unknown }
 
@@ -69,6 +69,15 @@ app.get('/projects/:id/export.zip', (c) => {
   if (!data) return c.json({ error: 'package file missing' }, 404)
   const file = `${spec.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'protoforge'}.zip`
   return c.body(new Uint8Array(data), 200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${file}"` })
+})
+
+app.get('/catalog/:id', (c) => {
+  const p = catalog().parts.get(c.req.param('id'))
+  if (!p) return c.json({ error: 'not found' }, 404)
+  return c.json({
+    id: p.id, mpn: p.mpn, manufacturer: p.manufacturer, description: p.description, category: p.category, lcsc: p.lcsc,
+    datasheet_url: p.datasheet_url ?? null, notes: p.notes ?? null, dimensions_mm: p.dimensions_mm, verified: p.verified,
+  })
 })
 
 app.get('/health', (c) => {
@@ -198,7 +207,7 @@ app.post('/projects/:id/edit', async (c) => {
   }
   const custom = customFromEdit(Customization.parse(JSON.parse(p.custom || '{}')), r)
   const previous = readArtifact<{ choice?: unknown }>(p.id, 'parts')?.choice ?? null
-  const diff = [...specDiff(spec, r.spec), ...(r.case_color ? [`case: ${r.case_color}`] : []), ...(r.case_shape ? [`case shape: ${r.case_shape}`] : []), ...(r.board_color ? [`board: ${r.board_color}`] : [])]
+  const diff = [...specDiff(spec, r.spec), ...(r.case_color && isCaseColor(r.case_color) ? [`case: ${caseColorName(r.case_color)}`] : []), ...(r.case_finish ? [`finish: ${r.case_finish}`] : []), ...(r.case_shape ? [`case shape: ${r.case_shape}`] : []), ...(r.board_color ? [`board: ${r.board_color}`] : [])]
   const record: EditRecord = { message: body.data.message, changes: r.changes, diff, at: Date.now(), previous }
   setProjectEdit(p.id, r.spec, [...editsOf(p), record])
   setProjectCustom(p.id, custom)

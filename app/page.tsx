@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { FILAMENTS, MASKS, type Bom, type CheckResult, type Customization, type Enclosure, type Filament, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
+import { MASKS, caseColorName, type Bom, type CheckResult, type Customization, type Enclosure, type Firmware, type Mask, type Netlist, type PartSelection, type Spec, type StageEvent, type StageId } from '@/lib/schemas'
 import { Assembly } from './components/Assembly'
 import { ChatEdit, type EditEntry } from './components/ChatEdit'
 import { Customize } from './components/Customize'
@@ -12,7 +12,8 @@ import { SafeScene, loadScene } from './components/SafeScene'
 import { Simulator } from './components/Simulator'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import type { ExportArtifact } from '@/lib/pipeline/stages/export'
-import { BoardDrawing } from './components/BoardDrawing'
+import { BoardDrawing, type CopperLayers } from './components/BoardDrawing'
+import { PartCard } from './components/PartCard'
 import { Logo } from './components/Logo'
 import { Schematic } from './components/Schematic'
 import { GOLDEN_PROMPTS } from './golden'
@@ -251,7 +252,8 @@ export default function Home() {
 
   const a = run.art
   const running = projectId !== null && run.finished === null
-  const caseHex = FILAMENTS[(custom?.enclosure?.color ?? a.enclosure?.params?.color ?? 'black') as Filament] ?? FILAMENTS.black
+  const caseHex = custom?.enclosure?.color ?? a.enclosure?.params?.color ?? 'black'
+  const finish = custom?.enclosure?.finish ?? a.enclosure?.params?.finish ?? 'matte'
   const maskHex = MASKS[(custom?.board?.mask ?? 'green') as Mask] ?? MASKS.green
   const busy = submitting || running
 
@@ -326,8 +328,9 @@ export default function Home() {
               ))}
 
               {view === 'schematic' && (a.parts ? <Schematic selection={a.parts} netlist={a.netlist} /> : <Wait stage={run.stages.parts.status} doing="Choosing parts" />)}
-              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} maskHex={maskHex} projectId={projectId} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
-              {view === 'case' && (a.enclosure && a.pcb ? <CaseView pcb={a.pcb} enclosure={a.enclosure} caseHex={caseHex} maskHex={maskHex} /> : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
+              {view === 'board' && (a.pcb ? <BoardViews pcb={a.pcb} maskHex={maskHex} projectId={projectId} netlist={a.netlist} selection={a.parts} bom={a.bom} busy={running} thickness={custom?.board?.thickness ?? 1.6}
+                onSwap={a.parts?.options ? (role, id) => applyCustom({ ...(custom ?? { parts: {}, parameters: {}, enclosure: {}, board: {} }), parts: { ...(custom?.parts ?? {}), [role]: id } }) : null} /> : <Wait stage={run.stages.pcb.status} doing="Placing and routing the board" />)}
+              {view === 'case' && (a.enclosure && a.pcb ? <CaseView pcb={a.pcb} enclosure={a.enclosure} caseHex={caseHex} finish={finish} maskHex={maskHex} /> : <Wait stage={run.stages.enclosure.status} doing="Shaping the case" />)}
               {view === 'try' && (a.firmware?.sim && a.spec ? <Simulator key={`${projectId}-${a.firmware.files[0]?.content.length}`} fw={a.firmware} spec={a.spec} /> : <Wait stage={run.stages.firmware.status} doing="Writing the firmware" />)}
               {view === 'build' && (a.spec && a.netlist && a.pcb && a.enclosure
                 ? <Assembly spec={a.spec} netlist={a.netlist} pcb={a.pcb} enclosure={a.enclosure} firmware={a.firmware} caseHex={caseHex} maskHex={maskHex} mask={custom?.board?.mask ?? 'green'} />
@@ -379,8 +382,17 @@ function Wait({ stage, doing }: { stage: Status; doing: string }) {
   )
 }
 
-function BoardViews({ pcb, maskHex, projectId }: { pcb: NonNullable<Artifacts['pcb']>; maskHex: string; projectId: string }) {
+function BoardViews({ pcb, maskHex, projectId, netlist, selection, bom, busy, thickness, onSwap }: {
+  pcb: NonNullable<Artifacts['pcb']>; maskHex: string; projectId: string
+  netlist: Netlist | null; selection: PartSelection | null; bom: Bom | null; busy: boolean; thickness: number
+  onSwap: ((role: string, id: string | null) => Promise<void>) | null
+}) {
   const [mode, setMode] = useState<'drawing' | 'copper' | 'gerbers' | '3d'>('drawing')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [layers, setLayers] = useState<CopperLayers>('both')
+  // A part that a rebuild removed has no card.
+  useEffect(() => { if (picked && !pcb.board.components.some((c) => c.ref === picked)) setPicked(null) }, [pcb, picked])
+  const pick = (ref: string) => setPicked((cur) => (cur === ref ? null : ref))
   return (
     <div className="view">
       <div className="view__sub seg" role="group" aria-label="Board view">
@@ -389,17 +401,31 @@ function BoardViews({ pcb, maskHex, projectId }: { pcb: NonNullable<Artifacts['p
         ))}
       </div>
       {mode === 'gerbers' && <GerberView projectId={projectId} />}
-      {mode === 'drawing' && <BoardDrawing board={pcb.board} />}
+      {mode === 'drawing' && pcb.copper && (
+        <div className="view__sub seg seg--small" role="radiogroup" aria-label="Copper layers">
+          {([['both', 'Both layers'], ['top', 'Top'], ['bottom', 'Bottom'], ['none', 'Parts only']] as const).map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={layers === v} className="seg__btn" onClick={() => setLayers(v)}>{l}</button>
+          ))}
+        </div>
+      )}
+      {mode === 'drawing' && <BoardDrawing board={pcb.board} copper={pcb.copper} layers={layers} thickness={thickness} selected={picked} onSelect={pick} />}
       {mode === 'copper' && <div className="copper" role="img" aria-label="Routed copper: top layer red, bottom layer blue" dangerouslySetInnerHTML={{ __html: scalable(pcb.pcb_svg) }} />}
-      {mode === '3d' && <div className="scene"><SafeScene board={pcb.board} mode="board" maskColor={maskHex} /></div>}
+      {mode === '3d' && <div className="scene"><SafeScene board={pcb.board} copper={pcb.copper} mode="board" maskColor={maskHex} highlight={picked ? [picked] : undefined} onPick={pick} /></div>}
+      {(mode === 'drawing' || mode === '3d') && (picked
+        ? <PartCard refDes={picked} netlist={netlist} selection={selection} bom={bom} busy={busy} onSwap={onSwap} onClose={() => setPicked(null)} />
+        : <p className="view__hint">Click any part to see what it is and what can replace it.</p>)}
       <p className="view__caption">
-        <span className="dim">{pcb.board.outline.width} x {pcb.board.outline.height} mm</span> two-layer board, <span className="num">{pcb.traces}</span> traces, {pcb.routed ? 'every connection routed' : pcb.route_note}
+        <span className="dim">{pcb.board.outline.width} x {pcb.board.outline.height} mm</span> two-layer board, <span className="num">{pcb.traces}</span> traces{pcb.copper ? <>, <span className="num">{pcb.copper.vias.length}</span> vias</> : null}, {pcb.routed ? 'every connection routed' : pcb.route_note}
       </p>
     </div>
   )
 }
 
-function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure; caseHex: string; maskHex: string }) {
+const SHAPE_CAPTION: Record<string, string> = {
+  mouse: 'mouse shell with click panels', rounded: 'rounded case with a domed lid', pebble: 'pebble-shaped shell', puck: 'round puck with a domed top', capsule: 'capsule-shaped shell', box: 'box case',
+}
+
+function CaseView({ pcb, enclosure, caseHex, finish, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure; caseHex: string; finish: string; maskHex: string }) {
   const [explode, setExplode] = useState(0)
   const [lid, setLid] = useState(true)
   return (
@@ -412,10 +438,10 @@ function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artif
         </label>
         <button type="button" className="btn btn--ghost btn--sm" aria-pressed={lid} onClick={() => setLid(!lid)}>{lid ? 'Hide lid' : 'Show lid'}</button>
       </div>
-      <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} maskColor={maskHex}
+      <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} finish={finish} maskColor={maskHex}
           files={<p className="view__files"><a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Download base STL</a> <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Download lid STL</a></p>} /></div>
       <p className="view__caption">
-        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {pcb.board.layout === 'keyboard' ? 'keyboard case, the lid is the 1.5 mm switch plate' : enclosure.params.shape === 'mouse' ? 'mouse shell with click panels' : enclosure.params.shape === 'rounded' ? 'rounded case' : 'case'}, {enclosure.params.color} base and {enclosure.params.fit} snap-fit {pcb.board.layout === 'keyboard' ? 'plate' : 'lid'}, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
+        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {pcb.board.layout === 'keyboard' ? 'keyboard case, the lid is the 1.5 mm switch plate' : SHAPE_CAPTION[enclosure.params.shape] ?? 'case'}, {caseColorName(enclosure.params.color)} {enclosure.params.finish ?? 'matte'} base and {enclosure.params.fit} snap-fit {pcb.board.layout === 'keyboard' ? 'plate' : 'lid'}, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
         <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">{pcb.board.layout === 'keyboard' ? 'Plate STL' : 'Lid STL'}</a>
         {enclosure.files.parts_stl && <>{' '}<a href={`/api/blobs/${enclosure.files.parts_stl}`} download="enclosure_parts.stl">Small parts STL</a></>}

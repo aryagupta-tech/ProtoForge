@@ -161,7 +161,40 @@ const pick_place = cj.filter((e) => e.type === 'pcb_component').map((e) => ({
   ref: names.get(e.source_component_id), x: +(e.center.x + W / 2).toFixed(3), y: +(e.center.y + H / 2).toFixed(3), rotation: e.rotation ?? 0, layer: e.layer ?? 'top',
 }))
 
+// Copper for the drawings, in board coordinates (origin bottom-left, mm, 2 decimals):
+// tracks per layer (0 top, 1 bottom) as flat point lists, vias, SMD pads and plated holes.
+const r2 = (v) => Math.round(v * 100) / 100
+const bx = (x) => r2(x + W / 2), byy = (y) => r2(y + H / 2)
+const layerOf = (l) => (l === 'bottom' ? 1 : 0)
+const copper = { tracks: [], vias: [], pads: [], holes: [] }
+for (const e of cj) {
+  if (e.type === 'pcb_trace') {
+    let cur = null
+    for (const pt of e.route ?? []) {
+      if (pt.route_type !== 'wire') { if (cur && cur.p.length >= 4) copper.tracks.push(cur); cur = null; continue }
+      const l = layerOf(pt.layer)
+      if (!cur || cur.l !== l) {
+        if (cur && cur.p.length >= 4) copper.tracks.push(cur)
+        cur = { l, w: r2(pt.width ?? 0.15), p: cur ? [cur.p.at(-2), cur.p.at(-1)] : [] }
+      }
+      cur.p.push(bx(pt.x), byy(pt.y))
+    }
+    if (cur && cur.p.length >= 4) copper.tracks.push(cur)
+  } else if (e.type === 'pcb_via') {
+    copper.vias.push([bx(e.x), byy(e.y), r2(e.outer_diameter ?? 0.6)])
+  } else if (e.type === 'pcb_smtpad') {
+    const round = e.shape === 'circle'
+    const w = round ? 2 * e.radius : e.width, hh = round ? 2 * e.radius : e.height
+    if (w && hh) copper.pads.push([bx(e.x), byy(e.y), r2(w), r2(hh), layerOf(e.layer), round || e.shape === 'pill' ? 1 : 0])
+  } else if (e.type === 'pcb_plated_hole') {
+    const od = e.outer_diameter ?? Math.max(e.outer_width ?? 0, e.outer_height ?? 0)
+    const id = e.hole_diameter ?? Math.min(e.hole_width ?? 0, e.hole_height ?? 0)
+    if (od) copper.holes.push([bx(e.x), byy(e.y), r2(od), r2(id || od * 0.5)])
+  }
+}
+
 process.stdout.write(JSON.stringify({
+  copper,
   ok: true,
   ms: Date.now() - t0,
   stats,

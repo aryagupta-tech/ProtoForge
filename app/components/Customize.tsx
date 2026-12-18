@@ -6,7 +6,8 @@
  * draft until applied; applying rebuilds only what they touch.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FILAMENTS, MASKS, type Customization, type Filament, type Mask, type PartOption, type Spec } from '@/lib/schemas'
+import { FINISHES, MASKS, shapeFor, type CaseShape, type Customization, type Mask, type PartOption, type Spec } from '@/lib/schemas'
+import { ColorPicker } from './ColorPicker'
 
 const settingName = (key: string, unit: string) => {
   const parts = key.split('_')
@@ -19,6 +20,14 @@ const EMPTY: Customization = { parts: {}, parameters: {}, enclosure: {}, board: 
 const WALLS = [1.6, 2.0, 2.4, 3.0]
 const CORNERS = [1, 3, 5]
 const THICKNESS = [0.8, 1.0, 1.2, 1.6] as const
+/** Case shapes with a small top-view outline each. */
+const SHAPES: [CaseShape, string, string][] = [
+  ['box', 'Box', 'M4 5h32v18H4z'],
+  ['rounded', 'Rounded', 'M10 5h20a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'],
+  ['pebble', 'Pebble', 'M20 4c11 0 16 2 16 10s-5 10-16 10S4 22 4 14 9 4 20 4z'],
+  ['puck', 'Puck', 'M20 3a11 11 0 1 1 0 22a11 11 0 1 1 0-22z'],
+  ['capsule', 'Capsule', 'M13 6h14a8 8 0 0 1 0 16H13a8 8 0 0 1 0-16z'],
+]
 
 function clean(c: Partial<Customization>): Customization {
   return { parts: { ...c.parts }, parameters: { ...c.parameters }, enclosure: { ...c.enclosure }, board: { ...c.board } }
@@ -68,8 +77,7 @@ export function Customize({ options, spec, applied, busy, onApply }: {
   }
 
   const color = draft.enclosure.color ?? 'black'
-  const defaultShape = spec.form_factor === 'mouse' ? 'mouse' : ['handheld', 'remote', 'wearable'].includes(spec.form_factor) ? 'rounded' : 'box'
-  const defaultMount = spec.form_factor === 'wall_mount' ? 'wall' : spec.form_factor === 'wearable' ? 'strap' : 'none'
+  const { shape: defaultShape, mount: defaultMount } = shapeFor(spec.form_factor)
   const mask = draft.board.mask ?? 'green'
 
   return (
@@ -118,11 +126,14 @@ export function Customize({ options, spec, applied, busy, onApply }: {
       <fieldset className="custom__group">
         <legend>Case</legend>
         <div className="custom__row">
-          <span className="custom__label" id="filament-l">Filament: {color}</span>
-          <div className="swatches" role="radiogroup" aria-labelledby="filament-l">
-            {(Object.keys(FILAMENTS) as Filament[]).map((f) => (
-              <button key={f} type="button" role="radio" aria-checked={color === f} aria-label={f} title={f} className="swatch"
-                style={{ background: FILAMENTS[f] }} onClick={() => setEnc('color', f)} />
+          <span className="custom__label">Colour</span>
+          <ColorPicker value={color} onChange={(v) => setEnc('color', v)} />
+        </div>
+        <div className="custom__row">
+          <span className="custom__label" id="finish-l">Finish</span>
+          <div className="seg seg--small" role="radiogroup" aria-labelledby="finish-l">
+            {FINISHES.map((f) => (
+              <button key={f} type="button" role="radio" aria-checked={(draft.enclosure.finish ?? 'matte') === f} className="seg__btn" onClick={() => setEnc('finish', f)}>{f[0].toUpperCase() + f.slice(1)}</button>
             ))}
           </div>
         </div>
@@ -144,9 +155,12 @@ export function Customize({ options, spec, applied, busy, onApply }: {
         {spec.form_factor !== 'mouse' && spec.form_factor !== 'keypad' && (
           <div className="custom__row">
             <span className="custom__label" id="shape-l">Shape</span>
-            <div className="seg seg--small" role="radiogroup" aria-labelledby="shape-l">
-              {([['box', 'Box'], ['rounded', 'Rounded']] as const).map(([v, l]) => (
-                <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.shape ?? defaultShape) === v} className="seg__btn" onClick={() => setEnc('shape', v)}>{l}</button>
+            <div className="shapes" role="radiogroup" aria-labelledby="shape-l">
+              {SHAPES.map(([v, l, d]) => (
+                <button key={v} type="button" role="radio" aria-checked={(draft.enclosure.shape ?? defaultShape) === v} className="shapes__btn" onClick={() => setEnc('shape', v)}>
+                  <svg viewBox="0 0 40 28" aria-hidden="true"><path d={d} /></svg>
+                  <span>{l}</span>
+                </button>
               ))}
             </div>
           </div>

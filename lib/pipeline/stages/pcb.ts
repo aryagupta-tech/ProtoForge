@@ -19,6 +19,7 @@ export interface PcbArtifact {
   gerbers: Record<string, string>
   drill: string
   pick_place: WorkerOutput['pick_place']
+  copper?: WorkerOutput['copper']
   attempts: number
   ms: number
 }
@@ -97,7 +98,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 9,
+  version: 10,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
@@ -146,7 +147,7 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
         board: geometry(pl), placement: pl, routed: note === 'fully autorouted', route_note: note,
         traces: out.routed.traces, connections: out.routed.connections, errors: out.errors, warnings: out.warnings,
         approximate_footprints: approx, pcb_svg: out.pcb_svg, schematic_svg: out.schematic_svg,
-        gerbers: out.gerbers, drill: out.drill, pick_place: out.pick_place, attempts, ms: out.ms,
+        gerbers: out.gerbers, drill: out.drill, pick_place: out.pick_place, copper: out.copper, attempts, ms: out.ms,
       },
       provider: null,
     }
