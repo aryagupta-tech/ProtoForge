@@ -1,0 +1,113 @@
+{
+  "id": "ws2812b_2020",
+  "mpn": "WS2812B-2020",
+  "manufacturer": "Worldsemi",
+  "lcsc": null,
+  "category": "led",
+  "capability_tags": [
+    "rgb_led",
+    "led_addressable",
+    "under_key"
+  ],
+  "description": "Addressable RGB LED, 2.0 x 2.0 mm: sits in the LED window under a key switch (per-key lighting)",
+  "footprint": "custom:led2020",
+  "pins": [
+    {
+      "name": "DOUT",
+      "number": "1",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "$NEXT"
+    },
+    {
+      "name": "GND",
+      "number": "2",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "DIN",
+      "number": "3",
+      "functions": [
+        "data_in"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "$SIG"
+    },
+    {
+      "name": "VDD",
+      "number": "4",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    }
+  ],
+  "supply_voltage_min": 3.7,
+  "supply_voltage_max": 5.3,
+  "logic_voltage": 5,
+  "current_typ_mA": 1,
+  "current_max_mA": 15,
+  "output_current_max_mA": null,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 2.2,
+    "w": 2.2,
+    "h": 0.84
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.09
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.05
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-18",
+  "datasheet_url": "https://www.lcsc.com/search?q=WS2812B-2020",
+  "arduino_library": {
+    "name": "Adafruit NeoPixel",
+    "version": "1.12.3",
+    "include": "#include <Adafruit_NeoPixel.h>",
+    "init_snippet": "Adafruit_NeoPixel pixels(LED_COUNT, PIN_LED_DATA, NEO_GRB + NEO_KHZ800);\n// in setup():\npixels.begin();\npixels.setBrightness(40);"
+  },
+  "mcu_signal": {
+    "name": "LED_DATA",
+    "needs": "gpio",
+    "chain": true,
+    "direction": "out"
+  },
+  "mech": {
+    "feature": "led",
+    "edge": null,
+    "mount_height_mm": 0.84
+  },
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VDD decoupling per LED",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    }
+  ],
+  "notes": "Placed in the north LED window of each MX switch: the light shines through the switch housing, so the case needs no hole. 3.3 V data is below the 0.7 x VDD threshold at 5 V; it usually works, a level shifter fixes it.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "pin numbering",
+    "price_usd"
+  ]
+}

@@ -17,6 +17,15 @@ const netId = (n) => (/^[0-9]/.test(n) ? `V${n}` : n).replace(/[^A-Za-z0-9_]/g, 
 
 /** Approximate pads for parts without a matching built-in footprint (flagged in the report). */
 function customFootprint(p) {
+  if (p.footprint === 'custom:mx_switch') {
+    // Cherry MX PCB-mount land pattern: two plated pins, the 4 mm centre post and 1.75 mm guide pins.
+    const ph = (k, x, y) => h('platedhole', { key: k, shape: 'circle', holeDiameter: '1.5mm', outerDiameter: '2.4mm', pcbX: `${x}mm`, pcbY: `${y}mm`, portHints: [k] })
+    return h('footprint', {},
+      ph('pin1', -3.81, 2.54), ph('pin2', 2.54, 5.08),
+      h('hole', { key: 'c', diameter: '4mm', pcbX: '0mm', pcbY: '0mm' }),
+      h('hole', { key: 'gl', diameter: '1.75mm', pcbX: '-5.08mm', pcbY: '0mm' }),
+      h('hole', { key: 'gr', diameter: '1.75mm', pcbX: '5.08mm', pcbY: '0mm' }))
+  }
   const n = p.pins.length
   const L = p.body.l, W = p.body.w
   const pads = []

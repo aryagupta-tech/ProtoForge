@@ -32,7 +32,7 @@ function workerInput(net: Netlist, pl: Placement, route: boolean): WorkerInput {
       const part = getPart(c.catalog_id)
       return {
         ref: p.ref, mpn: part.mpn, x: p.x, y: p.y, rotation: p.rotation, builtin: p.builtin,
-        footprint: part.footprint, body: { l: part.dimensions_mm.l, w: part.dimensions_mm.w }, edge: p.edge,
+        footprint: part.footprint, body: { l: part.dimensions_mm.l, w: part.dimensions_mm.w }, edge: p.edge === 'top' ? 'left' : p.edge === 'left' || p.edge === 'right' ? p.edge : null,
         pins: c.pins,
       }
     }),
@@ -44,8 +44,22 @@ function geometry(pl: Placement): BoardGeometry {
   for (const p of pl.parts) {
     const part = getPart(p.catalog_id)
     const f = p.feature
-    if (!f || f === 'antenna') continue
-    if (f === 'usb_c') {
+    if (!f || f === 'antenna' || p.role === 'key_led' || p.role === 'middle') continue
+    // Support parts (an RP2040's BOOTSEL button, a module's LED) stay inside the case.
+    if (p.parent && f !== 'usb_c' && f !== 'cable' && f !== 'card') continue
+    if (p.role === 'key') {
+      edge_features.push({ ref: p.ref, kind: 'key', edge: 'face', center: { x: p.x, y: p.y }, opening: { w: 14, h: 14 }, z_center: p.height, key_u: p.key?.w ?? 1, label: p.key?.label })
+    } else if (p.role === 'click') {
+      // Pressed by the shell's click panel: a nub under the panel, no opening.
+      edge_features.push({ ref: p.ref, kind: 'click', edge: 'face', center: { x: p.x, y: p.y }, opening: { w: 4, h: 4 }, z_center: p.height })
+    } else if (p.role === 'wheel') {
+      // The wheel turns on the encoder's shaft, beside it towards the middle of the mouse.
+      edge_features.push({ ref: p.ref, kind: 'wheel', edge: 'face', center: { x: p.x, y: p.y - 9 }, opening: { w: 26, h: 9 }, z_center: p.height })
+    } else if (p.role === 'side') {
+      edge_features.push({ ref: p.ref, kind: 'side_button', edge: 'bottom', center: { x: p.x, y: 0 }, opening: { w: 9, h: 5 }, z_center: part.dimensions_mm.h / 2 })
+    } else if (f === 'usb_c' && p.edge === 'top') {
+      edge_features.push({ ref: p.ref, kind: 'usb_c', edge: 'top', center: { x: p.x, y: pl.height }, opening: { w: part.dimensions_mm.w, h: part.dimensions_mm.h }, z_center: part.dimensions_mm.h / 2 })
+    } else if (f === 'usb_c') {
       edge_features.push({ ref: p.ref, kind: 'usb_c', edge: 'left', center: { x: 0, y: p.y }, opening: { w: part.dimensions_mm.w, h: part.dimensions_mm.h }, z_center: part.dimensions_mm.h / 2 })
     } else if (f === 'cable') {
       // A slot in the left wall level with the connector, for its cable or wires.
@@ -53,7 +67,7 @@ function geometry(pl: Placement): BoardGeometry {
     } else if (f === 'card') {
       // Card slot in the left wall, just above the board.
       edge_features.push({ ref: p.ref, kind: 'card', edge: 'left', center: { x: 0, y: p.y }, opening: { w: 11.4, h: 2.2 }, z_center: part.dimensions_mm.h / 2 })
-    } else if (f === 'lens_bottom') {
+    } else if (f === 'lens_bottom' || f === 'side_button' || f === 'key' || f === 'wheel') {
       continue
     } else {
       const win = part.mech.window_mm
@@ -71,6 +85,7 @@ function geometry(pl: Placement): BoardGeometry {
     }
   }
   return {
+    layout: pl.layout ?? 'generic',
     outline: { width: pl.width, height: pl.height },
     thickness: 1.6,
     mounting_holes: pl.holes.map((h) => ({ center: { x: h.x, y: h.y }, diameter: h.d })),
@@ -81,7 +96,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 5,
+  version: 7,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
@@ -95,7 +110,7 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
       attempts++
       try {
         ctx.log(`autorouting attempt ${attempts} on ${pl.width} x ${pl.height} mm`)
-        const r = await runPcbWorker(workerInput(net, pl, true))
+        const r = await runPcbWorker(workerInput(net, pl, true), Math.max(Number(process.env.PCB_TIMEOUT_MS ?? 120_000), pl.parts.length * 1500))
         const routeErrors = r.errors.filter((e) => /rout|not_connected/i.test(e))
         ctx.log(`routed ${r.routed.traces} traces in ${(r.ms / 1000).toFixed(1)} s, ${routeErrors.length} routing errors`)
         out = r
@@ -104,6 +119,8 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
       } catch (e) {
         ctx.log(`attempt ${attempts} failed: ${(e as Error).message.split('\n')[0]}`)
       }
+      // Keyboards and mice keep their layout (key pitch, click positions): no growing.
+      if (pl.layout === 'keyboard' || pl.layout === 'mouse') break
       // Grow the board 10% and spread the parts with it.
       const k = 1.1
       pl = {

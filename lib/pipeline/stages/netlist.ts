@@ -33,10 +33,17 @@ export function signalsFor(sel: PartSelection): Signal[] {
   if (hasI2c) out.push({ name: 'I2C_SDA', needs: 'i2c_sda', owner: null }, { name: 'I2C_SCL', needs: 'i2c_scl', owner: null })
   for (const [name, needs] of [['SPI_SCK', 'spi_sck'], ['SPI_MOSI', 'spi_mosi'], ['SPI_MISO', 'spi_miso']] as const)
     if (usesNet(sel, name)) out.push({ name, needs, owner: null })
+  // Matrix rows and columns (a keyboard's keys share them through diodes).
+  const matrix = new Set<string>()
+  for (const p of sel.parts) for (const n of Object.values(p.nets ?? {})) if (/^(ROW|COL)_\d+$/.test(n)) matrix.add(n)
+  const order = (n: string) => (n.startsWith('ROW') ? 0 : 1000) + Number(n.split('_')[1])
+  for (const n of [...matrix].sort((a, b) => order(a) - order(b))) out.push({ name: n, needs: 'gpio', owner: null })
   const byName = new Map<string, string[]>()
   for (const p of sel.parts) {
     const sig = getPart(p.catalog_id).mcu_signal
     if (!sig || p.parent) continue
+    // Rewired into the matrix: no pin of its own.
+    if (p.nets && !Object.values(p.nets).some((n) => n.startsWith('$SIG'))) continue
     if (sig.chain && byName.has(sig.name)) continue
     byName.set(sig.name, [...(byName.get(sig.name) ?? []), p.ref])
   }
@@ -82,7 +89,7 @@ export function assignByRule(signals: Signal[], mcu: Part) {
 
 export const netlistStage: Stage<PartSelection, Netlist> = {
   id: 'netlist',
-  version: 6,
+  version: 7,
   async run(sel, ctx) {
     const mcuSel = sel.parts.find((p) => getPart(p.catalog_id).category === 'mcu')
     if (!mcuSel) throw new Error('No MCU in the part selection')

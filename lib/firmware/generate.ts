@@ -11,6 +11,7 @@
  *   (buzzer, speaker, LED, relay, servo, RGB LEDs, vibration, motors). Motion gates the alarm.
  * - On battery (ESP32), light sleep between samples; buttons wake it early.
  */
+import { keyLayout } from '@/lib/device/keyboard'
 import { getPart } from '@/lib/catalog'
 import type { Netlist, Part, Spec } from '@/lib/schemas'
 
@@ -85,6 +86,9 @@ const BUS_MACROS: Record<'esp' | 'rp2040' | 'nrf52', string[]> = {
   ],
 }
 
+/** Bluefruit's keyPress() takes characters: the special keys it can send. */
+const BLE_KEY: Record<string, string> = { KEY_BACKSPACE: "'\\b'", KEY_TAB: "'\\t'", KEY_RETURN: "'\\n'", KEY_ESC: "27" }
+
 export type HidKind = 'mouse' | 'keyboard' | 'gamepad'
 
 export interface FirmwareSim {
@@ -92,6 +96,8 @@ export interface FirmwareSim {
   rules: AlarmRule[]
   motion_gated: boolean
   buttons: string[]
+  /** Key legends for a keyboard's switches (null for other buttons). */
+  labels?: (string | null)[]
   encoders: string[]
   outputs: string[]
   display: 'oled' | 'tft' | null
@@ -140,7 +146,18 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   const encoders = signalsLike(/^(WHEEL|KNOB)(_\d+)?$/).filter((s) => signal(`${s}_B`))
   for (const e of encoders) readingDefs.set(`${C(e).toLowerCase()}Pos`, { name: `${C(e).toLowerCase()}Pos`, label: e.startsWith('WHEEL') ? 'Wheel' : 'Knob', unit: '', type: 'int' })
   const readings = [...readingDefs.values()].filter((r) => !['moveX', 'moveY'].includes(r.name))
-  const buttons = signalsLike(/^(BUTTON|CLICK|KEY)(_\d+)?$|^(KNOB)(_\d+)?_SW$/)
+  const RANK: Record<string, number> = { CLICK: 0, SIDE: 1, KEY: 2, BUTTON: 3, KNOB: 4 }
+  const btnOrder = (x: string) => (RANK[x.split('_')[0]] ?? 5) * 1000 + (Number(/_(\d+)/.exec(x)?.[1] ?? 0))
+  const keyCount = net.components.filter((c) => !c.parent && parts.find((p) => p.id === c.catalog_id)?.capability_tags.includes('key_switch')).length
+  const rowsSig = signalsLike(/^ROW_\d+$/).sort((a, b) => btnOrder(a) - btnOrder(b))
+  const colsSig = signalsLike(/^COL_\d+$/).sort((a, b) => btnOrder(a) - btnOrder(b))
+  const matrixN = rowsSig.length && colsSig.length ? keyCount : 0
+  const layout = keyCount ? keyLayout(keyCount) : null
+  // Matrix keys are virtual buttons first (KEY_1..n), then the directly wired ones.
+  const buttons = [
+    ...Array.from({ length: matrixN }, (_, i) => `KEY_${i + 1}`),
+    ...signalsLike(/^(BUTTON|CLICK|KEY|SIDE)(_\d+)?$|^(KNOB)(_\d+)?_SW$/).sort((a, b) => btnOrder(a) - btnOrder(b)),
+  ]
   const hasI2c = !!signal('I2C_SDA')
   const hasSpi = !!signal('SPI_SCK')
   const motion = readingDefs.has('motionDetected')
@@ -150,7 +167,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   const intervalMs = interval ? Math.round(interval.value * (/ms/i.test(interval.unit) ? 1 : /min/i.test(interval.unit) ? 60000 : 1000)) : motion ? 200 : hid ? 1000 : 2000
   const out = {
     buzzer: !!signal('BUZZER'), speaker: !!signal('SPEAKER'), led: !!signal('STATUS_LED'), relay: !!signal('RELAY'), servo: !!signal('SERVO'),
-    strip: has('ws2812b_5050') && !!signal('LED_DATA'), vibrate: !!signal('VIBRATE'), motor: !!signal('MOTOR') && !!signal('MOTOR_A2'),
+    strip: parts.some((p) => p.capability_tags.includes('led_addressable')) && !!signal('LED_DATA'), vibrate: !!signal('VIBRATE'), motor: !!signal('MOTOR') && !!signal('MOTOR_A2'),
     irTx: !!signal('IR_TX'), sd: !!signal('SD_CS'),
     oled: parts.some((p) => p.capability_tags.includes('display_text')), tft: !!signal('TFT'),
   }
@@ -175,7 +192,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     }),
     `#define SAMPLE_INTERVAL_MS ${fastRead ? 20 : intervalMs}`,
     '#define DEBOUNCE_MS 5',
-    ...(has('ws2812b_5050') ? [`#define LED_COUNT ${count('ws2812b_5050')}`] : []),
+    ...(out.strip ? [`#define LED_COUNT ${net.components.filter((c) => parts.find((p) => p.id === c.catalog_id)?.capability_tags.includes('led_addressable')).length}`] : []),
     ...(has('soil_probe_conn') ? ['#define SOIL_DRY_RAW 3000  // calibrate: analogRead with the probe in air', '#define SOIL_WET_RAW 1200  // calibrate: analogRead with the probe in water'] : []),
     ...(has('hx711_module') ? ['#define SCALE_CALIBRATION 420.0f  // calibrate: raw units per gram with a known weight'] : []),
     ...(out.servo ? ['#define SERVO_IDLE_DEG 0', '#define SERVO_ACTIVE_DEG 90'] : []),
@@ -184,7 +201,15 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     ...(has('pmw3360_module') ? [`#define MOUSE_CPI ${cpi ? Math.round(cpi.value) : 1600}  // sensor resolution, counts per inch (100-12000)`] : []),
     ...(encoders.length ? ['#define ENCODER_STEPS_PER_DETENT 4  // set to 2 if one click moves two steps'] : []),
     ...(out.irTx ? [`static const uint8_t IR_ADDRESS = 0x04;  // NEC device address: edit to match your TV or AC`, `static const uint8_t IR_COMMANDS[] = { ${buttons.map((_, i) => `0x${(0x08 + i * 2).toString(16).padStart(2, '0')}`).join(', ') || '0x08'} };  // one command per button: learn them with an IR receiver`] : []),
-    ...(hid === 'keyboard' ? [`static const char KEYMAP[] = { ${buttons.filter((b) => !b.endsWith('_SW')).map((_, i) => `'${'123456789abcdefghijklmnopqrstuvwxyz'[i % 35]}'`).join(', ') || "'a'"} };  // key sent by each switch, in order: edit freely`] : []),
+    ...(hid === 'keyboard' ? [
+      `// ${layout ? `${layout.name} layout. ` : ''}Key sent by each switch, in board order: edit freely.`,
+      `static const uint8_t KEYMAP[] = { ${(layout ? layout.keys.map((k) => hidTransport === 'ble' && k.code.startsWith('KEY_') ? BLE_KEY[k.code] ?? "' '" : k.code) : buttons.filter((b) => !b.endsWith('_SW')).map((_, i) => `'${'123456789abcdefghijklmnopqrstuvwxyz'[i % 35]}'`)).join(', ') || "'a'"} };`,
+    ] : []),
+    ...(matrixN ? [
+      `#define MATRIX_ROWS ${rowsSig.length}`, `#define MATRIX_COLS ${colsSig.length}`, `#define MATRIX_KEYS ${matrixN}`,
+      `static const uint8_t KEY_ROW[MATRIX_KEYS] = { ${layout!.keys.map((k) => k.row).join(', ')} };`,
+      `static const uint8_t KEY_COL[MATRIX_KEYS] = { ${layout!.keys.map((k) => k.col).join(', ')} };`,
+    ] : []),
     `#define SLEEP_BETWEEN_SAMPLES ${sleeps ? 1 : 0}  // ${sleeps ? 'light sleep between samples on battery; set 0 while debugging over USB' : 'not used: this device must stay awake'}`,
     '#define SERIAL_BAUD 115200',
     '',
@@ -231,15 +256,35 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   }
 
   // Buttons: debounced state, edges reported as pressed/released.
-  const B = buttons.map((b) => ({ sig: b, pin: `PIN_${C(b)}` }))
+  const B = buttons.map((b, i) => ({ sig: b, pin: i < matrixN ? null : `PIN_${C(b)}` }))
+  const direct = B.filter((b): b is { sig: string; pin: string } => !!b.pin)
   const btnGlobals = B.length ? [
-    `const uint8_t BUTTON_PINS[${B.length}] = { ${B.map((b) => b.pin).join(', ')} };`,
+    ...(direct.length ? [`const uint8_t BUTTON_PINS[${direct.length}] = { ${direct.map((b) => b.pin).join(', ')} };`] : []),
     `bool buttonDown[${B.length}] = {};`,
     `uint32_t buttonChanged[${B.length}] = {};`,
+    ...(matrixN ? [
+      '',
+      `const uint8_t ROW_PINS[MATRIX_ROWS] = { ${rowsSig.map((r) => `PIN_${r}`).join(', ')} };`,
+      `const uint8_t COL_PINS[MATRIX_COLS] = { ${colsSig.map((c) => `PIN_${c}`).join(', ')} };`,
+      'uint32_t matrixCols[MATRIX_ROWS] = {};',
+      '// Column-to-row diodes: drive one row low at a time and read which columns follow it.',
+      'void scanMatrix() {',
+      '  for (uint8_t r = 0; r < MATRIX_ROWS; r++) {',
+      '    digitalWrite(ROW_PINS[r], LOW);',
+      '    delayMicroseconds(5);',
+      '    uint32_t bits = 0;',
+      '    for (uint8_t c = 0; c < MATRIX_COLS; c++) if (digitalRead(COL_PINS[c]) == LOW) bits |= (1UL << c);',
+      '    digitalWrite(ROW_PINS[r], HIGH);',
+      '    matrixCols[r] = bits;',
+      '  }',
+      '}',
+    ] : []),
     '',
     '// Returns +1 on press, -1 on release, 0 otherwise (debounced).',
     'int8_t buttonEdge(uint8_t i) {',
-    '  bool down = digitalRead(BUTTON_PINS[i]) == LOW;',
+    matrixN
+      ? `  bool down = i < MATRIX_KEYS ? ((matrixCols[KEY_ROW[i]] >> KEY_COL[i]) & 1)${direct.length ? ' : digitalRead(BUTTON_PINS[i - MATRIX_KEYS]) == LOW' : ' : false'};`
+      : '  bool down = digitalRead(BUTTON_PINS[i]) == LOW;',
     '  if (down == buttonDown[i] || millis() - buttonChanged[i] < DEBOUNCE_MS) return 0;',
     '  buttonDown[i] = down; buttonChanged[i] = millis();',
     '  return down ? 1 : -1;',
@@ -275,12 +320,13 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   const wheelVar = wheel ? `${C(wheel).toLowerCase()}Pos` : null
 
   if (B.length) {
+    if (matrixN) fast.push('  scanMatrix();')
     fast.push(`  for (uint8_t i = 0; i < ${B.length}; i++) {`, '    int8_t e = buttonEdge(i);', '    if (!e) continue;')
     fast.push(`    Serial.printf("button %u %s\\n", i + 1, e > 0 ? "pressed" : "released");`)
     if (hid === 'mouse') {
       if (family === 'esp32s3') fast.push('    static const uint8_t MB[] = { 0x01, 0x02, 0x04, 0x08, 0x10 };  // left, right, middle, back, forward', '    if (i < 5) { if (e > 0) Mouse.press(MB[i]); else Mouse.release(MB[i]); }')
-      else if (family === 'rp2040') fast.push('    static const uint8_t MB[] = { MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE };', '    if (i < 3) { if (e > 0) Mouse.press(MB[i]); else Mouse.release(MB[i]); }')
-      else if (hidTransport === 'ble') fast.push('    static uint8_t held = 0;', '    static const uint8_t MB[] = { MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE };', '    if (i < 3) { if (e > 0) held |= MB[i]; else held &= ~MB[i]; if (held) blehid.mouseButtonPress(held); else blehid.mouseButtonRelease(); }')
+      else if (family === 'rp2040') fast.push('    static const uint8_t MB[] = { MOUSE_LEFT, MOUSE_RIGHT, MOUSE_MIDDLE, 0x08, 0x10 };  // left, right, middle, back, forward', '    if (i < 5) { if (e > 0) Mouse.press(MB[i]); else Mouse.release(MB[i]); }')
+      else if (hidTransport === 'ble') fast.push('    static uint8_t held = 0;', '    static const uint8_t MB[] = { MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, 0x08, 0x10 };', '    if (i < 5) { if (e > 0) held |= MB[i]; else held &= ~MB[i]; if (held) blehid.mouseButtonPress(held); else blehid.mouseButtonRelease(); }')
     } else if (hid === 'keyboard') {
       if (hidTransport === 'usb') fast.push('    if (i < sizeof(KEYMAP)) { if (e > 0) Keyboard.press(KEYMAP[i]); else Keyboard.release(KEYMAP[i]); }')
       else if (hidTransport === 'ble') fast.push('    if (i < sizeof(KEYMAP)) { if (e > 0) blehid.keyPress(KEYMAP[i]); else blehid.keyRelease(); }')
@@ -394,7 +440,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
     '    uint32_t spent = millis() - lastSample;',
     '    uint32_t left = spent >= SAMPLE_INTERVAL_MS ? 1 : SAMPLE_INTERVAL_MS - spent;',
     '    esp_sleep_enable_timer_wakeup((uint64_t)left * 1000ULL);',
-    ...B.map((b) => `    gpio_wakeup_enable((gpio_num_t)${b.pin}, GPIO_INTR_LOW_LEVEL);`),
+    ...direct.map((b) => `    gpio_wakeup_enable((gpio_num_t)${b.pin}, GPIO_INTR_LOW_LEVEL);`),
     ...(motion ? ['    gpio_wakeup_enable((gpio_num_t)PIN_MOTION, GPIO_INTR_HIGH_LEVEL);'] : []),
     ...(B.length || motion ? ['    esp_sleep_enable_gpio_wakeup();'] : []),
     '    esp_light_sleep_start();',
@@ -413,7 +459,8 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   ]
 
   const inputs = [
-    ...B.map((b) => `  pinMode(${b.pin}, INPUT_PULLUP);`),
+    ...direct.map((b) => `  pinMode(${b.pin}, INPUT_PULLUP);`),
+    ...(matrixN ? ['  for (uint8_t r = 0; r < MATRIX_ROWS; r++) { pinMode(ROW_PINS[r], OUTPUT); digitalWrite(ROW_PINS[r], HIGH); }', '  for (uint8_t c = 0; c < MATRIX_COLS; c++) pinMode(COL_PINS[c], INPUT_PULLUP);'] : []),
     ...encoders.flatMap((e) => [`  pinMode(PIN_${C(e)}, INPUT_PULLUP);`, `  pinMode(PIN_${C(e)}_B, INPUT_PULLUP);`]),
     ...(motion ? ['  pinMode(PIN_MOTION, INPUT);'] : []),
     ...(signal('TOUCH') ? ['  pinMode(PIN_TOUCH, INPUT);'] : []),
@@ -495,6 +542,7 @@ export function generateFirmware(spec: Spec, net: Netlist) {
   const sim: FirmwareSim = {
     readings: readings.map((r) => ({ name: r.name, label: r.label, unit: r.unit, type: r.type })), rules, motion_gated: motion,
     buttons, encoders,
+    labels: buttons.map((b, i) => (b.startsWith('KEY_') && layout ? layout.keys[Number(b.slice(4)) - 1]?.label ?? b : null)),
     outputs: Object.entries(out).filter(([, v]) => v).map(([k]) => k),
     display: out.tft ? 'tft' : out.oled ? 'oled' : null, hid, hid_transport: hidTransport, interval_ms: intervalMs,
   }

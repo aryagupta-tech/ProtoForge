@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { generateFirmware, pinNumber } from '@/lib/firmware/generate'
 import { assembleParts } from '@/lib/pipeline/assemble'
 import { specDiff } from '@/lib/pipeline/edit'
+import { keyLayout, keyPins } from '@/lib/device/keyboard'
+import { place } from '@/lib/pcb/place'
 import { netlistStage, signalsFor } from '@/lib/pipeline/stages/netlist'
 import { pinsNeeded } from '@/lib/pipeline/stages/parts'
 import type { PartChoiceLLM, Spec } from '@/lib/schemas'
@@ -68,5 +70,61 @@ describe('pins and edits', () => {
     const a = spec()
     const b = spec({ power: { source: 'lipo', target_runtime_hours: 40 }, functions: [...a.functions, { id: 'rgb_led', rationale: 'asked' }] })
     expect(specDiff(a, b)).toEqual(expect.arrayContaining(['+ rgb led', 'power: usb-c -> lipo']))
+  })
+})
+
+describe('keyboards', () => {
+  const kb = (n: number) => {
+    const s = spec({ name: 'KB', functions: ['button_input', 'hid_keyboard', 'rgb_led'].map((id) => ({ id, rationale: 'asked' })) as Spec['functions'], form_factor: 'keypad', parameters: [] })
+    const choice: PartChoiceLLM = { mcu: { catalog_id: 'rp2040', rationale: 'usb' }, choices: [
+      { functions: ['button_input'], catalog_id: 'kailh_hotswap_mx', qty: n, rationale: 'keys' },
+      { functions: ['rgb_led'], catalog_id: 'ws2812b_5050', qty: n, rationale: 'per-key rgb' }], unmet: [] }
+    return { s, choice, ...assembleParts(s, choice) }
+  }
+
+  it('lays out a 60% ANSI board in 15u rows and a 12-key pad as a numpad', () => {
+    const l = keyLayout(61)
+    expect(l.name).toBe('60% ANSI')
+    expect(l.keys).toHaveLength(61)
+    for (let r = 0; r < 5; r++) expect(l.keys.filter((k) => k.row === r).reduce((s, k) => s + k.w, 0)).toBeCloseTo(15)
+    expect(l.keys.find((k) => k.label === 'Space')!.w).toBeCloseTo(6.25)
+    expect(keyLayout(12).keys.slice(0, 3).map((k) => k.label)).toEqual(['7', '8', '9'])
+    expect(keyPins(61)).toBe(5 + 14)
+  })
+
+  it('wires 61 keys as a diode matrix and puts the LEDs under the switches', async () => {
+    const { parts, choice } = kb(61)
+    expect(parts.filter((p) => p.catalog_id === 'diode_1n4148w')).toHaveLength(61)
+    expect(parts.filter((p) => p.catalog_id === 'ws2812b_2020')).toHaveLength(61)
+    const net = (await netlistStage.run({ parts, alternatives: [], unmet: [], choice }, ctx)).artifact
+    const sigs = net.pin_map.map((p) => p.signal)
+    expect(sigs.filter((x) => /^ROW_/.test(x))).toHaveLength(5)
+    expect(sigs.filter((x) => /^COL_/.test(x))).toHaveLength(14)
+    expect(sigs.some((x) => /^KEY_/.test(x))).toBe(false)
+    const pl = place(net)
+    expect(pl.layout).toBe('keyboard')
+    const keys = pl.parts.filter((p) => p.role === 'key').sort((a, b) => a.x - b.x || a.y - b.y)
+    // Neighbours in a row sit exactly one key pitch apart.
+    const row = keys.filter((k) => Math.abs(k.y - keys[0].y) < 0.01)
+    expect(row[1].x - row[0].x).toBeCloseTo(19.05)
+    const fw = generateFirmware(spec({ functions: ['button_input', 'hid_keyboard'].map((id) => ({ id, rationale: 'a' })) as Spec['functions'] }), net)
+    const ino = fw.files[0].content
+    expect(ino).toContain('scanMatrix()')
+    expect(fw.files[1].content).toContain('#define MATRIX_KEYS 61')
+    expect(fw.files[1].content).toContain('KEY_BACKSPACE')
+  })
+})
+
+describe('a mouse shell', () => {
+  it('has clicks under the panels, a wheel and two thumb buttons', async () => {
+    const five: PartChoiceLLM = { ...mouse, choices: mouse.choices.map((c) => (c.catalog_id === 'mouse_switch_d2fc' ? { ...c, qty: 5 } : c)) }
+    const { parts } = assembleParts(spec(), five)
+    expect(parts.filter((p) => p.catalog_id === 'side_switch_ra')).toHaveLength(2)
+    const net = (await netlistStage.run({ parts, alternatives: [], unmet: [], choice: five }, ctx)).artifact
+    const pl = place(net)
+    expect(pl.layout).toBe('mouse')
+    expect(pl.parts.filter((p) => p.role === 'click')).toHaveLength(2)
+    expect(pl.parts.filter((p) => p.role === 'side')).toHaveLength(2)
+    expect(pl.parts.some((p) => p.role === 'wheel')).toBe(true)
   })
 })

@@ -4,6 +4,7 @@
  * re-assembled at any time without asking the model again.
  */
 import { getPart, mcuCandidates, usableParts } from '@/lib/catalog'
+import { DIRECT_KEYS_MAX, keyLayout } from '@/lib/device/keyboard'
 import type { Customization, Part, PartChoiceLLM, PartOption, PartSelection, SelectedPart, Spec } from '@/lib/schemas'
 
 const REF_PREFIX: Record<Part['category'], string> = {
@@ -58,11 +59,38 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
     add('ap2112k_3v3', '3.3 V regulator', spec.power.source === 'lipo' ? 'VBAT 3.7-4.2 V -> 3.3 V rail; 250 mV dropout' : 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
   }
   const removed: string[] = []
+  const keyboard = choice.choices.some((c) => getPart(c.catalog_id).capability_tags.includes('key_switch'))
+  const mouse = spec.form_factor === 'mouse'
+  let clicks = 0
+  let sides = 0
   for (const c of choice.choices) {
     const role = roleOf(c)
     const p = pick(role, c.catalog_id)
     if (!p.id) { removed.push(role); continue }
-    for (let i = 0; i < c.qty; i++) add(p.id, role, p.user ? `Your choice: ${getPart(p.id).mpn}` : c.rationale, p.user ? 'user' : 'llm')
+    for (let i = 0; i < c.qty; i++) {
+      let id = p.id
+      let why = p.user ? `Your choice: ${getPart(p.id).mpn}` : c.rationale
+      // Per-key lighting on a keyboard: the small LED that fits the switch's LED window.
+      if (keyboard && id === 'ws2812b_5050') { id = 'ws2812b_2020'; why = `${why} (2020 size, under each switch)` }
+      // A mouse has three clicks under the shell; further buttons become thumb buttons in the side wall.
+      if (mouse && getPart(id).capability_tags.includes('button_input') && !getPart(id).capability_tags.includes('key_switch')) {
+        const isClick = getPart(id).capability_tags.includes('mouse_click')
+        if (isClick && clicks < 3) clicks++
+        else if (sides < 2) { sides++; id = 'side_switch_ra'; why = `${sides === 1 ? 'Back' : 'Forward'} thumb button in the side wall` }
+        else if (isClick) id = 'tact_switch_6x6'
+      }
+      add(id, role, why, p.user ? 'user' : 'llm')
+    }
+  }
+  // Many keys share pins through a row/column matrix with one diode per key (column-to-row).
+  const keys = parts.filter((p) => !p.parent && getPart(p.catalog_id).capability_tags.includes('key_switch'))
+  if (keys.length > DIRECT_KEYS_MAX) {
+    const layout = keyLayout(keys.length)
+    keys.forEach((k, i) => {
+      const pos = layout.keys[i]
+      k.nets = { '1': '$D', '2': `COL_${pos.col + 1}` }
+      add('diode_1n4148w', `matrix diode (${k.ref})`, `Key matrix: stops ghosting when several keys are held`, 'rule', k.ref, { '2': '$D', '1': `ROW_${pos.row + 1}` })
+    })
   }
   const i2cDevices = parts.filter((p) => getPart(p.catalog_id).i2c_addresses.length > 0)
   if (i2cDevices.length) {

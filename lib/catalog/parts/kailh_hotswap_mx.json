@@ -1,15 +1,15 @@
 {
   "id": "kailh_hotswap_mx",
-  "mpn": "CPG151101S11 + MX-style switch",
-  "manufacturer": "Kailh",
+  "mpn": "MX-compatible 5-pin switch (Gateron/Cherry)",
+  "manufacturer": "Gateron",
   "lcsc": null,
   "category": "switch",
   "capability_tags": [
     "button_input",
     "key_switch"
   ],
-  "description": "Mechanical keyboard key: Kailh hot-swap socket plus a Cherry MX-compatible switch and keycap (switches swap without soldering)",
-  "footprint": "custom:mx_hotswap",
+  "description": "Mechanical key: Cherry MX-compatible switch soldered into the standard MX footprint, clipped into the case's 1.5 mm switch plate, with a standard MX keycap",
+  "footprint": "custom:mx_switch",
   "pins": [
     {
       "name": "1",
@@ -78,11 +78,9 @@
       "h": 14
     }
   },
-  "notes": "The lid is the switch plate: 14 x 14 mm holes, 5 mm above the board. Read with INPUT_PULLUP.",
+  "notes": "MX land pattern: pins at (-3.81, 2.54) and (2.54, 5.08) mm, 4 mm centre hole, 1.75 mm guide holes. The lid is the switch plate: 14 x 14 mm holes in 1.5 mm, 5 mm above the board. Read with INPUT_PULLUP.",
   "verified": false,
   "verify_todo": [
-    "lcsc",
-    "pins[].number",
     "price_usd"
   ]
 }

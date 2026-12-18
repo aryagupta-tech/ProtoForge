@@ -79,7 +79,7 @@ export const Part = z.object({
     .nullable(),
   /** Mechanical role for the enclosure. */
   mech: z.object({
-    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna', 'optical', 'pir', 'cable', 'wheel', 'lens_bottom', 'key', 'stick', 'ir', 'speaker', 'card', 'knob']).nullable(),
+    feature: z.enum(['usb_c', 'display_window', 'vent', 'buzzer', 'button', 'led', 'antenna', 'optical', 'pir', 'cable', 'wheel', 'lens_bottom', 'key', 'stick', 'ir', 'speaker', 'card', 'knob', 'side_button']).nullable(),
     edge: z.enum(['any']).nullable(),
     /** Sits in the case but not on the PCB (e.g. a battery under the board). */
     off_board: z.boolean().optional(),

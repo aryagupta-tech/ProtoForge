@@ -24,6 +24,7 @@ function useTokens() {
       mask: get('--model-mask'), copper: get('--model-copper'), part: get('--model-part'), chip: get('--model-chip'),
       glass: get('--model-glass'), metal: get('--model-metal'), base: get('--model-case'), lid: get('--model-lid'), bg: get('--color-paper'),
       edge: get('--model-edge'), edgeHot: get('--color-accent'),
+      cap: get('--model-keycap') || '#d9d9d6', capMod: get('--model-keycap-mod') || '#8a8d91', ink: get('--model-keycap-ink') || '#1b1c1e', rubber: get('--model-rubber') || '#26272a',
     })
   }, [])
   return t
@@ -36,6 +37,59 @@ function color(css: string) {
   c.fillRect(0, 0, 1, 1)
   const [r, g, b] = c.getImageData(0, 0, 1, 1).data
   return new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace)
+}
+
+/** A keycap: a rectangular frustum (wide at the skirt, narrower on top), mm. */
+function keycapGeometry(w: number, d: number, h: number, inset = 2.6) {
+  const g = new THREE.BufferGeometry()
+  const a = [-w / 2, -d / 2, 0, w / 2, -d / 2, 0, w / 2, d / 2, 0, -w / 2, d / 2, 0]
+  const t = [-w / 2 + inset, -d / 2 + inset * 0.7, h, w / 2 - inset, -d / 2 + inset * 0.7, h, w / 2 - inset, d / 2 - inset * 1.1, h, -w / 2 + inset, d / 2 - inset * 1.1, h]
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...t], 3))
+  g.setIndex([4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 0, 2, 1, 0, 3, 2])
+  const flat = g.toNonIndexed()
+  flat.computeVertexNormals()
+  return flat
+}
+
+const legendCache = new Map<string, THREE.CanvasTexture>()
+function legend(text: string, ink: string) {
+  const k = `${text}|${ink}`
+  if (legendCache.has(k)) return legendCache.get(k)!
+  const c = document.createElement('canvas')
+  c.width = 128; c.height = 128
+  const x = c.getContext('2d')!
+  x.fillStyle = ink
+  x.font = `600 ${text.length > 2 ? 30 : 52}px system-ui, sans-serif`
+  x.textAlign = 'center'; x.textBaseline = 'middle'
+  x.fillText(text, 64, 64)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  legendCache.set(k, tex)
+  return tex
+}
+
+/** Switch housing above the plate, its keycap and legend. Board coordinates, z from the board top. */
+function KeyCap({ x, y, u, label, cap, ink, lit, edge }: { x: number; y: number; u: number; label?: string; cap: string; ink: string; lit: boolean; edge: string }) {
+  const geom = useMemo(() => keycapGeometry(u * 19.05 - 1.0, 18.1, 7.6), [u])
+  const op = lit ? 1 : 0.18
+  return (
+    <group position={[x, y, 0]}>
+      <mesh position={[0, 0, 5 + 3]}>
+        <boxGeometry args={[15.4, 15.4, 6]} />
+        <meshStandardMaterial color={color(ink)} roughness={0.5} transparent={!lit} opacity={op} />
+      </mesh>
+      <mesh geometry={geom} position={[0, 0, 11.6]}>
+        <meshStandardMaterial color={color(cap)} roughness={0.75} transparent={!lit} opacity={op} />
+        <Edges threshold={20} color={color(edge)} />
+      </mesh>
+      {label && (
+        <mesh position={[0, 1, 11.6 + 7.62]}>
+          <planeGeometry args={[12, 12]} />
+          <meshBasicMaterial map={legend(label, ink)} transparent opacity={op} depthWrite={false} />
+        </mesh>
+      )}
+    </group>
+  )
 }
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -81,6 +135,10 @@ function Board({ board, z, tokens, animate, mask, highlight }: { board: BoardGeo
           <meshStandardMaterial color={color(tokens.copper)} metalness={0.6} roughness={0.35} />
         </mesh>
       ))}
+      <group position={[0, 0, board.thickness]}>{board.edge_features.filter((f) => f.kind === 'key').map((f) => (
+        <KeyCap key={`cap-${f.ref}`} x={f.center.x} y={f.center.y} u={f.key_u ?? 1} label={f.label}
+          cap={(f.key_u ?? 1) !== 1 || (f.label?.length ?? 1) > 1 ? tokens.capMod : tokens.cap} ink={tokens.ink} lit={lit(f.ref)} edge={tokens.edge} />
+      ))}</group>
       {board.components.map((c, i) => {
         const k = kind(c.ref)
         const on = highlight && highlight.size > 0 && highlight.has(c.ref)
@@ -114,6 +172,32 @@ function Battery({ o, tokens, lift, dim }: { o: NonNullable<SceneProps['enclosur
       <boxGeometry args={[o.l, o.w, o.h]} />
       <meshStandardMaterial color={color(o.feature === 'lens_bottom' ? tokens.glass : tokens.chip)} roughness={0.6} transparent={dim} opacity={dim ? 0.2 : 1} />
       <Edges threshold={20} color={color(tokens.edgeHot)} />
+    </mesh>
+  )
+}
+
+type PrintedPart = NonNullable<NonNullable<SceneProps['enclosure']>['printed']>[number]
+/** Printed small parts in place: the scroll wheel (rides with the board), button caps (with the lid), thumb buttons (in the base wall). */
+function Printed({ p, colorCss, rubber, edge, z }: { p: PrintedPart; colorCss: string; rubber: string; edge: string; z: number }) {
+  if (p.kind === 'wheel') return (
+    <mesh position={[p.x, p.y, p.z + z]}>
+      <cylinderGeometry args={[p.d / 2, p.d / 2, p.h, 48]} />
+      <meshStandardMaterial color={color(rubber)} roughness={0.9} />
+      <Edges threshold={30} color={color(edge)} />
+    </mesh>
+  )
+  if (p.kind === 'button_cap') return (
+    <mesh position={[p.x, p.y, p.z + p.h / 2 + z]} rotation={[Math.PI / 2, 0, 0]}>
+      <cylinderGeometry args={[p.d / 2, p.d / 2, p.h, 32]} />
+      <meshStandardMaterial color={color(colorCss)} roughness={0.7} />
+      <Edges threshold={30} color={color(edge)} />
+    </mesh>
+  )
+  return (
+    <mesh position={[p.x, p.y, p.z + z]}>
+      <boxGeometry args={[p.w ?? 8, p.h, p.d]} />
+      <meshStandardMaterial color={color(colorCss)} roughness={0.7} />
+      <Edges threshold={30} color={color(edge)} />
     </mesh>
   )
 }
@@ -159,7 +243,11 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
           <group position={[off.x, off.y, 0]}>
             <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} mask={maskColor} highlight={hl} />
           </group>
-          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={caseColor ?? tokens.lid} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 0.92} />}
+          {inCase && enclosure.printed?.filter((p) => showLid || p.kind !== 'button_cap').map((p) => (
+            <Printed key={`${p.kind}-${p.ref}`} p={p} colorCss={caseColor ?? tokens.lid} rubber={tokens.rubber} edge={tokens.edge}
+              z={p.kind === 'wheel' ? explode * 14 : p.kind === 'button_cap' ? explode * 34 : 0} />
+          ))}
+          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={caseColor ?? tokens.lid} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 1} />}
         </group>
       </Suspense>
       <Rig center={center} span={span} />

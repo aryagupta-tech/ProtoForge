@@ -213,6 +213,11 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     const bom = await runStage(projectId, bomStage, {
       selection, board: { width: pcb.board.outline.width, height: pcb.board.outline.height }, volume_cm3: enclosure?.volume_cm3 ?? 0, build_qty: 1,
       bought: spec.bought_modules ?? [],
+      features: {
+        layout: pcb.board.layout ?? 'generic',
+        keys: pcb.board.edge_features.filter((f) => f.kind === 'key').map((f) => f.key_u ?? 1),
+        screws: pcb.board.mounting_holes.length,
+      },
     })
     if (!enclosure || !firmware) {
       skip('export', `not packaged: the ${!enclosure ? 'enclosure' : 'firmware'} stage failed`)

@@ -34,6 +34,18 @@ export function getDb(): DatabaseSync {
       PRIMARY KEY (project_id, stage)
     );
   `)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS orders (
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      qty INTEGER NOT NULL,
+      contact TEXT NOT NULL,
+      quote TEXT NOT NULL,
+      snapshot TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'received',
+      created_at INTEGER NOT NULL
+    );
+  `)
   // Older databases predate customization.
   const cols = db.prepare('PRAGMA table_info(projects)').all() as { name: string }[]
   if (!cols.some((c) => c.name === 'custom')) db.exec("ALTER TABLE projects ADD COLUMN custom TEXT NOT NULL DEFAULT '{}'")
@@ -83,4 +95,19 @@ export function setProjectAnswers(id: string, answers: unknown): void {
 
 export function setProjectEdit(id: string, spec: unknown, edits: unknown): void {
   getDb().prepare('UPDATE projects SET spec_override = ?, edits = ? WHERE id = ?').run(JSON.stringify(spec), JSON.stringify(edits), id)
+}
+
+export interface OrderRow { id: string; project_id: string; qty: number; contact: string; quote: string; snapshot: string; status: string; created_at: number }
+
+export function createOrder(o: Omit<OrderRow, 'status' | 'created_at'>): void {
+  getDb().prepare('INSERT INTO orders (id, project_id, qty, contact, quote, snapshot, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(o.id, o.project_id, o.qty, o.contact, o.quote, o.snapshot, Date.now())
+}
+
+export function ordersFor(projectId: string): OrderRow[] {
+  return getDb().prepare('SELECT * FROM orders WHERE project_id = ? ORDER BY created_at DESC').all(projectId) as unknown as OrderRow[]
+}
+
+export function allOrders(limit = 200): OrderRow[] {
+  return getDb().prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT ?').all(limit) as unknown as OrderRow[]
 }

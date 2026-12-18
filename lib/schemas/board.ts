@@ -18,14 +18,19 @@ export const BoardGeometry = z.object({
       side: z.enum(['top', 'bottom']),
     }),
   ),
+  /** keyboard / mouse / generic: how the case should be shaped around the board. */
+  layout: z.enum(['keyboard', 'mouse', 'generic']).optional(),
   edge_features: z.array(
     z.object({
       ref: z.string(),
-      kind: z.enum(['usb_c', 'header', 'display_window', 'vent', 'buzzer', 'button', 'led', 'optical', 'pir', 'cable', 'wheel', 'lens_bottom', 'key', 'stick', 'ir', 'speaker', 'card', 'knob']),
+      kind: z.enum(['usb_c', 'header', 'display_window', 'vent', 'buzzer', 'button', 'led', 'optical', 'pir', 'cable', 'wheel', 'lens_bottom', 'key', 'stick', 'ir', 'speaker', 'card', 'knob', 'side_button', 'click']),
       edge: z.enum(['left', 'right', 'top', 'bottom', 'face']),
       center: Vec2,
       opening: z.object({ w: z.number().positive(), h: z.number().positive() }),
       z_center: z.number(),
+      /** Keyboard keys: key width in u (stabilizers from 2u) and the legend. */
+      key_u: z.number().optional(),
+      label: z.string().optional(),
     }),
   ),
 })

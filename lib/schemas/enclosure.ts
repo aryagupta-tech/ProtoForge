@@ -33,7 +33,15 @@ export const Enclosure = z.object({
       label: z.string().nullable(),
     }),
   ),
-  files: z.object({ base_stl: z.string(), lid_stl: z.string() }),
+  /** parts_stl: small printed parts (button caps, thumb buttons, a scroll wheel), laid flat for printing. */
+  files: z.object({ base_stl: z.string(), lid_stl: z.string(), parts_stl: z.string().optional() }),
+  /** Where each printed part sits in the assembled device (for the 3D view), mm in case coordinates. */
+  printed: z.array(z.object({
+    kind: z.enum(['button_cap', 'side_cap', 'wheel']), ref: z.string(),
+    x: z.number(), y: z.number(), z: z.number(), d: z.number(), h: z.number(), w: z.number().optional(),
+  })).optional(),
+  /** Lid (or switch plate) thickness, mm. */
+  lid_t: z.number().optional(),
   /** Where the board's bottom-left corner sits inside the base (mm; z = board bottom surface). */
   board_offset: z.object({ x: z.number(), y: z.number(), z: z.number() }),
   lid_z: z.number(),

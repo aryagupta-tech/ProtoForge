@@ -1,3 +1,4 @@
+import { keyPins } from '@/lib/device/keyboard'
 import { candidatesFor, freePins, getPart, MCU_FUNCTIONS, mcuCandidates, mcuNeeds, partSummary, signalCount } from '@/lib/catalog'
 import { generateStructured } from '@/lib/llm'
 import { PartChoiceLLM, type FunctionId, type Part, type PartSelection, type Spec } from '@/lib/schemas'
@@ -22,6 +23,8 @@ Rules:
 - Prefer one combined sensor over two when it covers the functions with adequate accuracy (e.g. BME280 for temperature + humidity + pressure).
 - qty: the number of instances the user asked for or the product obviously needs (a mouse has 3 clicks: left, right, wheel; "4 keys" = 4 switches; "an LED under each key" = 4 LEDs).
 - Mice use mouse micro switches for clicks; keyboards and macro pads use mechanical key switches; other devices use tactile buttons.
+- Keyboards: key switch qty = the key_count parameter exactly; per-key RGB = one addressable LED per key. Up to 16 keys get a pin each; more keys are wired as a diode matrix automatically and need only rows + columns pins (61 keys: 20 pins, 48 keys: 16), not one pin per key.
+- Mice: mouse micro switch qty = the button_count parameter (a gaming mouse: 5). The first three are the left, right and middle clicks; the rest become thumb buttons in the side wall automatically.
 - If a previous design is given, keep its parts unless the new requirements need a change.
 - Rationale: one line, concrete (e.g. "SHT40: +/-0.2 C accuracy, I2C, 3.3 V, $1.60").
 - Do not add power, regulator, passive or support parts. They are added automatically.`
@@ -31,13 +34,15 @@ export function pinsNeeded(choices: PartChoiceLLM['choices']): number {
   let n = 0
   let i2c = false
   let spi = false
+  let keys = 0
   for (const c of choices) {
     const p = getPart(c.catalog_id)
+    if (p.capability_tags.includes('key_switch')) { keys += c.qty; continue }
     n += signalCount(p) * c.qty
     if (p.i2c_addresses.length) i2c = true
     if (p.pins.some((pin) => pin.net?.startsWith('SPI_'))) spi = true
   }
-  return n + (i2c ? 2 : 0) + (spi ? 3 : 0)
+  return n + keyPins(keys) + (i2c ? 2 : 0) + (spi ? 3 : 0)
 }
 
 /** Deterministic pick when no model is reachable: cheapest MCU that fits, cheapest part per function. */
@@ -49,7 +54,10 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
     const pool = candidates.get(fn)!
     const fit = fn === 'button_input' && wantTag ? pool.filter((p) => p.capability_tags.includes(wantTag)) : []
     const p = cheap(fit.length ? fit : pool)
-    const qty = fn === 'button_input' ? (spec.form_factor === 'mouse' ? 3 : spec.form_factor === 'keypad' ? 4 : 1) : 1
+    const param = (re: RegExp) => spec.parameters.find((q) => re.test(q.key))?.value
+    const keys = Math.round(param(/^key_?count|^keys$/i) ?? 12)
+    const qty = fn === 'button_input' ? (spec.form_factor === 'mouse' ? Math.round(param(/button_?count/i) ?? 3) : spec.form_factor === 'keypad' ? keys : 1)
+      : fn === 'rgb_led' && spec.form_factor === 'keypad' ? keys : 1
     return { functions: [fn], catalog_id: p.id, qty, rationale: `Catalog part that provides ${fn.replace(/_/g, ' ')} for a ${spec.form_factor} (${p.mpn})` }
   })
   const need = pinsNeeded(choices)
@@ -61,7 +69,7 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
 
 export const partsStage: Stage<PartsInput, PartSelection> = {
   id: 'parts',
-  version: 8,
+  version: 9,
   async run({ spec, previous }, ctx) {
     const unmet: PartSelection['unmet'] = []
 

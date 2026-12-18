@@ -7,6 +7,7 @@ import { ChatEdit, type EditEntry } from './components/ChatEdit'
 import { Customize } from './components/Customize'
 import { GerberView } from './components/GerberView'
 import { MyDevices, rememberDevice } from './components/MyDevices'
+import { OrderPanel } from './components/OrderPanel'
 import { SafeScene, loadScene } from './components/SafeScene'
 import { Simulator } from './components/Simulator'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
@@ -336,6 +337,7 @@ export default function Home() {
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
               chat={a.spec ? <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} /> : null}
+              order={a.spec ? <OrderPanel projectId={projectId} name={a.spec.name} ready={run.finished === 'ok' && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
                 ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
                 : null} />
@@ -398,7 +400,7 @@ function BoardViews({ pcb, maskHex, projectId }: { pcb: NonNullable<Artifacts['p
 }
 
 function CaseView({ pcb, enclosure, caseHex, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure; caseHex: string; maskHex: string }) {
-  const [explode, setExplode] = useState(0.7)
+  const [explode, setExplode] = useState(0)
   const [lid, setLid] = useState(true)
   return (
     <div className="view">
@@ -428,10 +430,11 @@ function scalable(svg: string) {
   return m ? svg.replace('<svg', `<svg viewBox="0 0 ${m[1]} ${m[2]}" preserveAspectRatio="xMidYMid meet"`) : svg
 }
 
-function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize, chat }: {
+function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize, chat, order }: {
   run: ReturnType<typeof derive>
   customize: React.ReactNode
   chat: React.ReactNode
+  order: React.ReactNode
   blocking: Spec['open_questions']
   answers: Record<string, string>
   setAnswers: (a: Record<string, string>) => void
@@ -487,6 +490,8 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize,
         </section>
       )}
 
+      {order}
+
       {chat}
 
       {customize}
@@ -530,7 +535,7 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize,
                   <div><dt>Per unit</dt><dd className="num">${t.per_unit_usd.toFixed(2)}</dd></div>
                   <div><dt>Parts</dt><dd className="num">${t.parts_usd.toFixed(2)}</dd></div>
                   <div><dt>Boards</dt><dd className="num">${t.pcb_usd.toFixed(2)}</dd></div>
-                  <div><dt>Printing</dt><dd className="num">${t.print_usd.toFixed(2)}</dd></div>
+                  <div><dt>Case and hardware</dt><dd className="num">${t.print_usd.toFixed(2)}</dd></div>
                   <div><dt>Total</dt><dd className="num">${t.total_usd.toFixed(2)}</dd></div>
                 </dl>
               ) })()}

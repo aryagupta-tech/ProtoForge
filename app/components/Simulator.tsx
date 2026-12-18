@@ -25,9 +25,18 @@ function fmt(r: Sim['readings'][number], v: Val | undefined) {
   return r.type === 'int' ? String(Math.round(n)) : n.toFixed(r.name === 'latitude' || r.name === 'longitude' ? 5 : 1)
 }
 
-const BUTTON_NAME = (hid: Sim['hid'], sig: string, i: number) =>
+const BUTTON_NAME = (hid: Sim['hid'], sig: string, i: number, label?: string | null) =>
   hid === 'mouse' ? ['Left click', 'Right click', 'Middle click', 'Back', 'Forward'][i] ?? `Button ${i + 1}`
-  : /KNOB.*_SW$/.test(sig) ? 'Knob press' : hid === 'keyboard' ? `Key ${i + 1}` : `Button ${i + 1}`
+  : /KNOB.*_SW$/.test(sig) ? 'Knob press' : label ? label : hid === 'keyboard' ? `Key ${i + 1}` : `Button ${i + 1}`
+
+/** What a key with this legend types into the preview. */
+function typeKey(t: string, label: string) {
+  if (label.length === 1) return t + label.toLowerCase()
+  if (/^space$/i.test(label)) return t + ' '
+  if (/^(backspace|bksp)$/i.test(label)) return t.slice(0, -1)
+  if (/^enter$/i.test(label)) return t + '⏎'
+  return t + `‹${label}›`
+}
 
 export function Simulator({ fw, spec }: { fw: Firmware; spec: Spec }) {
   const sim = fw.sim!
@@ -67,7 +76,10 @@ export function Simulator({ fw, spec }: { fw: Firmware; spec: Spec }) {
     setPressed(i)
     window.setTimeout(() => setPressed(null), 160)
     if (sim.hid === 'mouse') report(`press ${BUTTON_NAME('mouse', sig, i).toLowerCase()}`)
-    else if (sim.hid === 'keyboard') { const k = '123456789abcdefghijklmnopqrstuvwxyz'[i % 35]; setTyped((t) => (t + k).slice(-24)); report(`key '${k}'`) }
+    else if (sim.hid === 'keyboard') {
+      const k = sim.labels?.[i] ?? '123456789abcdefghijklmnopqrstuvwxyz'[i % 35]
+      setTyped((t) => typeKey(t, k).slice(-32)); report(`key ${k.length === 1 ? `'${k.toLowerCase()}'` : k}`)
+    }
     else if (sim.hid === 'gamepad') report(`button ${i + 1}`)
     else {
       setLog((l) => [...l.slice(-7), `button ${i + 1} pressed`])
@@ -136,7 +148,7 @@ export function Simulator({ fw, spec }: { fw: Firmware; spec: Spec }) {
           {(sim.buttons.length > 0 || sim.encoders.length > 0) && (
             <div className="sim__buttons">
               {sim.buttons.map((b, i) => (
-                <button key={b} type="button" className="sim__btn" aria-pressed={pressed === i} onClick={() => press(i, b)}>{BUTTON_NAME(sim.hid, b, i)}</button>
+                <button key={b} type="button" className="sim__btn" aria-pressed={pressed === i} onClick={() => press(i, b)}>{BUTTON_NAME(sim.hid, b, i, sim.labels?.[i])}</button>
               ))}
               {sim.encoders.map((e) => (
                 <span key={e} className="sim__enc">

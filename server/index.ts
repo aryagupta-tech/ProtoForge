@@ -8,7 +8,9 @@ import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 import { catalog } from '@/lib/catalog'
-import { createProject, getProject, setProjectAnswers, setProjectCustom, setProjectEdit, type ProjectRow } from '@/lib/db'
+import { allOrders, createOrder, createProject, getProject, ordersFor, setProjectAnswers, setProjectCustom, setProjectEdit, type ProjectRow } from '@/lib/db'
+import { ORDER_STEPS, OrderRequest, quote } from '@/lib/orders'
+import type { Bom } from '@/lib/schemas'
 import { providersFromEnv } from '@/lib/llm'
 import { emit, hasRun, subscribe } from '@/lib/pipeline/bus'
 import { existsSync, readFileSync } from 'node:fs'
@@ -121,6 +123,59 @@ app.get('/projects', (c) => {
     return [{ id, name: spec?.name ?? p.prompt.slice(0, 40), summary: spec?.summary ?? '', status: p.status, created_at: p.created_at, edits: editsOf(p).length, unit_usd: bom?.tiers?.[0]?.per_unit_usd ?? bom?.grand_total_usd ?? null }]
   })
   return c.json({ projects: out })
+})
+
+/** Price to have N units made and shipped (estimate until the design review). */
+app.get('/projects/:id/quote', (c) => {
+  const id = c.req.param('id')
+  const bom = readArtifact<Bom>(id, 'bom')
+  if (!bom) return c.json({ error: 'the design is not finished yet' }, 409)
+  const qty = Math.min(1000, Math.max(1, Math.round(Number(c.req.query('qty') ?? 1)) || 1))
+  const parts = bom.lines.reduce((s, l) => s + l.refs.length, 0)
+  return c.json({ quote: quote(bom, qty, c.req.query('country') ?? '', parts), steps: ORDER_STEPS })
+})
+
+const orderHits = new Map<string, number[]>()
+/** Ask for a finished design to be manufactured and shipped. Records the request and an immutable snapshot of the package. */
+app.post('/projects/:id/orders', async (c) => {
+  const id = c.req.param('id')
+  const p = getProject(id)
+  if (!p) return c.json({ error: 'not found' }, 404)
+  if (p.status !== 'ok') return c.json({ error: 'Finish the design first: only a complete package can be manufactured.' }, 409)
+  const bom = readArtifact<Bom>(id, 'bom')
+  const pkg = readArtifact<{ zip: string }>(id, 'export')
+  const spec = readArtifact<{ name: string }>(id, 'spec')
+  if (!bom || !pkg || !spec) return c.json({ error: 'The manufacturing package is missing; rebuild the design.' }, 409)
+  const ip = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for') ?? 'local'
+  const recent = (orderHits.get(ip) ?? []).filter((t) => Date.now() - t < 3600_000)
+  if (recent.length >= 5) return c.json({ error: 'Too many orders from this connection in the last hour.' }, 429)
+  const body = OrderRequest.safeParse(await c.req.json().catch(() => null))
+  if (!body.success) return c.json({ error: body.error.issues.map((i) => `${i.path.join('.') || 'order'}: ${i.message}`).join('; ') }, 400)
+  const o = body.data
+  const parts = bom.lines.reduce((s, l) => s + l.refs.length, 0)
+  const q = quote(bom, o.qty, o.address.country, parts)
+  const orderId = `PF-${randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`
+  createOrder({
+    id: orderId, project_id: id, qty: o.qty,
+    contact: JSON.stringify({ name: o.name, email: o.email, phone: o.phone, address: o.address, notes: o.notes }),
+    quote: JSON.stringify(q),
+    snapshot: JSON.stringify({ name: spec.name, package_zip: pkg.zip, custom: JSON.parse(p.custom || '{}'), tiers: bom.tiers ?? [] }),
+  })
+  orderHits.set(ip, [...recent, Date.now()])
+  console.log(`[order] ${orderId} ${o.qty} x ${spec.name} (project ${id}) total ${q.total_usd} USD`)
+  return c.json({ order: { id: orderId, status: 'received', qty: o.qty, quote: q, created_at: Date.now() }, steps: ORDER_STEPS }, 201)
+})
+
+/** This design's orders, without contact details. */
+app.get('/projects/:id/orders', (c) => c.json({
+  orders: ordersFor(c.req.param('id')).map((o) => ({ id: o.id, status: o.status, qty: o.qty, total_usd: (JSON.parse(o.quote) as { total_usd: number }).total_usd, created_at: o.created_at })),
+}))
+
+/** Every order with contact details, for the maker. Needs ADMIN_TOKEN. */
+app.get('/orders', (c) => {
+  const token = process.env.ADMIN_TOKEN
+  if (!token || c.req.header('x-admin-token') !== token) return c.json({ error: 'not found' }, 404)
+  return c.json({ orders: allOrders().map((o) => ({ ...o, contact: JSON.parse(o.contact), quote: JSON.parse(o.quote), snapshot: JSON.parse(o.snapshot) })) })
 })
 
 const EditBody = z.object({ message: z.string().trim().min(3).max(500) })

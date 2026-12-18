@@ -28,6 +28,7 @@ export const Firmware = z.object({
     rules: z.array(z.object({ reading: z.string(), op: z.enum(['<', '>']), constant: z.string(), value: z.number(), source: z.string() })),
     motion_gated: z.boolean(),
     buttons: z.array(z.string()),
+    labels: z.array(z.string().nullable()).optional(),
     encoders: z.array(z.string()),
     outputs: z.array(z.string()),
     display: z.enum(['oled', 'tft']).nullable(),

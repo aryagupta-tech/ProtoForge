@@ -408,3 +408,28 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
   .view__sub--row { flex-wrap: wrap; }
   .notice { margin-top: var(--space-sm); }
 }
+
+/* Order: have the finished design made and shipped */
+.order { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-md); border-radius: var(--radius-well); background: var(--color-paper-2); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-strong); }
+.order__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
+.order__title { font-size: var(--text-md); }
+.order__lead, .order__note { font-size: var(--text-sm); color: var(--color-ink-2); }
+.order__note { color: var(--color-muted); }
+.order__mine { list-style: none; padding: 0; margin: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.order__form { display: flex; flex-direction: column; gap: var(--space-sm); }
+.order__qtyrow { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.order__quote { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: var(--space-sm); border-radius: var(--radius-control); background: var(--color-paper); }
+.order__quote > div { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); }
+.order__quote dt { color: var(--color-ink-2); }
+.order__quote dd { margin: 0; }
+.order__total { padding-top: var(--space-xs); margin-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); font-weight: 600; }
+.order__set { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); border: 0; padding: 0; margin: 0; min-width: 0; }
+.order__legend { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-xs); }
+.order__field { min-width: 0; }
+.order__field--wide { grid-column: 1 / -1; }
+.order__notes { resize: vertical; min-height: 3.2em; }
+.order__actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.order__done { display: flex; flex-direction: column; gap: var(--space-xs); }
+.order__ok { font-weight: 500; }
+.order__steps { margin: 0; padding-left: 1.2em; font-size: var(--text-sm); color: var(--color-ink-2); }
+@media (max-width: 480px) { .order__set { grid-template-columns: 1fr; } }
