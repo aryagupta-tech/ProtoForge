@@ -55,7 +55,7 @@ async function compileNow(files: { path: string; content: string }[], fqbn: stri
   const dir = mkdtempSync(join(tmpdir(), 'pf-fw-'))
   try {
     for (const f of files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), f.content) }
-    const r = await run(CLI(), ['compile', '--fqbn', fqbn, '--jobs', '1', '--warnings', 'none', join(dir, SKETCH)], Number(process.env.COMPILE_TIMEOUT_MS ?? 600_000))
+    const r = await run(CLI(), ['compile', '--fqbn', fqbn, '--jobs', '1', '--warnings', 'none', '--no-color', join(dir, SKETCH)], Number(process.env.COMPILE_TIMEOUT_MS ?? 600_000))
     const size = /Sketch uses (\d+) bytes \((\d+)%\)/.exec(r.out)
     return { ok: r.code === 0, available: true, ms: Date.now() - t, size: size ? `${(Number(size[1]) / 1024).toFixed(0)} KB, ${size[2]}% of flash` : null, log: r.out.split(dir).join('').slice(-6000) }
   } finally {

@@ -17,7 +17,7 @@ import type { Netlist, NetlistComponent, Part } from '@/lib/schemas'
 
 export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow3: 3, pinrow4: 4, pinrow5: 5, pinrow7: 7, dfn4: 4, soic8: 8, msop8: 8, tssop16: 16 }
 /** Footprint-generator strings with datasheet land patterns (wired by pad number in the worker). */
-export const REAL_FOOTPRINT = /^(qfn\d+_|dfn\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$)/
+export const REAL_FOOTPRINT = /^(qfn\d+_|dfn\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$|sot223$)/
 /** Land patterns the worker draws itself from the datasheet (not approximations). */
 export const DRAWN_FOOTPRINTS = new Set(['custom:mx_switch'])
 export const MARGIN = 6 // keeps parts clear of the M3 holes in the corners

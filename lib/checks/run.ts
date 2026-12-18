@@ -57,7 +57,10 @@ export function runChecks(i: ChecksInput): R[] {
     const pass = total <= src * 0.8
     out.push(pass
       ? ok('power.source_budget', 'checks', `USB draw worst case ${total.toFixed(0)} mA of ${src} mA available without USB-PD (${Math.round((total / src) * 100)}%)`)
-      : bad('power.source_budget', 'checks', total > src ? 'error' : 'warn', `USB draw worst case ${total.toFixed(0)} mA is ${Math.round((total / src) * 100)}% of the ${src} mA a default USB source guarantees${total > src ? '' : ': inside the limit, under the 20% margin, and only if every load peaks at once'}`, 'Limit LED brightness in firmware, or negotiate more current with USB-PD.'))
+      // USB-C chargers and most USB-C ports offer 1.5 A or more to a sink with 5.1 kOhm CC pull-downs; only a bare USB 2.0 port stops at 500 mA.
+      : bad('power.source_budget', 'checks', total > 1500 ? 'error' : 'warn', total > 1500
+        ? `USB draw worst case ${total.toFixed(0)} mA is more than the 1.5 A a USB-C charger offers without USB-PD`
+        : `USB draw worst case ${total.toFixed(0)} mA: fine on a USB-C charger or port (1.5 A); an old 500 mA USB 2.0 port may brown out if every load peaks at once`, 'Limit LED brightness in firmware, or negotiate more current with USB-PD.'))
   }
   if (i.spec.power.source === 'coin_cell') out.push(bad('power.source', 'checks', 'error', 'The spec asks for coin-cell power, which cannot supply the MCU', 'Use a LiPo cell or USB-C power.'))
 

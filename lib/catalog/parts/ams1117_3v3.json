@@ -1,0 +1,106 @@
+{
+  "id": "ams1117_3v3",
+  "mpn": "AMS1117-3.3",
+  "manufacturer": "Advanced Monolithic Systems",
+  "lcsc": null,
+  "category": "regulator",
+  "capability_tags": [
+    "regulator_3v3",
+    "ldo"
+  ],
+  "description": "3.3 V linear regulator, 1 A, SOT-223: for USB-powered devices whose 3.3 V loads (Wi-Fi peaks, sensors) exceed a 600 mA regulator",
+  "footprint": "sot223",
+  "pins": [
+    {
+      "name": "GND",
+      "number": "1",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null
+    },
+    {
+      "name": "VOUT",
+      "number": "2",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "VIN",
+      "number": "3",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS"
+    },
+    {
+      "name": "TAB",
+      "number": "4",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "3V3"
+    }
+  ],
+  "supply_voltage_min": 4.5,
+  "supply_voltage_max": 15,
+  "logic_voltage": null,
+  "current_typ_mA": 5,
+  "current_max_mA": 10,
+  "output_current_max_mA": 1000,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 6.5,
+    "w": 7.0,
+    "h": 1.6
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.08
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.05
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-18",
+  "datasheet_url": "http://www.advanced-monolithic.com/pdf/ds1117.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "input capacitor per datasheet",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    },
+    {
+      "catalog_id": "cap_10uf_0603",
+      "qty": 1,
+      "purpose": "output capacitor for stability per datasheet",
+      "nets": {
+        "1": "3V3",
+        "2": "GND"
+      }
+    }
+  ],
+  "notes": "Dropout about 1.1 V, so it needs the 5 V USB input (not a LiPo cell). The tab is VOUT. Quiescent current ~5 mA: not for battery devices. Widely stocked (LCSC lists it as a basic part).",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "price_usd"
+  ],
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.6
+  },
+  "mcu_signal": null
+}

@@ -56,7 +56,15 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
     add('usb_c_16p', 'power input', spec.power.source === 'lipo' ? 'USB-C input charges the LiPo cell' : 'USB-C power input (spec: USB-C powered)', 'rule')
     if (spec.power.source === 'lipo')
       add('mcp73831', 'LiPo charger', 'Charges the 500 mAh cell from USB-C at ~500 mA; the device runs from the cell', 'rule')
-    add('ap2112k_3v3', '3.3 V regulator', spec.power.source === 'lipo' ? 'VBAT 3.7-4.2 V -> 3.3 V rail; 250 mV dropout' : 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
+    // Worst-case 3.3 V load: every part at its peak (the MCU's radio only when the spec uses one).
+    const mcuP = getPart(mcuId)
+    const on3v3 = (p: Part) => p.pins.some((pin) => pin.functions.includes('power') && (pin.voltage_domain === '3V3' || pin.net === '3V3'))
+    const load = (spec.connectivity !== 'none' ? mcuP.current_max_mA ?? 0 : mcuP.current_typ_mA ?? 0)
+      + choice.choices.reduce((s, c) => { const p = getPart(c.catalog_id); return s + (on3v3(p) && p.category !== 'led' ? (p.current_max_mA ?? 0) * c.qty : 0) }, 0)
+    if (spec.power.source !== 'lipo' && load > 600 * 0.8)
+      add('ams1117_3v3', '3.3 V regulator', `VBUS 5 V -> 3.3 V rail: worst-case load ${Math.round(load)} mA needs the 1 A regulator`, 'rule')
+    else
+      add('ap2112k_3v3', '3.3 V regulator', spec.power.source === 'lipo' ? 'VBAT 3.7-4.2 V -> 3.3 V rail; 250 mV dropout' : 'VBUS 5 V -> 3.3 V rail for MCU and sensors; 600 mA rating', 'rule')
   }
   const removed: string[] = []
   const keyboard = choice.choices.some((c) => getPart(c.catalog_id).capability_tags.includes('key_switch'))
