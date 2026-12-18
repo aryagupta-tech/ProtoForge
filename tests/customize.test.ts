@@ -69,3 +69,14 @@ describe('alarmRules', () => {
     expect(rules.map((r) => `${r.reading} ${r.op} ${r.value}`)).toEqual(['co2ppm > 1000', 'soilPercent < 30', 'distanceMM < 300'])
   })
 })
+
+describe('replacements suit the product', () => {
+  const ids = (form: Spec['form_factor'], role: string) => choicesFor(role, { ...spec, form_factor: form }).map((p) => p.id)
+  it('offers key switches on a keyboard, mouse switches on a mouse and plain buttons elsewhere', () => {
+    expect(ids('keypad', 'button_input')).toEqual(['kailh_hotswap_mx'])
+    expect(ids('mouse', 'button_input')).toEqual(['mouse_switch_d2fc'])
+    expect(ids('tag', 'button_input')).toEqual(['tact_switch_6x6'])
+    expect(ids('keypad', 'rgb_led')).toEqual(['ws2812b_2020'])
+    expect(ids('box', 'rgb_led')).toContain('ws2812b_5050')
+  })
+})

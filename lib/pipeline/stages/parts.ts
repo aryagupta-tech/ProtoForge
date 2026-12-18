@@ -72,7 +72,7 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
 
 export const partsStage: Stage<PartsInput, PartSelection> = {
   id: 'parts',
-  version: 14,
+  version: 15,
   async run({ spec, previous }, ctx) {
     const unmet: PartSelection['unmet'] = []
 

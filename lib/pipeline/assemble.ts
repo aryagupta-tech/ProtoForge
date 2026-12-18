@@ -20,7 +20,17 @@ const roleOf = (c: PartChoiceLLM['choices'][number]) => c.functions.join(' + ')
 export function choicesFor(role: string, spec: Spec): Part[] {
   if (role === 'mcu') { const m = mcuCandidates(spec); return m.length ? m : mcuCandidates(spec.connectivity) }
   const fns = role.split(' + ')
-  return usableParts().filter((p) => p.category !== 'mcu' && fns.every((f) => p.capability_tags.includes(f)))
+  const all = usableParts().filter((p) => p.category !== 'mcu' && fns.every((f) => p.capability_tags.includes(f)))
+  // Only parts that suit this product: key switches on a keyboard, mouse switches on a mouse,
+  // plain buttons elsewhere; a keyboard's LEDs are the small ones that sit under each switch.
+  const has = (p: Part, t: string) => p.capability_tags.includes(t)
+  let fit = all
+  if (fns.includes('button_input'))
+    fit = spec.form_factor === 'keypad' ? all.filter((p) => has(p, 'key_switch'))
+      : spec.form_factor === 'mouse' ? all.filter((p) => has(p, 'mouse_click'))
+      : all.filter((p) => !has(p, 'key_switch') && !has(p, 'mouse_click') && !has(p, 'side_button'))
+  else if (fns.includes('rgb_led') && spec.form_factor === 'keypad') fit = all.filter((p) => has(p, 'under_key'))
+  return fit.length ? fit : all
 }
 
 export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customization['parts'] = {}): Pick<PartSelection, 'parts' | 'options'> & { removed: string[] } {
@@ -45,7 +55,7 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
     if (!(role in custom)) return { id: modelId, user: false }
     const want = custom[role]
     if (want === null) return { id: null, user: true }
-    const ok = choicesFor(role, spec).some((p) => p.id === want)
+    const ok = want === modelId || choicesFor(role, spec).some((p) => p.id === want)
     return ok ? { id: want, user: want !== modelId } : { id: modelId, user: false }
   }
 
@@ -126,7 +136,8 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
     const cur = role in custom ? custom[role] : modelId
     return {
       role, current: cur ?? null, model_pick: modelId, removable,
-      choices: choicesFor(role, spec).map((p) => ({ id: p.id, mpn: p.mpn, description: p.description, unit_usd: p.price_usd[0].unit_usd, verified: p.verified })),
+      // The model's own pick always stays on the list, even when it is not the usual part for this product.
+      choices: [...new Map([...(role === 'mcu' ? [] : [getPart(modelId)]), ...choicesFor(role, spec)].map((p) => [p.id, p])).values()].map((p) => ({ id: p.id, mpn: p.mpn, description: p.description, unit_usd: p.price_usd[0].unit_usd, verified: p.verified })),
     }
   }
   const options = [option('mcu', choice.mcu.catalog_id, false), ...choice.choices.map((c) => option(roleOf(c), c.catalog_id, true))]

@@ -60,6 +60,21 @@ describe('case shapes', () => {
     }
   }
 
+  it('fits a tiny board and a large one in every soft shape, quickly', async () => {
+    const scale = (k: number) => ({
+      ...board, outline: { width: 60 * k, height: 36 * k },
+      mounting_holes: board.mounting_holes.map((h) => ({ ...h, center: { x: h.center.x * k, y: h.center.y * k } })),
+      components: board.components.map((c) => ({ ...c, center: { x: c.center.x * k, y: c.center.y * k }, size: { w: Math.min(c.size.w, 60 * k / 3), h: Math.min(c.size.h, 36 * k / 3) } })),
+      edge_features: board.edge_features.map((f) => ({ ...f, center: { x: f.center.x * k, y: f.center.y * k } })),
+    }) as BoardGeometry
+    for (const k of [0.45, 3]) for (const shape of ['pebble', 'puck', 'capsule'] as const) {
+      const t = Date.now()
+      const r = await generateEnclosure(scale(k), { ...DEFAULT_PARAMS, shape })
+      expect(r.fit.filter((f) => !f.passed).map((f) => `${k} ${shape} ${f.id}: ${f.message}`)).toEqual([])
+      expect(Date.now() - t).toBeLessThan(5000)
+    }
+  })
+
   it('makes a near-square board a round puck', async () => {
     const sq = { ...board, outline: { width: 36, height: 34 }, components: board.components.filter((c) => c.ref !== 'U1') } as BoardGeometry
     const r = await generateEnclosure(sq, { ...DEFAULT_PARAMS, shape: 'puck' })
