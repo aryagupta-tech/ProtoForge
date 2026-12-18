@@ -286,7 +286,7 @@ app.post('/projects/:id/assist', async (c) => {
       const gen = streamText({ system: assistPrompt(), user, log, signal: ac.signal })
       for (;;) {
         const r = await gen.next()
-        if (r.done) { source = `${r.value.provider}:${r.value.model}`; break }
+        if (r.done) { source = `${r.value.provider}:${r.value.model}`; if (r.value.finish !== 'stop') log(`stream ended: ${r.value.finish}`); break }
         text += r.value
         await out.write(r.value)
       }

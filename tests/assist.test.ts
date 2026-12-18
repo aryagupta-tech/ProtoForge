@@ -57,6 +57,9 @@ describe('design assistant (OpenUI)', () => {
     expect(checkAnswer('root = Answer("x", [Chart("a")])').ok).toBe(false)
     expect(checkAnswer('root = Answer("x", [PartSwap("mcu")])').ok).toBe(false)
     expect(checkAnswer('root = Answer("x", [])').ok).toBe(false)
+    // cut off mid-stream: parses, but must not count as an answer
+    expect(checkAnswer('root = Answer("x", [a, b])\na = Text("hi")\nb = Section("C", [o])\no = ColorPick("grad:#1a2a6c>#2193b0>#6dd5').ok).toBe(false)
+    expect(checkAnswer('root = Answer("x", [a, b])\na = Text("hi")').ok).toBe(false)
     expect(checkAnswer('```openui\nroot = Answer("x", [t])\nt = Text("hi")\n```').ok).toBe(true)
     expect(stripFences('```\nroot = A()\n```')).toBe('root = A()')
   })
@@ -92,7 +95,7 @@ async function drain(g: AsyncGenerator<string, { provider: string; model: string
 describe('streamText', () => {
   it('streams deltas from the first provider', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => sse(['root = ', 'Answer("a", [])'])))
-    expect(await drain(streamText({ system: 's', user: 'u', providers }))).toEqual({ text: 'root = Answer("a", [])', provider: 'nexus', model: 'm1' })
+    expect(await drain(streamText({ system: 's', user: 'u', providers }))).toMatchObject({ text: 'root = Answer("a", [])', provider: 'nexus', model: 'm1' })
   })
 
   it('moves to the next provider when one fails before sending text', async () => {

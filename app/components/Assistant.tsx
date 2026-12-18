@@ -176,6 +176,7 @@ export function Assistant({ projectId, form, options, params, custom, shape, bus
   const [pending, setPending] = useState<string | null>(null)
   const [applied, setApplied] = useState<Set<string>>(new Set())
   const [note, setNote] = useState<string | null>(null)
+  const [cut, setCut] = useState(false)
   const abort = useRef<AbortController | null>(null)
   useEffect(() => () => abort.current?.abort(), [])
   useEffect(() => { abort.current?.abort(); setResponse(null); setAsked(null); setApplied(new Set()) }, [projectId])
@@ -254,9 +255,11 @@ export function Assistant({ projectId, form, options, params, custom, shape, bus
       {asked && streaming && !response && <p className="ai__wait" aria-live="polite"><span className="pulse" aria-hidden="true" /> Reading the design</p>}
       <Ctx.Provider value={{ form: form ?? 'box', options, params, custom, shape, busy, pending, applied }}>
         <div aria-live="polite" aria-busy={streaming}>
-          {response ? <Renderer response={response} library={library} isStreaming={streaming} onAction={(e) => void act(e)} /> : null}
+          {response ? <Renderer response={response} library={library} isStreaming={streaming} onAction={(e) => void act(e)}
+            onParseResult={(r) => setCut(!!r && (r.meta.incomplete || r.meta.unresolved.length > 0))} /> : null}
         </div>
       </Ctx.Provider>
+      {cut && !streaming && response && <p className="help" role="status">The answer was cut off. Ask again for the full list.</p>}
       {note && !error && <p className="help" role="status">{note}</p>}
       {busy && asked && !streaming && <p className="help">Controls unlock when the rebuild finishes.</p>}
       {error && <p className="help help--error" role="alert">{error}</p>}

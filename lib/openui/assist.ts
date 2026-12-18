@@ -177,6 +177,9 @@ export function checkAnswer(text: string): { ok: boolean; errors: string[]; bloc
   const r = parser().parse(stripFences(text))
   const errors = r.meta.errors.map((e) => e.message)
   if (!r.root) errors.unshift('no `root = Answer(...)` statement')
+  // A cut-off answer still parses (missing references are dropped), so reject it here.
+  if (r.meta.incomplete) errors.push('the answer was cut off mid-statement')
+  if (r.meta.unresolved.length) errors.push(`undefined names: ${r.meta.unresolved.join(', ')}`)
   const blocks = Array.isArray((r.root?.props as { children?: unknown[] })?.children) ? (r.root!.props as { children: unknown[] }).children.length : 0
   if (r.root && !blocks) errors.push('the answer has no blocks')
   return { ok: !errors.length, errors, blocks }

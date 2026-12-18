@@ -294,7 +294,7 @@ export interface StreamOptions {
  * fails before sending any text is skipped for the next; once text has flowed, a failure
  * is thrown so the caller can finish the answer another way.
  */
-export async function* streamText(o: StreamOptions): AsyncGenerator<string, { provider: string; model: string }> {
+export async function* streamText(o: StreamOptions): AsyncGenerator<string, { provider: string; model: string; finish: string }> {
   const log = o.log ?? (() => {})
   const providers = o.providers ?? providersFromEnv()
   const failures: string[] = []
@@ -306,7 +306,7 @@ export async function* streamText(o: StreamOptions): AsyncGenerator<string, { pr
         method: 'POST',
         headers: { Authorization: `Bearer ${p.apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: p.model, stream: true, temperature: 0.3, max_tokens: o.maxTokens ?? 1800,
+          model: p.model, stream: true, temperature: 0.3, max_tokens: o.maxTokens ?? 4000,
           messages: [{ role: 'system', content: o.system }, { role: 'user', content: o.user }],
         }),
         signal: o.signal ? AbortSignal.any([o.signal, AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS ?? 90_000))]) : AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS ?? 90_000)),
@@ -315,6 +315,7 @@ export async function* streamText(o: StreamOptions): AsyncGenerator<string, { pr
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
       let buf = ''
       let model = p.model
+      let finish = 'unknown'
       for (;;) {
         const { value, done } = await reader.read()
         if (done) break
@@ -325,15 +326,16 @@ export async function* streamText(o: StreamOptions): AsyncGenerator<string, { pr
           buf = buf.slice(nl + 1)
           if (!line.startsWith('data:')) continue
           const data = line.slice(5).trim()
-          if (data === '[DONE]') return { provider: p.id, model }
-          let d: { model?: string; choices?: { delta?: { content?: string | null } }[] }
+          if (data === '[DONE]') return { provider: p.id, model, finish }
+          let d: { model?: string; choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[] }
           try { d = JSON.parse(data) } catch { continue }
           if (d.model) model = d.model
+          if (d.choices?.[0]?.finish_reason) finish = d.choices[0].finish_reason
           const text = d.choices?.[0]?.delta?.content
           if (text) { sent = true; yield text }
         }
       }
-      return { provider: p.id, model }
+      return { provider: p.id, model, finish: finish === 'unknown' ? 'disconnected' : finish }
     } catch (e) {
       if (sent || o.signal?.aborted) throw e
       failures.push((e as Error).message)
