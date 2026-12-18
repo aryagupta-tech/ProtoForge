@@ -519,10 +519,17 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .cpick__x { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--color-paper-3); color: var(--color-ink); font-size: 13px; line-height: 1; cursor: pointer; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-strong); }
 
 /* ---- case shape tiles ---- */
-.shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: var(--space-xs); }
+.shapes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3xs); }
 .shapes__btn { display: grid; justify-items: center; gap: 2px; padding: var(--space-xs) 4px; border: 0; border-radius: var(--radius-control); background: var(--color-paper); color: var(--color-ink-2); font-size: var(--text-xs); cursor: pointer; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
-.shapes__btn svg { width: 36px; height: 25px; }
+.shapes__btn svg { width: 100%; max-width: 36px; height: 25px; }
+.shapes__btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .shapes__btn path { fill: none; stroke: currentColor; stroke-width: 1.6; }
 @media (hover: hover) { .shapes__btn:hover { color: var(--color-ink); background: var(--color-paper-3); } }
 .shapes__btn[aria-checked="true"] { color: var(--color-ink); background: var(--color-paper-3); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .shapes__btn[aria-checked="true"] path { fill: color-mix(in oklab, var(--color-accent) 22%, transparent); }
+@media (max-width: 560px) {
+  .pcard { padding: var(--space-sm); }
+  .pcard__alts li { grid-template-columns: 1fr auto; }
+  .pcard__alts li > div { grid-column: 1 / -1; }
+}
+.view__layers { align-self: flex-start; margin-bottom: var(--space-xs); }

@@ -6,7 +6,7 @@
  * "grad:#a>#b[>#c...]" (see lib/schemas/custom.ts).
  */
 import { useEffect, useState } from 'react'
-import { FILAMENTS, GRADIENTS, caseColorName, caseStops, type Filament } from '@/lib/schemas'
+import { FILAMENTS, GRADIENTS, caseStops, type Filament } from '@/lib/schemas'
 
 const css = (stops: string[]) => stops.length === 1 ? stops[0] : `linear-gradient(90deg, ${stops.join(', ')})`
 
@@ -28,6 +28,15 @@ function hslToHex(h: number, s: number, l: number): string {
   return '#' + [f(0), f(8), f(4)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')
 }
 
+/** Short label: a filament name, a hex, a preset gradient's name, or "Gradient, 3 colours". */
+function label(v: string) {
+  const preset = Object.entries(GRADIENTS).find(([, g]) => g === v)?.[0]
+  if (preset) return `${preset[0].toUpperCase()}${preset.slice(1)} gradient`
+  const s = caseStops(v)
+  if (s.length > 1) return `Gradient, ${s.length} colours`
+  return v in FILAMENTS ? v[0].toUpperCase() + v.slice(1) : s[0]
+}
+
 export function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const stops = caseStops(value)
   const [mode, setMode] = useState<'solid' | 'gradient'>(stops.length > 1 ? 'gradient' : 'solid')
@@ -39,7 +48,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (v: 
     <div className="cpick">
       <div className="cpick__head">
         <span className="cpick__preview" style={{ background: css(stops) }} aria-hidden="true" />
-        <span className="cpick__name">{caseColorName(value)}</span>
+        <span className="cpick__name">{label(value)}</span>
         <div className="seg seg--small" role="radiogroup" aria-label="Colour type">
           {(['solid', 'gradient'] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className="seg__btn"

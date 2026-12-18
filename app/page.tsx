@@ -402,7 +402,7 @@ function BoardViews({ pcb, maskHex, projectId, netlist, selection, bom, busy, th
       </div>
       {mode === 'gerbers' && <GerberView projectId={projectId} />}
       {mode === 'drawing' && pcb.copper && (
-        <div className="view__sub seg seg--small" role="radiogroup" aria-label="Copper layers">
+        <div className="seg seg--small view__layers" role="radiogroup" aria-label="Copper layers">
           {([['both', 'Both layers'], ['top', 'Top'], ['bottom', 'Bottom'], ['none', 'Parts only']] as const).map(([v, l]) => (
             <button key={v} type="button" role="radio" aria-checked={layers === v} className="seg__btn" onClick={() => setLayers(v)}>{l}</button>
           ))}

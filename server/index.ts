@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { getBlob } from '@/lib/blobs'
 import { customFromEdit, editSpec, specDiff } from '@/lib/pipeline/edit'
 import { artifactPath, replayFromDisk, runPipeline, type RunOptions } from '@/lib/pipeline/orchestrator'
-import { Customization, PartChoiceLLM, Spec, STAGES, caseColorName, isCaseColor, type StageEvent, type StageId } from '@/lib/schemas'
+import { Customization, PartChoiceLLM, Spec, STAGES, caseColorName, isCaseColor, type PartSelection, type StageEvent, type StageId } from '@/lib/schemas'
 
 interface EditRecord { message: string; changes: string[]; diff: string[]; at: number; previous: unknown }
 
@@ -234,6 +234,14 @@ app.post('/projects/:id/customize', async (c) => {
   const raw = (await c.req.json().catch(() => null)) as { custom?: unknown } | null
   const body = Customization.safeParse(raw?.custom)
   if (!body.success) return c.json({ error: body.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }, 400)
+  if (p.status === 'running') return c.json({ error: 'the design is still building; try again when it finishes' }, 409)
+  // A part swap must name a role this design has and a catalog part that does that job.
+  const options = readArtifact<PartSelection>(p.id, 'parts')?.options
+  if (options) for (const [role, id] of Object.entries(body.data.parts)) {
+    const o = options.find((x) => x.role === role)
+    if (!o) return c.json({ error: `parts.${role}: this design has no part for that job` }, 400)
+    if (id === null ? !o.removable : !o.choices.some((ch) => ch.id === id)) return c.json({ error: `parts.${role}: ${id === null ? 'this part cannot be left out' : `${id} cannot do this job`}` }, 400)
+  }
   setProjectCustom(p.id, body.data)
   void runPipeline(p.id, { prompt: p.prompt, answers: JSON.parse(p.answers) }, body.data, runOptions(p))
   return c.json({ ok: true, custom: body.data })
