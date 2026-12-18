@@ -102,6 +102,19 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
       add('diode_1n4148w', `matrix diode (${k.ref})`, `Key matrix: stops ghosting when several keys are held`, 'rule', k.ref, { '2': '$D', '1': `ROW_${pos.row + 1}` })
     })
   }
+  // 5 V addressable LEDs need 0.7 x VDD = 3.5 V on DIN and a 3.3 V GPIO is below that:
+  // a 5 V buffer with TTL inputs (2.0 V threshold) between the MCU and the first LED fixes it.
+  const chainHead = parts.find((p) => { const q = getPart(p.catalog_id); return !p.parent && !!q.mcu_signal?.chain && (q.logic_voltage ?? 0) > 3.6 })
+  if (chainHead) {
+    const q = getPart(chainHead.catalog_id)
+    const onCell = spec.power.source === 'lipo' && (q.supply_voltage_min ?? 9) <= 3.5
+    const din = q.pins.find((pin) => pin.functions.includes('data_in'))
+    if (!onCell && din) {
+      const sig = q.mcu_signal!.name
+      chainHead.nets = { ...(chainHead.nets ?? {}), [din.number]: `${sig}_5V` }
+      add('sn74ahct1g125', 'LED data level shifter', `${q.mpn} needs 3.5 V on DIN at 5 V; this buffer lifts the 3.3 V GPIO signal to 5 V`, 'rule', null, { '2': sig, '4': `${sig}_5V` })
+    }
+  }
   const i2cDevices = parts.filter((p) => getPart(p.catalog_id).i2c_addresses.length > 0)
   if (i2cDevices.length) {
     const why = `I2C bus with ${i2cDevices.length} device${i2cDevices.length === 1 ? '' : 's'} needs pull-ups`

@@ -43,7 +43,7 @@ export function signalsFor(sel: PartSelection): Signal[] {
     const sig = getPart(p.catalog_id).mcu_signal
     if (!sig || p.parent) continue
     // Rewired into the matrix: no pin of its own.
-    if (p.nets && !Object.values(p.nets).some((n) => n.startsWith('$SIG'))) continue
+    if (p.nets && Object.values(p.nets).some((n) => /^(ROW|COL)_\d+$/.test(n)) && !Object.values(p.nets).some((n) => n.startsWith('$SIG'))) continue
     if (sig.chain && byName.has(sig.name)) continue
     byName.set(sig.name, [...(byName.get(sig.name) ?? []), p.ref])
   }
@@ -89,7 +89,7 @@ export function assignByRule(signals: Signal[], mcu: Part) {
 
 export const netlistStage: Stage<PartSelection, Netlist> = {
   id: 'netlist',
-  version: 8,
+  version: 9,
   async run(sel, ctx) {
     const mcuSel = sel.parts.find((p) => getPart(p.catalog_id).category === 'mcu')
     if (!mcuSel) throw new Error('No MCU in the part selection')

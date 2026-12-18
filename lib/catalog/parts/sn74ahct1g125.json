@@ -1,0 +1,107 @@
+{
+  "id": "sn74ahct1g125",
+  "mpn": "SN74AHCT1G125DBVR",
+  "manufacturer": "Texas Instruments",
+  "lcsc": null,
+  "category": "driver",
+  "capability_tags": [
+    "level_shifter"
+  ],
+  "description": "Single buffer with TTL inputs, SOT-23-5: run from 5 V, it turns a 3.3 V GPIO into a clean 5 V data line for addressable LEDs",
+  "footprint": "sot23_5",
+  "pins": [
+    {
+      "name": "OE",
+      "number": "1",
+      "functions": [
+        "enable"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "GND"
+    },
+    {
+      "name": "A",
+      "number": "2",
+      "functions": [
+        "data_in"
+      ],
+      "voltage_domain": "3V3"
+    },
+    {
+      "name": "GND",
+      "number": "3",
+      "functions": [
+        "ground"
+      ],
+      "voltage_domain": null,
+      "net": "GND"
+    },
+    {
+      "name": "Y",
+      "number": "4",
+      "functions": [
+        "data_out"
+      ],
+      "voltage_domain": "VBUS"
+    },
+    {
+      "name": "VCC",
+      "number": "5",
+      "functions": [
+        "power"
+      ],
+      "voltage_domain": "VBUS",
+      "net": "VBUS"
+    }
+  ],
+  "supply_voltage_min": 4.5,
+  "supply_voltage_max": 5.5,
+  "logic_voltage": null,
+  "current_typ_mA": 0.01,
+  "current_max_mA": 8,
+  "output_current_max_mA": 8,
+  "i2c_addresses": [],
+  "dimensions_mm": {
+    "l": 2.9,
+    "w": 2.8,
+    "h": 1.2
+  },
+  "value": null,
+  "price_usd": [
+    {
+      "qty": 1,
+      "unit_usd": 0.1
+    },
+    {
+      "qty": 100,
+      "unit_usd": 0.05
+    }
+  ],
+  "price_source": "UNVERIFIED estimate - confirm on LCSC",
+  "price_date": "2026-12-18",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
+  "arduino_library": null,
+  "support_parts": [
+    {
+      "catalog_id": "cap_100nf_0603",
+      "qty": 1,
+      "purpose": "VCC decoupling per datasheet",
+      "nets": {
+        "1": "VBUS",
+        "2": "GND"
+      }
+    }
+  ],
+  "notes": "TTL input threshold 2.0 V at VCC 5 V, so a 3.3 V GPIO drives it in spec; output swings to 5 V for the WS2812B DIN (needs 0.7 x VDD = 3.5 V). OE is active low and tied to GND.",
+  "verified": false,
+  "verify_todo": [
+    "lcsc",
+    "price_usd"
+  ],
+  "mcu_signal": null,
+  "mech": {
+    "feature": null,
+    "edge": null,
+    "mount_height_mm": 1.2
+  }
+}

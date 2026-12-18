@@ -150,6 +150,9 @@ export function runChecks(i: ChecksInput): R[] {
       const onCell = c.pins.some((pin) => pin.net === 'VBAT')
       const vih = 0.7 * (onCell ? 4.2 : p.logic_voltage)
       if (driven && vih > 3.3) out.push(bad('levels.mismatch', 'checks', 'warn', `${c.ref} (${p.mpn}) runs at ${p.logic_voltage} V logic but its data input is driven by a 3.3 V GPIO: below its ${vih.toFixed(1)} V input threshold`, 'Add a 74AHCT1G125 level shifter, or power the LEDs from about 3.7 V.'))
+      else if (!driven && c.pins.some((pin) => pin.net && p.pins.find((q) => q.number === pin.number)?.functions.includes('data_in')
+        && comps.some((k) => getPart(k.catalog_id).capability_tags.includes('level_shifter') && k.pins.some((x) => x.name === 'Y' && x.net === pin.net))))
+        out.push(ok('levels.shifted', 'checks', `${c.ref} (${p.mpn}) data input is driven at 5 V by the level-shifting buffer, above its ${vih.toFixed(1)} V threshold`))
       else if (driven && onCell) out.push(ok('levels.cell', 'checks', `${c.ref} runs from the cell (3.5-4.2 V), so its input threshold is at most ${vih.toFixed(1)} V and the 3.3 V GPIO drives it in spec`))
     }
   }

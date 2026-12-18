@@ -101,6 +101,13 @@ describe('keyboards', () => {
     expect(sigs.filter((x) => /^ROW_/.test(x))).toHaveLength(5)
     expect(sigs.filter((x) => /^COL_/.test(x))).toHaveLength(14)
     expect(sigs.some((x) => /^KEY_/.test(x))).toBe(false)
+    // The 3.3 V GPIO drives a 5 V buffer, and the buffer drives the first LED at 5 V.
+    expect(sigs).toContain('LED_DATA')
+    const buf = net.components.find((c) => c.catalog_id === 'sn74ahct1g125')!
+    expect(buf.pins.find((p) => p.name === 'A')!.net).toBe('LED_DATA')
+    const head = net.components.find((c) => c.catalog_id === 'ws2812b_2020')!
+    expect(head.pins.find((p) => p.name === 'DIN')!.net).toBe('LED_DATA_5V')
+    expect(buf.pins.find((p) => p.name === 'Y')!.net).toBe('LED_DATA_5V')
     const pl = place(net)
     expect(pl.layout).toBe('keyboard')
     const keys = pl.parts.filter((p) => p.role === 'key').sort((a, b) => a.x - b.x || a.y - b.y)
