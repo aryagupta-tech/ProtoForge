@@ -89,9 +89,9 @@ export function buildSteps(spec: Spec, netlist: Netlist, pcb: Pick<PcbArtifact, 
     {
       title: 'Close it',
       body: shape === 'mouse'
-        ? `Check that the two click tongues of the shell rest on ${list(clicks.slice(0, 2).map((c) => c.ref)) || 'the click switches'} and the wheel sits in its slot, then press the shell down until the lip clicks into the groove.`
+        ? `${(enclosure.printed ?? []).some((p) => p.kind === 'side_cap') ? 'Slide the printed thumb buttons into their side openings from inside. ' : ''}Check that the two click panels of the shell rest on ${list(clicks.slice(0, 2).map((c) => c.ref)) || 'the click switches'} and the wheel sits in its slot, then press the shell down until the lip clicks into the groove.`
         : keys.length
-        ? `Clip the ${keys.length} key switches through the lid plate, press the lid on until it clicks, then push the switch pins into their hot-swap sockets and add the keycaps.`
+        ? `Clip the ${keys.length} MX switches into the plate${pcb.board.edge_features.some((f) => (f.key_u ?? 1) >= 2) ? ' (the stabilizers for the long keys go in first)' : ''}, lower the plate so every switch's pins pass through the board, solder them from below, then press the plate onto the rim and add the keycaps.`
         : 'Press the lid down until the lip clicks into the groove all the way round. To open it again, lever it up gently at a short side.',
       refs: [], highlight: ['lid'], explode: 0.15, lid: true,
     },

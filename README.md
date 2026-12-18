@@ -4,7 +4,7 @@
 
 > "A desk sensor that shows temperature and humidity on a small screen, beeps if CO2 goes above 1000 ppm, and runs off USB-C."
 
-ProtoForge turns that into a structured spec, real orderable parts with rationale, a schematic, a routed PCB with Gerbers, compiling firmware, and a 3D-printable enclosure generated from the actual board geometry. Every design is checked by deterministic electrical and mechanical validation.
+ProtoForge turns that into a structured spec, real orderable parts with rationale, a schematic, a routed PCB with Gerbers, compiling firmware, and a 3D-printable enclosure generated from the actual board geometry. Every design is checked by deterministic electrical and mechanical validation, and a finished design can be ordered: made, tested and shipped to the customer's address.
 
 Built solo for the [Fireworks Ultra-fast Buildathon](https://ultra-fast-buildathon.fireworks.ai/) (Dec 14–20, 2026).
 
@@ -15,13 +15,14 @@ From one sentence (a gaming mouse, a macro pad, a game controller, a TV remote, 
 | Output | How |
 |---|---|
 | Spec | Nexus model, schema-validated with a repair loop; 37 device functions incl. USB/Bluetooth mouse, keyboard and gamepad |
-| Parts | Nexus picks only from a 71-part catalog (ESP32-C3/C6/S3, RP2040, nRF52840, sensors, HID inputs, displays, motors, IR, audio, storage); power path and datasheet support parts added by rules |
+| Parts | Nexus picks only from a 74-part catalog (ESP32-C3/C6/S3, RP2040, nRF52840, sensors, HID inputs, displays, motors, IR, audio, storage); power path (a 600 mA or 1 A regulator, sized to the worst-case load) and datasheet support parts added by rules |
 | Netlist | Nexus assigns pins (I2C, SPI, ADC, PWM aware); nets built from catalog wiring rules |
-| Board | tscircuit placement + autorouting, 2 layers, Gerbers, drill, pick-and-place; real land patterns where known |
-| Case | manifold-3d CSG: box, rounded or mouse shell, cut-outs for every connector, key, knob, lens and grille; wall or strap mounting |
+| Board | Product-aware placement + tscircuit autorouting, 2 layers, Gerbers, drill, pick-and-place; real land patterns where known. Keyboards: switches on the 19.05 mm grid in real layouts (60% ANSI, 40% ortholinear, numpad/macropad), MX footprints, per-key LEDs in the switch window, a diode matrix past 16 keys. Mice: clicks under the shell's click panels, wheel and middle click, thumb buttons on the edge |
+| Case | manifold-3d CSG: box, rounded, ergonomic mouse shell (flexing click panels with nubs, sized scroll wheel, thumb buttons, lens and glide pockets) or keyboard case whose lid is the 1.5 mm switch plate with stabilizer cut-outs; cut-outs for every connector, knob, lens and grille; printed button caps; wall or strap mounting |
 | Firmware | Template + catalog fragments for ESP32 / RP2040 / nRF52: HID reports, debounced inputs, alarms, displays, light sleep on battery; compiled with arduino-cli on the server |
 | Checks | Deterministic: power budget, battery runtime (with sleep), I2C, pins, decoupling, USB-C, logic levels, routing, fit, HID support, compile |
-| BOM | Per-unit cost at 1 / 10 / 100 units |
+| BOM | Per-unit cost at 1 / 10 / 100 units, including the assembly hardware (keycaps, stabilizers, feet, inserts) |
+| Order | Quote for 1 to 1000 units made and shipped (parts, boards, case, assembly and testing, shipping), an order request with the shipping address and a frozen copy of the package; the maker's inbox at `/orders` (admin token). No payment is taken in the app: the price is confirmed by email after a design review |
 
 In the browser: follow the build live, change it in chat ("add a second button", "make it wireless"), customize every part, setting, colour and the case, try the device in a live simulation, follow a step-by-step build guide on the exploded 3D model, and inspect the Gerbers as manufactured.
 
@@ -91,7 +92,7 @@ docker compose up -d --build
 
 ## Catalog
 
-71 parts in `lib/catalog/parts`. LCSC numbers for 17 of them were confirmed against LCSC's product pages (Dec 17, 2026); prices are still catalog estimates.
+74 parts in `lib/catalog/parts`. LCSC numbers for 17 of them were confirmed against LCSC's product pages (Dec 17, 2026); prices are still catalog estimates.
 
 **All parts are still `verified: false`.** They were entered from the author's knowledge and still need a full datasheet check. Each part lists its outstanding fields in `verify_todo`; `npm run validate-catalog` prints them. The pipeline refuses unverified parts unless `ALLOW_UNVERIFIED_PARTS=1`, and when allowed it emits a warning check.
 
