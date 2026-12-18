@@ -1,6 +1,7 @@
 'use client'
 
 /** The maker's order inbox: every order request with its contact, quote and the frozen package. Needs the admin token. */
+import { Logo } from '../components/Logo'
 import { useState, type FormEvent } from 'react'
 
 interface Order {
@@ -17,14 +18,15 @@ export default function Orders() {
   async function load(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    const r = await fetch('/api/orders', { headers: { 'x-admin-token': token.trim() } })
+    const r = await fetch('/api/orders', { headers: { 'x-admin-token': token.trim() } }).catch(() => null)
+    if (!r) { setError('Could not reach the order inbox. Check your connection and retry.'); return }
     if (!r.ok) { setOrders(null); setError('That token does not open the order inbox.'); return }
     setOrders((await r.json()).orders)
   }
   return (
     <main className="inbox">
       <header className="inbox__head">
-        <a href="/" className="inbox__home">ProtoForge</a>
+        <a href="/" className="inbox__home"><Logo /></a>
         <h1 className="inbox__title">Orders</h1>
       </header>
       {!orders && (

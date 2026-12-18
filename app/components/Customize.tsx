@@ -45,6 +45,7 @@ export function Customize({ options, spec, applied, busy, onApply }: {
   const [draft, setDraft] = useState<Customization>(() => base)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => setDraft(clean({ ...EMPTY, ...(applied ?? {}) })), [applied])
+  const [saving, setSaving] = useState(false)
   const dirty = !same(draft, base)
   const changed = useMemo(() => {
     let n = 0
@@ -71,9 +72,11 @@ export function Customize({ options, spec, applied, busy, onApply }: {
   const setEnc = <K extends keyof Customization['enclosure']>(k: K, v: Customization['enclosure'][K]) => setDraft({ ...draft, enclosure: { ...draft.enclosure, [k]: v } })
   const setBoard = <K extends keyof Customization['board']>(k: K, v: Customization['board'][K]) => setDraft({ ...draft, board: { ...draft.board, [k]: v } })
 
-  async function apply() {
+  async function apply(next: Customization) {
+    if (busy || saving) return
+    setSaving(true)
     setError(null)
-    try { await onApply(draft) } catch (e) { setError((e as Error).message) }
+    try { await onApply(next) } catch (e) { setError((e as Error).message) } finally { setSaving(false) }
   }
 
   const color = draft.enclosure.color ?? 'black'
@@ -109,12 +112,25 @@ export function Customize({ options, spec, applied, busy, onApply }: {
           <legend>Settings</legend>
           {spec.parameters.map((p) => {
             const id = `param-${p.key}`
+            // Some generated units describe discrete choices, e.g. enum(0=C,1=F).
+            const choices = /^enum\((.+)\)$/i.exec(p.unit)?.[1].split(',').map(pair => pair.split('=').map(x => x.trim()))
+            const value = draft.parameters[p.key] ?? p.value
+            if (choices?.every(([key, label]) => key && Number.isFinite(+key) && label) && choices.some(([key]) => +key === value)) {
+              return (
+                <div key={id} className="custom__row custom__row--num">
+                  <label htmlFor={id} className="custom__label">{settingName(p.key, p.unit)}</label>
+                  <select id={id} className="select" value={value} onChange={e => setParam(p.key, e.target.value, p.value)}>
+                    {choices.map(([key, label]) => <option key={key} value={Number(key)}>{label}</option>)}
+                  </select>
+                </div>
+              )
+            }
             return (
               <div key={p.key} className="custom__row custom__row--num">
                 <label htmlFor={id} className="custom__label">{settingName(p.key, p.unit)}</label>
                 <span className="custom__num">
                   <input id={id} name={id} type="number" inputMode="decimal" step="any" className="input input--num"
-                    value={draft.parameters[p.key] ?? p.value} onChange={(e) => setParam(p.key, e.target.value, p.value)} />
+                    value={value} onChange={(e) => setParam(p.key, e.target.value, p.value)} />
                   <span className="custom__unit">{p.unit}</span>
                 </span>
               </div>
@@ -210,11 +226,11 @@ export function Customize({ options, spec, applied, busy, onApply }: {
         </div>
       </fieldset>
 
-      <div className="custom__actions">
-        <button type="button" className="btn btn--primary btn--sm" disabled={!dirty || busy} aria-busy={busy} onClick={apply}>
+      <div className="custom__actions" data-dirty={dirty}>
+        <button type="button" className="btn btn--primary btn--sm" disabled={!dirty || busy || saving} aria-busy={busy || saving} onClick={() => void apply(draft)}>
           {busy ? 'Rebuilding' : dirty ? `Apply ${changed} change${changed === 1 ? '' : 's'}` : 'No changes'}
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" disabled={busy || same(base, EMPTY) && same(draft, EMPTY)} onClick={() => { setDraft(EMPTY); void onApply(EMPTY) }}>Undo all changes</button>
+        <button type="button" className="btn btn--ghost btn--sm" disabled={busy || saving || same(base, EMPTY) && same(draft, EMPTY)} onClick={() => { if (same(base, EMPTY)) setDraft(EMPTY); else void apply(EMPTY) }}>Undo all changes</button>
       </div>
       {error && <p className="help help--error" role="alert">{error}</p>}
     </section>

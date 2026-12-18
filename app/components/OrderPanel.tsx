@@ -18,6 +18,8 @@ export function OrderPanel({ projectId, name, ready }: { projectId: string; name
   const [qty, setQty] = useState(1)
   const [f, setF] = useState(EMPTY)
   const [q, setQ] = useState<Quote | null>(null)
+  const [quoteError, setQuoteError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [steps, setSteps] = useState<string[]>([])
   const [orders, setOrders] = useState<Placed[]>([])
   const [sending, setSending] = useState(false)
@@ -31,20 +33,29 @@ export function OrderPanel({ projectId, name, ready }: { projectId: string; name
   }, [projectId, done])
 
   useEffect(() => {
-    if (!open || !ready) return
-    const t = window.setTimeout(() => {
-      fetch(`/api/projects/${projectId}/quote?qty=${qty}&country=${encodeURIComponent(f.country)}`)
-        .then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) { setQ(b.quote); setSteps(b.steps) } }).catch(() => {})
+    setQ(null)
+    setQuoteError(false)
+    if (!open || !ready || done) return
+    const controller = new AbortController()
+    const t = window.setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/projects/${projectId}/quote?qty=${qty}&country=${encodeURIComponent(f.country)}`, { signal: controller.signal })
+        if (!r.ok) throw Error()
+        const b = await r.json()
+        if (!controller.signal.aborted) { setQ(b.quote); setSteps(b.steps) }
+      } catch { if (!controller.signal.aborted) setQuoteError(true) }
     }, 250)
-    return () => window.clearTimeout(t)
-  }, [open, ready, projectId, qty, f.country])
+    return () => { window.clearTimeout(t); controller.abort() }
+  }, [open, ready, projectId, qty, f.country, done, attempt])
 
   const set = (k: keyof typeof EMPTY) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); setError(null) }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (!q || sending || !ready) return
     const missing = (['name', 'email', 'line1', 'city', 'postal', 'country'] as const).filter((k) => !f[k].trim())
     if (missing.length) { setError(`Fill in ${missing.map((k) => LABEL[k].toLowerCase()).join(', ')}.`); return }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) { setError('Enter a valid email address.'); return }
     setSending(true)
     setError(null)
     try {
@@ -93,6 +104,7 @@ export function OrderPanel({ projectId, name, ready }: { projectId: string; name
 
       {open && !done && (
         <form className="order__form" onSubmit={submit} noValidate>
+          <fieldset disabled={sending} className="order__inputs">
           <div className="order__qty">
             <span className="field-label" id={`${uid}-q`}>Quantity</span>
             <div className="order__qtyrow">
@@ -104,6 +116,8 @@ export function OrderPanel({ projectId, name, ready }: { projectId: string; name
             </div>
           </div>
 
+          {quoteError ? <p role="alert" className="help help--error">Couldn’t load this estimate. <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAttempt(a => a + 1)}>Retry</button></p>
+            : !q && <p role="status" className="help">{ready ? 'Updating estimate…' : 'Waiting for the design to finish…'}</p>}
           {q && (
             <dl className="order__quote" aria-live="polite">
               <div><dt>Parts, boards, case</dt><dd className="num">{usd(q.build_usd)}</dd></div>
@@ -130,10 +144,11 @@ export function OrderPanel({ projectId, name, ready }: { projectId: string; name
             <label className="field-label" htmlFor={`${uid}-notes`}>Notes for the maker <span className="dim">(optional)</span></label>
             <textarea id={`${uid}-notes`} className="input order__notes" value={f.notes} onChange={set('notes')} rows={2} placeholder="Switch type, keycap colour, a deadline..." />
           </div>
+          </fieldset>
           {error && <p className="help help--error" role="alert">{error}</p>}
           <div className="order__actions">
-            <button type="submit" className="btn btn--primary" disabled={sending} aria-busy={sending}>{sending ? 'Sending' : 'Place order request'}</button>
-            <button type="button" className="btn btn--ghost" onClick={() => setOpen(false)}>Cancel</button>
+            <button type="submit" className="btn btn--primary" disabled={sending || !ready || !q} aria-busy={sending}>{sending ? 'Sending' : 'Place order request'}</button>
+            <button type="button" className="btn btn--ghost" disabled={sending} onClick={() => { setError(null); setOpen(false) }}>Cancel</button>
           </div>
           <p className="order__note">No payment now: you approve the final price by email first.</p>
         </form>

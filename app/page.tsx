@@ -8,7 +8,7 @@ import { Assistant } from './components/Assistant'
 import type { AssistAction } from '@/lib/openui/assist'
 import { Customize } from './components/Customize'
 import { GerberView } from './components/GerberView'
-import { MyDevices, rememberDevice } from './components/MyDevices'
+import { rememberDevice } from './components/MyDevices'
 import { OrderPanel } from './components/OrderPanel'
 import { SafeScene, loadScene } from './components/SafeScene'
 import { Simulator } from './components/Simulator'
@@ -19,7 +19,8 @@ import { PartCard } from './components/PartCard'
 import { Logo } from './components/Logo'
 import { Schematic } from './components/Schematic'
 import { GOLDEN_PROMPTS } from './golden'
-import { SAMPLE_BOARD } from './sample-board'
+import { Examples, Preview, StudioNav } from './components/Studio'
+import { ArrowRight, Box, CircuitBoard, Download, Layers, Network, Package, Play, Plus, Shuffle, Wrench } from 'lucide-react'
 
 
 const STAGE_ORDER: StageId[] = ['spec', 'parts', 'netlist', 'pcb', 'enclosure', 'firmware', 'checks', 'bom', 'export']
@@ -37,6 +38,7 @@ type View = (typeof VIEWS)[number]
 const VIEW_LABEL: Record<View, string> = { schematic: 'Schematic', board: 'Board', case: 'Case', try: 'Try it', build: 'Build guide' }
 /** Which view to show as each stage lands, while following the build. */
 const FOLLOW: Partial<Record<StageId, View>> = { parts: 'schematic', netlist: 'schematic', pcb: 'board', enclosure: 'case' }
+const VIEW_ICON = { schematic: Network, board: CircuitBoard, case: Box, try: Play, build: Wrench }
 const DWELL_MS = 1800
 
 type Status = 'idle' | 'running' | 'done' | 'failed' | 'skipped'
@@ -68,16 +70,24 @@ const settingName = (key: string, unit: string) => {
 
 function useRun(projectId: string | null) {
   const [events, setEvents] = useState<StageEvent[]>([])
+  const [disconnected, setDisconnected] = useState(false)
   useEffect(() => {
-    if (!projectId) return
     setEvents([])
+    setDisconnected(false)
+    if (!projectId) return
     const es = new EventSource(`/api/projects/${projectId}/stream`)
+    es.onerror = () => setDisconnected(true)
+    es.onopen = () => {
+      // Each connection replays the complete event log from the server.
+      setDisconnected(false)
+      setEvents([])
+    }
     const onEvent = (msg: MessageEvent) => setEvents((prev) => [...prev, JSON.parse(msg.data) as StageEvent])
     for (const t of ['stage_started', 'stage_log', 'stage_completed', 'stage_skipped', 'stage_failed', 'check_result', 'run_finished'])
       es.addEventListener(t, onEvent)
     return () => es.close()
   }, [projectId])
-  return events
+  return { events, disconnected }
 }
 
 function derive(events: StageEvent[]) {
@@ -111,7 +121,7 @@ function derive(events: StageEvent[]) {
       case 'run_finished': finished = e.status; break
     }
   }
-  const models = [...new Set(STAGE_ORDER.map((s) => stages[s].provider).filter((p): p is string => !!p && p.includes(':')).map(shortModel))]
+  const models = [...new Set(STAGE_ORDER.map((s) => stages[s].provider).filter((p): p is string => !!p && p.startsWith('nexus:')).map(shortModel))]
   return { stages, logs, checks, errors, art, finished, done, models }
 }
 
@@ -119,7 +129,8 @@ function readUrl(): { p: string | null; view: View | null } {
   if (typeof window === 'undefined') return { p: null, view: null }
   const q = new URLSearchParams(window.location.search)
   const v = q.get('view') as View | null
-  return { p: q.get('p'), view: v && VIEWS.includes(v) ? v : null }
+  const id = q.get('p')
+  return { p: id && /^[a-f0-9]{8}$/.test(id) ? id : null, view: v && VIEWS.includes(v) ? v : null }
 }
 function writeUrl(p: string | null, view: View) {
   const s = p ? `?p=${p}&view=${view}` : ''
@@ -129,6 +140,7 @@ function writeUrl(p: string | null, view: View) {
 export default function Home() {
   const [prompt, setPrompt] = useState('')
   const [projectId, setProjectId] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -139,7 +151,18 @@ export default function Home() {
   const following = useRef(true)
   const followed = useRef(0)
   const showAt = useRef(0)
-  const events = useRun(projectId)
+  const [answering, setAnswering] = useState(false)
+  const followTimers = useRef(new Set<number>())
+  function stopFollowing() {
+    following.current = false
+    for (const timer of followTimers.current) window.clearTimeout(timer)
+    followTimers.current.clear()
+  }
+  useEffect(() => {
+    const timers = followTimers.current
+    return () => { for (const timer of timers) window.clearTimeout(timer); timers.clear() }
+  }, [projectId])
+  const { events, disconnected } = useRun(projectId)
   const run = useMemo(() => derive(events), [events])
   const promptRef = useRef<HTMLTextAreaElement>(null)
 
@@ -157,17 +180,23 @@ export default function Home() {
   // Fetch the 3D viewer early; a failure here is handled where the viewer mounts.
   useEffect(() => { if (projectId) loadScene().catch(() => {}) }, [projectId])
   // The project's saved customization and prompt (for reloads and shared links).
-  const loadProject = (id: string) =>
-    fetch(`/api/projects/${id}`).then((r) => (r.ok ? r.json() : null)).then((p) => {
-      if (!p) return
+  const loadProject = (id: string, signal?: AbortSignal) =>
+    fetch(`/api/projects/${id}`, { signal }).then(r => {
+      if (!r.ok) throw Error('Project unavailable')
+      return r.json()
+    }).then((p) => {
+      if (!p || signal?.aborted) return
+      rememberDevice(id)
       setCustom(normalizeCustom(p.custom))
       setEdits(p.edits ?? [])
       setPrompt((cur) => cur || p.prompt)
-    }).catch(() => {})
+    }).catch(() => { if (signal && !signal.aborted) setMissing(true) })
   useEffect(() => {
+    setMissing(false)
     if (!projectId) { setCustom(null); setEdits([]); return }
-    rememberDevice(projectId)
-    void loadProject(projectId)
+    const controller = new AbortController()
+    void loadProject(projectId, controller.signal)
+    return () => controller.abort()
   }, [projectId])
 
   function onEdited(e: EditEntry) {
@@ -184,9 +213,10 @@ export default function Home() {
     const body = await res.json()
     if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
     setCustom(normalizeCustom(body.custom))
-    following.current = true
-    followed.current = 0
-    showAt.current = 0
+    // Direct edits should show what changed without replaying unrelated views.
+    stopFollowing()
+    if (JSON.stringify(next.enclosure) !== JSON.stringify(custom?.enclosure ?? {})) setView('case')
+    else if (JSON.stringify(next.board) !== JSON.stringify(custom?.board ?? {}) || JSON.stringify(next.parts) !== JSON.stringify(custom?.parts ?? {})) setView('board')
   }
 
   /** One change from the design assistant: a customization, or a spec edit in words. */
@@ -213,7 +243,7 @@ export default function Home() {
     if (run.done.length < followed.current) followed.current = 0
     const fresh = run.done.slice(followed.current)
     followed.current = run.done.length
-    const timers: number[] = []
+    if (!following.current) return
     let last: View | null = null
     for (const stage of fresh) {
       const next = FOLLOW[stage]
@@ -221,14 +251,23 @@ export default function Home() {
       last = next
       const at = Math.max(Date.now(), showAt.current + DWELL_MS)
       showAt.current = at
-      timers.push(window.setTimeout(() => { if (following.current) setView(next) }, at - Date.now()))
+      const timer = window.setTimeout(() => {
+        followTimers.current.delete(timer)
+        if (following.current) setView(next)
+      }, at - Date.now())
+      followTimers.current.add(timer)
     }
-    return () => { if (!following.current) timers.forEach(clearTimeout) }
   }, [run.done])
 
   async function generate(text = prompt) {
+    if (submitting) return
+    if (text.trim().length > 2000) {
+      setFieldError('Use 2,000 characters or fewer.')
+      promptRef.current?.focus()
+      return
+    }
     if (text.trim().length < 10) {
-      setFieldError('Describe the device in at least 10 characters: what it senses, what it does, how it is powered.')
+      setFieldError('Describe your device in at least 10 characters.')
       promptRef.current?.focus()
       return
     }
@@ -244,19 +283,27 @@ export default function Home() {
       followed.current = 0
       showAt.current = 0
       setView('schematic')
+      if (!/^[0-9a-f]{8}$/.test(body.project_id)) throw Error('Could not open this design. Please try again.')
       setProjectId(body.project_id)
       window.scrollTo({ top: 0 })
     } catch (e) {
-      setError((e as Error).message)
+      setError(e instanceof TypeError || e instanceof SyntaxError ? 'Could not reach the studio. Check your connection and try again.' : (e as Error).message)
     } finally {
       setSubmitting(false)
     }
   }
 
   async function sendAnswers() {
-    if (!projectId) return
-    following.current = true
-    await fetch(`/api/projects/${projectId}/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) })
+    if (!projectId || answering) return
+    setError(null)
+    setAnswering(true)
+    try {
+      const res = await fetch(`/api/projects/${projectId}/answer`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers }) })
+      if (!res.ok) throw Error()
+      following.current = true
+    } catch {
+      setError('Could not save your answers. Please try again.')
+    } finally { setAnswering(false) }
   }
 
   function onSubmit(e: FormEvent) {
@@ -264,7 +311,19 @@ export default function Home() {
     generate()
   }
 
+  function choosePrompt(text: string) {
+    setPrompt(text)
+    setFieldError(null)
+    setError(null)
+    promptRef.current?.focus({ preventScroll: true })
+    promptRef.current?.scrollIntoView({ block: 'nearest' })
+  }
+
   function newDevice() {
+    setError(null)
+    setAnswers({})
+    setFieldError(null)
+    window.scrollTo({ top: 0 })
     setProjectId(null)
     setPrompt('')
     following.current = true
@@ -272,7 +331,7 @@ export default function Home() {
   }
 
   const a = run.art
-  const running = projectId !== null && run.finished === null
+  const running = projectId !== null && !missing && (run.finished === null || disconnected)
   // A rebuild clears the stage artifacts for a moment; keep the last spec and part options so the
   // assistant and chat stay mounted (and keep their answers) through it.
   const kept = useRef<{ id: string | null; spec: Spec | null; options: PartOption[] }>({ id: null, spec: null, options: [] })
@@ -290,12 +349,19 @@ export default function Home() {
       <header className="top">
         <div className="container top__inner">
           <a href="/" className="top__home" aria-label="ProtoForge home" onClick={(e) => { e.preventDefault(); newDevice() }}><Logo /></a>
+          {!projectId && <StudioNav onStart={() => promptRef.current?.focus()} onOpen={id => {
+            setPrompt('')
+            following.current = false
+            setView('case')
+            setProjectId(id)
+            window.scrollTo({ top: 0 })
+          }} />}
           {projectId && (
             <div className="top__end">
-              <button type="button" className="btn btn--ghost btn--sm" onClick={newDevice}>New device</button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={newDevice}><Plus size={16}/>New device</button>
               {a.export
-                ? <a className="btn btn--primary btn--sm" href={`/api/projects/${projectId}/export.zip`} download>Download package</a>
-                : <button type="button" className="btn btn--primary btn--sm" disabled aria-busy={running}>{run.finished === 'failed' ? 'No package' : 'Building'}</button>}
+                ? <a className="btn btn--primary btn--sm" href={`/api/projects/${projectId}/export.zip`} download><Download size={15}/>Download<span className="package-word"> package</span></a>
+                : <button type="button" className="btn btn--primary btn--sm" disabled aria-busy={running}>{missing || run.finished === 'failed' || run.finished === 'ok' ? 'No package' : run.finished === 'needs_input' ? 'Waiting' : 'Building'}</button>}
             </div>
           )}
         </div>
@@ -303,54 +369,67 @@ export default function Home() {
 
       {!projectId ? (
         <main className="landing container">
-          <div className="landing__art" aria-hidden="true"><BoardDrawing board={SAMPLE_BOARD} /></div>
-          <section className="landing__panel" aria-labelledby="hero-h">
-            <h1 id="hero-h">Describe a device. Get it built.</h1>
-            <p className="lead">A routed board, a printable case and firmware, checked before you order.</p>
-            <form className="ask" onSubmit={onSubmit} noValidate>
-              <label htmlFor="prompt" className="visually-hidden">Describe the device</label>
-              <textarea
-                id="prompt" name="prompt" ref={promptRef} value={prompt} rows={3} className="ask__input"
-                onChange={(e) => { setPrompt(e.target.value); if (fieldError) setFieldError(null) }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) generate() }}
-                placeholder="A plant monitor that waters the pot through a relay when the soil gets dry"
-                aria-invalid={fieldError ? 'true' : undefined} aria-describedby="prompt-help" aria-required="true"
-              />
-              <div className="ask__row">
-                <p id="prompt-help" className={fieldError ? 'help help--error' : 'help'}>{fieldError ?? 'What it senses, what it does, how it is powered.'}</p>
-                <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy}>{submitting ? 'Starting' : 'Build it'}</button>
-              </div>
-              {error && <p className="help help--error" role="alert">{error}</p>}
-            </form>
-            <ul className="chips" aria-label="Examples">
-              {GOLDEN_PROMPTS.map((g) => (
-                <li key={g.title}>
-                  <button type="button" className="chip" disabled={busy} title={g.prompt} onClick={() => { setPrompt(g.prompt); generate(g.prompt) }}>{g.title}</button>
-                </li>
-              ))}
-            </ul>
-            <MyDevices onOpen={(id) => { following.current = false; setView('case'); setProjectId(id) }} />
-          </section>
+          <div className="hero">
+            <section className="landing__panel" aria-labelledby="hero-h">
+              <p className="eyebrow"><span/>AI Hardware Studio</p>
+              <h1 id="hero-h">From idea to<br/>hardware<span>.</span></h1>
+              <p className="lead">Describe a device and get a circuit board, printable case and firmware. Customize it, then order it built.</p>
+              <form className="ask" onSubmit={onSubmit} noValidate>
+                <label htmlFor="prompt" className="visually-hidden">Describe the device</label>
+                <textarea
+                  id="prompt" name="prompt" ref={promptRef} value={prompt} rows={3} className="ask__input"
+                  onChange={(e) => { setPrompt(e.target.value); if (error) setError(null); if (fieldError) setFieldError(null) }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void generate() } }}
+                  placeholder="Describe what you want to build…"
+                  aria-invalid={fieldError ? 'true' : undefined} aria-describedby="prompt-help" aria-required="true"
+                />
+                <div className="ask__row">
+                  <button type="button" className="nav-action" disabled={busy} onClick={() => {
+                    const ideas = GOLDEN_PROMPTS.filter(item => item.prompt !== prompt)
+                    choosePrompt(ideas[Math.floor(Math.random() * ideas.length)].prompt)
+                  }}><Shuffle size={16}/>Surprise me</button>
+                  <button type="submit" className="btn build-btn" disabled={busy} aria-busy={submitting}>{submitting ? 'Starting…' : 'Build device'}<ArrowRight size={17}/></button>
+                </div>
+                <p id="prompt-help" className={fieldError || error ? 'help help--error' : 'visually-hidden'} role="status">{fieldError || error || 'Use 10 to 2,000 characters. Press Control or Command and Enter to build.'}</p>
+              </form>
+            </section>
+            <Preview />
+          </div>
+          <Examples onChoose={choosePrompt} disabled={busy}/>
         </main>
+      ) : missing ? (
+        <main className="crash"><div>
+          <h1>Device unavailable</h1>
+          <p>Check the link or your connection, then try again.</p>
+          <div className="crash__actions"><button className="btn btn--primary" onClick={() => window.location.reload()}>Retry</button>
+          <button className="btn btn--ghost" onClick={newDevice}>Back to studio</button></div>
+        </div></main>
       ) : (
         <main className="ws container">
           <Progress run={run} />
+          {disconnected && <div className="stream-notice" role="status">Live updates paused. Check your connection.
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => window.location.reload()}>Reconnect</button>
+          </div>}
 
+          {error && <p className="help help--error" role="alert">{error}</p>}
           <div className="ws__grid">
             <section className="canvas" aria-label="Design">
               <div className="canvas__tools">
                 <div className="seg" role="tablist" aria-label="View">
-                  {VIEWS.map((v) => (
-                    <button key={v} type="button" role="tab" aria-selected={view === v} className="seg__btn"
-                      onClick={() => { following.current = false; setView(v) }}>{VIEW_LABEL[v]}</button>
-                  ))}
+                  {VIEWS.map((v) => {
+                    const Icon = VIEW_ICON[v]
+                    return (
+                      <button key={v} type="button" role="tab" aria-selected={view === v} className="seg__btn"
+                        onClick={() => { stopFollowing(); setView(v) }}><Icon size={16}/>{VIEW_LABEL[v]}</button>
+                    )
+                  })}
                 </div>
               </div>
 
               {run.errors.map((e) => (
                 <div key={e.stage} className="notice notice--error" role="alert">
                   <p className="notice__title">{STAGE_LABEL[e.stage]} stopped</p>
-                  <pre className="notice__detail">{e.error}</pre>
+                  <pre className="notice__detail">{/LLM_MODE=replay|no LLM provider configured/.test(e.error) ? 'The design model is offline. Start a new device with one of the built-in examples, or retry once the model is available.' : e.error}</pre>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => generate(prompt || a.spec?.summary || '')} disabled={busy}>Try again</button>
                 </div>
               ))}
@@ -366,13 +445,13 @@ export default function Home() {
             </section>
 
             <Inspector run={run} blocking={run.finished === 'needs_input' ? a.spec?.open_questions.filter((q) => q.blocking) ?? [] : []}
-              answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers}
+              answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers} answering={answering}
               chat={keptSpec ? <>
                 <Assistant projectId={projectId} form={keptSpec.form_factor} options={kept.current.options} params={keptSpec.parameters}
                   custom={custom} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !kept.current.options.length} onAction={assistAction} />
                 <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={keptSpec.form_factor} />
               </> : null}
-              order={a.spec ? <OrderPanel projectId={projectId} name={a.spec.name} ready={run.finished === 'ok' && !!a.bom} /> : null}
+              order={keptSpec ? <OrderPanel projectId={projectId} name={keptSpec.name} ready={!disconnected && run.finished === 'ok' && !!a.export && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
                 ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
                 : null} />
@@ -390,10 +469,10 @@ function Progress({ run }: { run: ReturnType<typeof derive> }) {
   const label = failed ? `${STAGE_LABEL[failed]} stopped`
     : run.finished === 'failed' ? 'Stopped early: read the notes'
     : run.finished === 'needs_input' ? 'Waiting for your answer'
-    : run.finished ? 'Package ready'
+    : run.finished ? (run.art.export ? 'Package ready' : 'Partial design')
     : current ? STAGE_DOING[current] : 'Starting'
   return (
-    <div className="progress">
+    <div className="progress" data-ready={run.finished === 'ok' && !!run.art.export}>
       <ol className="progress__ticks" aria-label={`${doneCount} of 9 stages done`}>
         {STAGE_ORDER.map((s) => (
           <li key={s} data-status={run.stages[s].status} title={`${STAGE_LABEL[s]}${run.stages[s].note ? `: ${run.stages[s].note}` : ''}`}>
@@ -464,9 +543,9 @@ function CaseView({ pcb, enclosure, caseHex, finish, maskHex }: { pcb: NonNullab
     <div className="view">
       <div className="view__sub view__sub--row">
         <label className="range">
-          <span>Closed</span>
+          <Layers size={15}/><span>Explode</span>
           <input type="range" min={0} max={1} step={0.01} value={explode} onChange={(e) => setExplode(+e.target.value)} aria-label="Pull the case apart" />
-          <span>Exploded</span>
+          <span className="num">{Math.round(explode * 100)}%</span>
         </label>
         <button type="button" className="btn btn--ghost btn--sm" aria-pressed={lid} onClick={() => setLid(!lid)}>{lid ? 'Hide lid' : 'Show lid'}</button>
       </div>
@@ -489,7 +568,7 @@ function scalable(svg: string) {
   return m ? svg.replace('<svg', `<svg viewBox="0 0 ${m[1]} ${m[2]}" preserveAspectRatio="xMidYMid meet"`) : svg
 }
 
-function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize, chat, order }: {
+function Inspector({ run, blocking, answers, setAnswers, sendAnswers, answering, customize, chat, order }: {
   run: ReturnType<typeof derive>
   customize: React.ReactNode
   chat: React.ReactNode
@@ -497,21 +576,30 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize,
   blocking: Spec['open_questions']
   answers: Record<string, string>
   setAnswers: (a: Record<string, string>) => void
+  answering: boolean
   sendAnswers: () => void
 }) {
   const a = run.art
   const open = run.checks.filter((c) => !c.passed && c.severity !== 'info')
   const passed = run.checks.filter((c) => c.passed).length
+  const inspector = useRef<HTMLElement>(null)
+  const [panel, setPanel] = useState<'Design' | 'Details' | 'Order'>('Design')
   const [tier, setTier] = useState(0)
   const bought = a.spec?.bought_modules ?? []
+  const reviewCount = open.length + bought.length
+  function showPanel(next: typeof panel) {
+    setPanel(next)
+    inspector.current?.scrollTo({ top: 0 })
+  }
   return (
-    <aside className="inspect" aria-label="Device">
+    <aside ref={inspector} className="inspect" aria-label="Device">
       {a.spec ? (
         <header className="inspect__head">
           <h1 className="inspect__name">{a.spec.name}</h1>
           <p className="inspect__summary">{a.spec.summary}</p>
         </header>
       ) : (
+        run.finished === 'failed' ? <div className="inspect__head"><h1 className="inspect__name">Build paused</h1><p className="inspect__summary">Try again or start with a different description.</p></div> :
         <div className="inspect__head" aria-busy="true"><span className="skel skel--title" /><span className="skel" /><span className="skel skel--short" /></div>
       )}
 
@@ -525,117 +613,129 @@ function Inspector({ run, blocking, answers, setAnswers, sendAnswers, customize,
                 onChange={(e) => setAnswers({ ...answers, [q.question]: e.target.value })} />
             </div>
           ))}
-          <button type="button" onClick={sendAnswers} className="btn btn--primary btn--sm">Continue</button>
+          <button type="button" onClick={sendAnswers} disabled={answering} className="btn btn--primary btn--sm">{answering ? 'Saving…' : 'Continue'}</button>
         </section>
       )}
 
-      <dl className="figures">
-        <div><dt>Board</dt><dd>{a.pcb ? <span className="num">{a.pcb.board.outline.width} x {a.pcb.board.outline.height} mm</span> : <span className="skel skel--inline" />}</dd></div>
-        <div><dt>Case</dt><dd>{a.enclosure ? <span className="num">{a.enclosure.outer.l.toFixed(0)} x {a.enclosure.outer.w.toFixed(0)} x {a.enclosure.outer.h.toFixed(0)} mm</span> : <span className="skel skel--inline" />}</dd></div>
-        <div><dt>Parts</dt><dd>{a.parts ? <span className="num">{a.parts.parts.length}</span> : <span className="skel skel--inline" />}</dd></div>
-        <div><dt>Cost per unit</dt><dd>{a.bom ? <span className="num">${(a.bom.tiers?.[0]?.per_unit_usd ?? a.bom.grand_total_usd).toFixed(2)}</span> : <span className="skel skel--inline" />}</dd></div>
-        <div><dt>Checks</dt><dd>{a.checks ? <><span className="num">{passed}</span> pass{open.length ? <>, <span className="num">{open.length}</span> to read</> : ''}</> : <span className="skel skel--inline" />}</dd></div>
-      </dl>
-      {run.models.length > 0 && <p className="inspect__credit">Designed with Fireworks Nexus, served by {run.models.join(' and ')}</p>}
+      {(run.finished !== 'failed' || a.spec) && <>
+        <div className="seg inspector-tabs" role="group" aria-label="Inspector">
+          {(['Design','Details','Order'] as const).map(name => <button key={name} type="button" className="seg__btn" aria-pressed={panel === name}
+            onClick={() => showPanel(name)}>{name === 'Order' && <Package size={14}/>}{name}</button>)}
+        </div>
+        <div className="inspect-section" hidden={panel !== 'Design'}>
+          {chat}
+          {customize}
+        </div>
+        <div className="inspect-section" hidden={panel !== 'Order'}>
+          {reviewCount > 0 && <button type="button" className="review-button" onClick={() => showPanel('Details')}>
+            Review checks and parts before ordering <ArrowRight size={15}/>
+          </button>}
+          {order ?? <p className="quiet">Ordering opens when the design is ready.</p>}
+        </div>
+        <div className="inspect-section" hidden={panel !== 'Details'}>
+          <dl className="figures">
+            <div><dt>Board</dt><dd>{a.pcb ? <span className="num">{a.pcb.board.outline.width} x {a.pcb.board.outline.height} mm</span> : <span className="skel skel--inline" />}</dd></div>
+            <div><dt>Case</dt><dd>{a.enclosure ? <span className="num">{a.enclosure.outer.l.toFixed(0)} x {a.enclosure.outer.w.toFixed(0)} x {a.enclosure.outer.h.toFixed(0)} mm</span> : <span className="skel skel--inline" />}</dd></div>
+            <div><dt>Parts</dt><dd>{a.parts ? <span className="num">{a.parts.parts.length}</span> : <span className="skel skel--inline" />}</dd></div>
+            <div><dt>Cost per unit</dt><dd>{a.bom ? <span className="num">${(a.bom.tiers?.[0]?.per_unit_usd ?? a.bom.grand_total_usd).toFixed(2)}</span> : <span className="skel skel--inline" />}</dd></div>
+            <div><dt>Checks</dt><dd>{a.checks ? <><span className="num">{passed}</span> pass{open.length ? <>, <span className="num">{open.length}</span> to read</> : ''}</> : <span className="skel skel--inline" />}</dd></div>
+          </dl>
+          {run.models.length > 0 && <p className="inspect__credit">Designed with Fireworks Nexus, served by {run.models.join(' and ')}</p>}
 
-      {(bought.length > 0 || (a.parts?.unmet.length ?? 0) > 0) && (
-        <section className="scope" aria-labelledby="scope-h">
-          <h2 id="scope-h" className="scope__title">What this build covers</h2>
-          {bought.length > 0 && <>
-            <p className="scope__lead">Designed here: the control board, its parts, case and firmware. Bought ready-made:</p>
-            <ul className="scope__list">{bought.map((m) => <li key={m.name}><span className="scope__name">{m.name}</span><span className="scope__why">{m.purpose}. {m.why_bought}</span></li>)}</ul>
-          </>}
-          {a.parts?.unmet.map((u) => <p key={u.requirement} className="scope__gap">Not covered yet: {readable(u.requirement)}. {u.reason}. Everything else is built.</p>)}
-        </section>
-      )}
-
-      {order}
-
-      {chat}
-
-      {customize}
-
-      {a.parts && (
-        <details className="fold" open>
-          <summary>Parts <span className="num quiet">{a.parts.parts.length}</span></summary>
-          <ul className="partlist">
-            {a.parts.parts.filter((p) => !p.parent).map((p) => (
-              <li key={p.ref}>
-                <span className="partlist__ref num">{p.ref}</span>
-                <span className="partlist__name">{readable(p.role)}<span className="partlist__by">{p.source === 'llm' ? 'picked by the model' : 'required'}</span></span>
-                <span className="partlist__why">{p.rationale}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {open.length > 0 && (
-        <details className="fold" open>
-          <summary>To read before ordering <span className="num quiet">{open.length}</span></summary>
-          <ul className="checklist">
-            {open.map((c, i) => <li key={i} data-severity={c.severity}><p>{c.message}</p>{c.fix_suggestion && <p className="checklist__fix">{c.fix_suggestion}</p>}</li>)}
-          </ul>
-        </details>
-      )}
-
-      {a.firmware && <FirmwareFold fw={a.firmware} />}
-
-      {a.bom && (
-        <details className="fold">
-          <summary>Bill of materials <span className="num quiet">${a.bom.parts_total_usd.toFixed(2)}</span></summary>
-          {a.bom.tiers && (
-            <div className="tiers">
-              <div className="seg seg--small" role="radiogroup" aria-label="Build quantity">
-                {a.bom.tiers.map((t, i) => <button key={t.qty} type="button" role="radio" aria-checked={tier === i} className="seg__btn" onClick={() => setTier(i)}>{t.qty} {t.qty === 1 ? 'unit' : 'units'}</button>)}
-              </div>
-              {(() => { const t = a.bom.tiers![tier] ?? a.bom.tiers![0]; return (
-                <dl className="tiers__figs">
-                  <div><dt>Per unit</dt><dd className="num">${t.per_unit_usd.toFixed(2)}</dd></div>
-                  <div><dt>Parts</dt><dd className="num">${t.parts_usd.toFixed(2)}</dd></div>
-                  <div><dt>Boards</dt><dd className="num">${t.pcb_usd.toFixed(2)}</dd></div>
-                  <div><dt>Case and hardware</dt><dd className="num">${t.print_usd.toFixed(2)}</dd></div>
-                  <div><dt>Total</dt><dd className="num">${t.total_usd.toFixed(2)}</dd></div>
-                </dl>
-              ) })()}
-            </div>
+          {(bought.length > 0 || (a.parts?.unmet.length ?? 0) > 0) && (
+            <section className="scope" aria-labelledby="scope-h">
+              <h2 id="scope-h" className="scope__title">What this build covers</h2>
+              {bought.length > 0 && <>
+                <p className="scope__lead">Designed here: the control board, its parts, case and firmware. Bought ready-made:</p>
+                <ul className="scope__list">{bought.map((m) => <li key={m.name}><span className="scope__name">{m.name}</span><span className="scope__why">{m.purpose}. {m.why_bought}</span></li>)}</ul>
+              </>}
+              {a.parts?.unmet.map((u) => <p key={u.requirement} className="scope__gap">Not covered yet: {readable(u.requirement)}. {u.reason}. Everything else is built.</p>)}
+            </section>
           )}
-          <table className="mini">
-            <tbody>
-              {a.bom.lines.map((l) => (
-                <tr key={l.catalog_id}><th scope="row">{l.refs.join(', ')}</th><td>{l.mpn}</td><td className="num">${l.line_usd.toFixed(2)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          {(a.bom.bought?.length ?? 0) > 0 && <p className="fold__note">Not included, bought separately: {a.bom.bought!.map((b) => b.name).join('; ')}.</p>}
-          <p className="fold__note">{a.bom.note}</p>
-        </details>
-      )}
 
-      {a.spec && (
-        <details className="fold">
-          <summary>Spec</summary>
-          {a.spec.parameters.length > 0 && (
-            <dl className="settings">{a.spec.parameters.map((p) => <div key={p.key}><dt>{settingName(p.key, p.unit)}</dt><dd className="num">{p.value} {p.unit}</dd></div>)}</dl>
+          {a.parts && (
+            <details className="fold" open>
+              <summary>Parts <span className="num quiet">{a.parts.parts.length}</span></summary>
+              <ul className="partlist">
+                {a.parts.parts.filter((p) => !p.parent).map((p) => (
+                  <li key={p.ref}>
+                    <span className="partlist__ref num">{p.ref}</span>
+                    <span className="partlist__name">{readable(p.role)}<span className="partlist__by">{p.source === 'llm' ? 'picked by the model' : 'required'}</span></span>
+                    <span className="partlist__why">{p.rationale}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
-          <ul className="plain">{a.spec.functions.map((f) => <li key={f.id}>{readable(f.id)}</li>)}</ul>
-          {a.spec.assumptions.length > 0 && <><p className="fold__label">Assumed</p><ul className="plain">{a.spec.assumptions.map((x) => <li key={x}>{x}</li>)}</ul></>}
-        </details>
-      )}
 
-      {a.checks && (
-        <details className="fold">
-          <summary>All checks <span className="num quiet">{run.checks.length}</span></summary>
-          <ul className="checklist">{run.checks.map((c, i) => <li key={i} data-severity={c.passed ? 'pass' : c.severity}><p>{c.message}</p></li>)}</ul>
-        </details>
-      )}
+          {open.length > 0 && (
+            <details className="fold" open>
+              <summary>To read before ordering <span className="num quiet">{open.length}</span></summary>
+              <ul className="checklist">
+                {open.map((c, i) => <li key={i} data-severity={c.severity}><p>{c.message}</p>{c.fix_suggestion && <p className="checklist__fix">{c.fix_suggestion}</p>}</li>)}
+              </ul>
+            </details>
+          )}
 
-      {run.logs.length > 0 && (
-        <details className="fold">
-          <summary>Run log</summary>
-          <ol className="log">{run.logs.map((l, i) => <li key={i}><span className="log__stage">{l.stage}</span><code>{l.message}</code></li>)}</ol>
-        </details>
-      )}
+          {a.firmware && <FirmwareFold fw={a.firmware} />}
+
+          {a.bom && (
+            <details className="fold">
+              <summary>Bill of materials <span className="num quiet">${a.bom.parts_total_usd.toFixed(2)}</span></summary>
+              {a.bom.tiers && (
+                <div className="tiers">
+                  <div className="seg seg--small" role="radiogroup" aria-label="Build quantity">
+                    {a.bom.tiers.map((t, i) => <button key={t.qty} type="button" role="radio" aria-checked={tier === i} className="seg__btn" onClick={() => setTier(i)}>{t.qty} {t.qty === 1 ? 'unit' : 'units'}</button>)}
+                  </div>
+                  {(() => { const t = a.bom.tiers![tier] ?? a.bom.tiers![0]; return (
+                    <dl className="tiers__figs">
+                      <div><dt>Per unit</dt><dd className="num">${t.per_unit_usd.toFixed(2)}</dd></div>
+                      <div><dt>Parts</dt><dd className="num">${t.parts_usd.toFixed(2)}</dd></div>
+                      <div><dt>Boards</dt><dd className="num">${t.pcb_usd.toFixed(2)}</dd></div>
+                      <div><dt>Case and hardware</dt><dd className="num">${t.print_usd.toFixed(2)}</dd></div>
+                      <div><dt>Total</dt><dd className="num">${t.total_usd.toFixed(2)}</dd></div>
+                    </dl>
+                  ) })()}
+                </div>
+              )}
+              <table className="mini">
+                <tbody>
+                  {a.bom.lines.map((l) => (
+                    <tr key={l.catalog_id}><th scope="row">{l.refs.join(', ')}</th><td>{l.mpn}</td><td className="num">${l.line_usd.toFixed(2)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              {(a.bom.bought?.length ?? 0) > 0 && <p className="fold__note">Not included, bought separately: {a.bom.bought!.map((b) => b.name).join('; ')}.</p>}
+              <p className="fold__note">{a.bom.note}</p>
+            </details>
+          )}
+
+          {a.spec && (
+            <details className="fold">
+              <summary>Spec</summary>
+              {a.spec.parameters.length > 0 && (
+                <dl className="settings">{a.spec.parameters.map((p) => <div key={p.key}><dt>{settingName(p.key, p.unit)}</dt><dd className="num">{p.value} {p.unit}</dd></div>)}</dl>
+              )}
+              <ul className="plain">{a.spec.functions.map((f) => <li key={f.id}>{readable(f.id)}</li>)}</ul>
+              {a.spec.assumptions.length > 0 && <><p className="fold__label">Assumed</p><ul className="plain">{a.spec.assumptions.map((x) => <li key={x}>{x}</li>)}</ul></>}
+            </details>
+          )}
+
+          {a.checks && (
+            <details className="fold">
+              <summary>All checks <span className="num quiet">{run.checks.length}</span></summary>
+              <ul className="checklist">{run.checks.map((c, i) => <li key={i} data-severity={c.passed ? 'pass' : c.severity}><p>{c.message}</p></li>)}</ul>
+            </details>
+          )}
+
+          {run.logs.length > 0 && (
+            <details className="fold">
+              <summary>Run log</summary>
+              <ol className="log">{run.logs.map((l, i) => <li key={i}><span className="log__stage">{l.stage}</span><code>{l.message}</code></li>)}</ol>
+            </details>
+          )}
+        </div>
+      </>}
     </aside>
   )
 }

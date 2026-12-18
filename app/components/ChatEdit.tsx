@@ -36,7 +36,7 @@ export function ChatEdit({ projectId, edits, busy, onDone, form }: { projectId: 
   const disabled = busy || sending
   return (
     <section className="chat" aria-labelledby="chat-h">
-      <h2 id="chat-h" className="chat__title">Change it</h2>
+      <h2 id="chat-h" className="chat__title">Edit requirements</h2>
       {edits.length > 0 && (
         <ol className="chat__log">
           {edits.map((e) => (

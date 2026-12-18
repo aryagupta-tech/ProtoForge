@@ -1,7 +1,3 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom (drafting on black) · redesign: full
- * nav: top bar, logo, new device and the package download · signature: the board as an engineering drawing with real dimensions · states: empty, loading, error, needs-input, full · custom: hairline ink, one magenta for dimensions and live state
- * axes: dark/geometric-sans/chromatic-magenta · posture: monochrome-plus-one · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H5 E4 S5 R5 V4 · weakest: E, the 3D views need a GPU; they lazy-load after the drawing, which carries the page on its own */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -61,22 +57,6 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .help { min-height: 1lh; font-size: var(--text-sm); color: var(--color-muted); }
 .help--error { color: var(--color-error); }
 
-/* ---------- landing ---------- */
-.landing { min-height: calc(100svh - 57px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-2xl); align-items: center; }
-.landing__panel { grid-column: 1; grid-row: 1; padding-block: var(--space-3xl); }
-.landing__art { grid-column: 2; grid-row: 1; pointer-events: none; opacity: 0.85; }
-.landing__art .drawing { width: 100%; height: auto; max-height: 70vh; }
-@media (max-width: 64rem) { .landing { grid-template-columns: minmax(0, 1fr); } .landing__art { display: none; } }
-.landing h1 { font-size: clamp(var(--text-2xl), 5vw, var(--text-display)); max-width: 13ch; line-height: 1.02; }
-.landing .lead { margin-top: var(--space-md); color: var(--color-ink-2); font-size: var(--text-lead); max-width: 40ch; }
-.ask { margin-top: var(--space-xl); max-width: 620px; background: color-mix(in oklab, var(--color-paper-2) 92%, transparent); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); padding: var(--space-sm); backdrop-filter: blur(6px); }
-.ask__input { background: var(--color-paper); border: var(--rule-hair) solid var(--color-muted) !important; margin-bottom: var(--space-sm); }
-.ask__input:focus-visible { outline: 2px solid var(--color-focus) !important; outline-offset: -3px; border-color: var(--color-ink-2) !important; }
-.ask__input { display: block; width: 100%; min-height: 3lh; resize: none; border: 0; background: transparent; color: var(--color-ink); font-size: var(--text-md); line-height: 1.5; padding: var(--space-xs); border-radius: var(--radius-control); outline: 2px solid transparent; outline-offset: 0; }
-.ask__input::placeholder { color: var(--color-muted); }
-.ask__input:focus-visible { outline-color: transparent; }
-.ask__input[aria-invalid="true"] { outline-color: var(--color-error); }
-.ask__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: 0 var(--space-xs); }
 .chips { list-style: none; margin: var(--space-lg) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); max-width: 620px; }
 .chip { position: relative; min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font-size: var(--text-sm); cursor: pointer; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-strong); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .chip::after { content: ""; position: absolute; inset: -6px 0; }

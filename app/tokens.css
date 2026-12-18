@@ -1,5 +1,5 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
   --text-display-s: 2.5rem; --text-display: 3.4rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1.125rem;
@@ -8,21 +8,20 @@
   --container: 1440px; --gutter: 40px; --gap-columns: 24px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* drafting on black: hairline ink, one magenta for dimensions, annotations and live state */
-  --color-paper: oklch(13% 0.003 270); --color-paper-2: oklch(17% 0.004 270); --color-paper-3: oklch(22% 0.005 270);
-  --color-ink: oklch(95% 0.003 90); --color-ink-2: oklch(84% 0.004 90); --color-muted: oklch(71% 0.006 270);
-  --color-rule: oklch(100% 0 0 / 0.1); --color-rule-strong: oklch(100% 0 0 / 0.24);
-  --color-accent: oklch(68% 0.23 355); --color-accent-ink: oklch(14% 0.01 355); --color-focus: oklch(78% 0.17 355);
-  --color-error: oklch(72% 0.16 27); --color-success: oklch(78% 0.13 160);
-
-  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif; --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "Geist Mono", ui-monospace, monospace;
+  --color-paper: #f7f7f5; --color-paper-2: #fff; --color-paper-3: #ebebe8;
+  --color-ink: #1b1b1c; --color-ink-2: #444448; --color-muted: #66666b;
+  --color-rule: #15151b1a; --color-rule-strong: #15151b32;
+  --color-accent: #c03906; --color-accent-ink: #fff; --color-focus: #f3581d;
+  --color-error: #b42c2c; --color-success: #177247;
+  --orange: #ff591c;
+  --font-display: var(--font-geist-sans), system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: var(--font-geist-mono), monospace;
   --radius-card: 14px; --radius-well: 12px; --radius-control: 8px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: -0.03em; --display-weight: 500;
+  --tracking-display: -0.03em; --display-weight: 600;
 
   /* signal nets in the schematic */
-  --net-1: oklch(78% 0.09 235); --net-2: oklch(80% 0.1 150); --net-3: oklch(78% 0.12 355);
-  --net-4: oklch(85% 0.09 95); --net-5: oklch(79% 0.08 195); --net-6: oklch(77% 0.09 285);
+  --net-1: oklch(46% 0.13 235); --net-2: oklch(44% 0.12 150); --net-3: oklch(48% 0.16 355);
+  --net-4: oklch(46% 0.11 80); --net-5: oklch(43% 0.1 195); --net-6: oklch(47% 0.16 285);
   /* materials in the 3D view */
   --model-mask: oklch(30% 0.05 160); --model-copper: oklch(72% 0.1 70); --model-part: oklch(30% 0.004 270);
   --model-chip: oklch(19% 0.004 270); --model-glass: oklch(16% 0.02 250); --model-metal: oklch(75% 0.005 270);

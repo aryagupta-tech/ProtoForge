@@ -8,10 +8,11 @@
  * `highlight` (assembly steps) lights the named refs and fades everything else; "base", "lid"
  * and "offboard" name the case parts and the parts that sit on its floor.
  */
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Edges, OrbitControls } from '@react-three/drei'
-import { Suspense, useMemo, useRef, useState, useEffect } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, useEffect } from 'react'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { caseStops, type BoardGeometry, type Copper, type Enclosure } from '@/lib/schemas'
@@ -234,7 +235,7 @@ function Stl({ url, colorCss, stops, zTop = 1, finish = 'matte', edgeCss, z, opa
     <mesh geometry={geom} position={[0, 0, z]}>
       <meshPhysicalMaterial color={grad ? '#ffffff' : color(colorCss)} vertexColors={!!grad} roughness={f.roughness} metalness={f.metalness} clearcoat={f.clearcoat} clearcoatRoughness={0.2}
         side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} />
-      <Edges threshold={25} color={color(edgeCss)} />
+      <Edges threshold={25} color={color(edgeCss)} transparent opacity={0.35} />
     </mesh>
   )
 }
@@ -275,8 +276,26 @@ function Printed({ p, colorCss, rubber, edge, z }: { p: PrintedPart; colorCss: s
   )
 }
 
-function Rig({ center, span }: { center: [number, number, number]; span: number }) {
-  return <OrbitControls target={center} enableDamping makeDefault minDistance={span * 0.4} maxDistance={span * 4} />
+/** Fit an oblique orthographic view, including the lifted lid, on small screens.
+ * Orbit and manual zoom are left alone until the viewport or assembly size changes. */
+function Rig({ center, width, depth, height }: { center: [number, number, number]; width: number; depth: number; height: number }) {
+  const { camera, size, gl, scene } = useThree()
+  const zoom = 0.83 * Math.min(size.width / (width * .95 + depth * .32), size.height / ((depth * .95 + width * .32) * .62 + height * .79))
+  useLayoutEffect(() => {
+    camera.zoom = zoom
+    camera.updateProjectionMatrix()
+  }, [camera, zoom])
+  useEffect(() => {
+    const studio = new RoomEnvironment()
+    const generator = new THREE.PMREMGenerator(gl)
+    const texture = generator.fromScene(studio, 0.04)
+    scene.environment = texture.texture
+    scene.environmentIntensity = 0.55
+    generator.dispose()
+    studio.dispose()
+    return () => { scene.environment = null; texture.dispose() }
+  }, [gl, scene])
+  return <OrbitControls target={center} enableDamping makeDefault minZoom={zoom * .35} maxZoom={zoom * 5} />
 }
 
 export interface SceneProps {
@@ -310,15 +329,17 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
   const off = inCase ? enclosure.board_offset : { x: 0, y: 0, z: 0 }
   const outer = inCase ? enclosure.outer : { l: board.outline.width, w: board.outline.height, h: 6 }
   const span = Math.max(outer.l, outer.w)
-  const center: [number, number, number] = [outer.l / 2, outer.w / 2, outer.h / 3]
+  const center: [number, number, number] = [outer.l / 2, outer.w / 2, outer.h / 2]
+  const lift = inCase ? explode * (showLid ? 34 : 14) : 0
+  const height = Math.max(outer.h, board.layout === 'keyboard' ? 24 : 12) + lift
   if (!tokens) return null
   return (
-    <Canvas camera={{ position: [outer.l / 2 + span * 0.18, -span * 1.1, span * 0.95], up: [0, 0, 1], fov: 35, near: 1, far: 5000 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
+    <Canvas orthographic camera={{ position: [center[0] + span * .64, center[1] - span * 1.9, center[2] + span * 1.58], up: [0, 0, 1], near: 1, far: 5000 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
       <hemisphereLight args={[0xffffff, 0x222222, 1.5]} />
       <directionalLight position={[span, -span, span * 1.5]} intensity={2.2} />
       <directionalLight position={[-span, span, span]} intensity={0.5} />
       <Suspense fallback={null}>
-        <group>
+        <group position={[0, 0, -lift / 2]}>
           {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={stops?.[0] ?? tokens.base} stops={stops ?? undefined} zTop={enclosure.outer.h} finish={finish} edgeCss={hl.has('base') ? tokens.edgeHot : tokens.edge} z={0} opacity={dimCase('base') ? 0.25 : 1} />}
           {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} dim={focus && !hl.has('offboard') && !hl.has(o.ref)} />)}
           <group position={[off.x, off.y, 0]}>
@@ -331,7 +352,7 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
           {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={topCss ?? tokens.lid} stops={stops ?? undefined} zTop={enclosure.outer.h} finish={finish} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 1} />}
         </group>
       </Suspense>
-      <Rig center={center} span={span} />
+      <Rig center={center} width={outer.l} depth={outer.w} height={height} />
     </Canvas>
   )
 }
