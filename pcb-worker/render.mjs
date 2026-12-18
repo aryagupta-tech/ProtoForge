@@ -129,7 +129,7 @@ for (const p of input.parts)
   })
 
 const circuit = new RootCircuit()
-circuit.add(h('board', { width: `${W}mm`, height: `${H}mm`, routingDisabled: !input.route }, ...kids))
+circuit.add(h('board', { width: `${W}mm`, height: `${H}mm`, routingDisabled: !input.route, ...(input.routeRemaining ? { routeRemaining: true } : {}) }, ...kids))
 await circuit.renderUntilSettled()
 const cj = circuit.getCircuitJson()
 

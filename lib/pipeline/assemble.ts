@@ -28,7 +28,7 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
   const parts: SelectedPart[] = []
   const add = (
     catalog_id: string, role: string, rationale: string, source: SelectedPart['source'],
-    parent: string | null = null, nets: Record<string, string> | null = null,
+    parent: string | null = null, nets: Record<string, string> | null = null, support = true,
   ): string => {
     const p = getPart(catalog_id)
     const pre = prefixFor(p)
@@ -36,7 +36,7 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
     counters.set(pre, n)
     const ref = `${pre}${n}`
     parts.push({ ref, catalog_id, role, qty: 1, rationale, source, parent, nets })
-    for (const s of p.support_parts)
+    if (support) for (const s of p.support_parts)
       for (let i = 0; i < s.qty; i++)
         add(s.catalog_id, `${s.purpose} (${ref})`, `Required by ${p.mpn}: ${s.purpose}`, 'rule', ref, s.nets ?? null)
     return ref
@@ -72,6 +72,8 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
       let why = p.user ? `Your choice: ${getPart(p.id).mpn}` : c.rationale
       // Per-key lighting on a keyboard: the small LED that fits the switch's LED window.
       if (keyboard && id === 'ws2812b_5050') { id = 'ws2812b_2020'; why = `${why} (2020 size, under each switch)` }
+      // Under-key LEDs share a decoupling capacitor between four, as keyboard boards do.
+      const shareCap = keyboard && getPart(id).capability_tags.includes('under_key') && i % 4 !== 0
       // A mouse has three clicks under the shell; further buttons become thumb buttons in the side wall.
       if (mouse && getPart(id).capability_tags.includes('button_input') && !getPart(id).capability_tags.includes('key_switch')) {
         const isClick = getPart(id).capability_tags.includes('mouse_click')
@@ -79,7 +81,7 @@ export function assembleParts(spec: Spec, choice: PartChoiceLLM, custom: Customi
         else if (sides < 2) { sides++; id = 'side_switch_ra'; why = `${sides === 1 ? 'Back' : 'Forward'} thumb button in the side wall` }
         else if (isClick) id = 'tact_switch_6x6'
       }
-      add(id, role, why, p.user ? 'user' : 'llm')
+      add(id, role, why, p.user ? 'user' : 'llm', null, null, !shareCap)
     }
   }
   // Many keys share pins through a row/column matrix with one diode per key (column-to-row).

@@ -48,7 +48,7 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .seg__btn::after { content: ""; position: absolute; inset: -6px 0; }
 @media (hover: hover) { .seg__btn:hover { color: var(--color-ink); } }
 .seg__btn:active { background: var(--color-paper-3); }
-.seg__btn[aria-selected="true"], .seg__btn[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
+.seg__btn[aria-selected="true"], .seg__btn[aria-pressed="true"], .seg__btn[aria-checked="true"] { background: var(--color-paper-3); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
 .seg--small .seg__btn { min-height: 32px; font-size: var(--text-xs); }
 
 .field-label { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-2); margin-bottom: var(--space-xs); }
@@ -433,3 +433,15 @@ code { font-family: var(--font-outlier); font-size: 0.875em; color: var(--color-
 .order__ok { font-weight: 500; }
 .order__steps { margin: 0; padding-left: 1.2em; font-size: var(--text-sm); color: var(--color-ink-2); }
 @media (max-width: 480px) { .order__set { grid-template-columns: 1fr; } }
+
+/* Maker's order inbox */
+.inbox { max-width: 860px; margin: 0 auto; padding: var(--space-lg) var(--space-md); display: flex; flex-direction: column; gap: var(--space-md); }
+.inbox__head { display: flex; align-items: baseline; gap: var(--space-md); }
+.inbox__home { color: var(--color-ink-2); }
+.inbox__title { font-size: var(--text-lg, 1.5rem); }
+.inbox__login { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 360px; }
+.inbox__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
+.inbox__item { padding: var(--space-md); border-radius: var(--radius-well); background: var(--color-paper-2); display: flex; flex-direction: column; gap: var(--space-xs); }
+.inbox__row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: baseline; }
+.inbox__addr, .inbox__notes { font-size: var(--text-sm); color: var(--color-ink-2); }
+.inbox__links { display: flex; flex-wrap: wrap; gap: var(--space-md); font-size: var(--text-sm); }

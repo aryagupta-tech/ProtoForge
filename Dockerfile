@@ -39,7 +39,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 DATA_DIR=/data CACHE_DIR=/data/cache \
     ARDUINO_DIRECTORIES_DATA=/opt/arduino/data ARDUINO_DIRECTORIES_USER=/opt/arduino/user ARDUINO_DIRECTORIES_DOWNLOADS=/data/arduino-dl ARDUINO_BUILD_CACHE_PATH=/data/arduino-cache
 COPY --from=toolchain /usr/local/bin/arduino-cli /usr/local/bin/arduino-cli
-COPY --from=toolchain /opt/arduino /opt/arduino
+# Cores and libraries in separate layers: a catalog change re-copies only the small library layer.
+COPY --from=toolchain /opt/arduino/data /opt/arduino/data
+COPY --from=toolchain /opt/arduino/user /opt/arduino/user
 COPY --from=build /app ./
 RUN mkdir -p /data && chown -R node:node /data /app/fixtures
 USER node

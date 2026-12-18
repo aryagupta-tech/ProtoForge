@@ -7,7 +7,7 @@ export interface WorkerPart {
   builtin: boolean; footprint: string; body: { l: number; w: number }; edge: 'left' | 'right' | null
   pins: { number: string; name: string; net: string | null }[]
 }
-export interface WorkerInput { width: number; height: number; holes: { x: number; y: number; d: number }[]; parts: WorkerPart[]; route: boolean }
+export interface WorkerInput { width: number; height: number; holes: { x: number; y: number; d: number }[]; parts: WorkerPart[]; route: boolean; routeRemaining?: boolean }
 export interface WorkerOutput {
   ok: boolean; ms: number; stats: Record<string, number>; errors: string[]; warnings: string[]; nets: number
   routed: { traces: number; connections: number }

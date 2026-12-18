@@ -228,7 +228,8 @@ function placeKeyboard(comps: NetlistComponent[], parts: Map<string, Part>, keys
     // Matrix diode in the gap beside the switch (left of it for the rightmost key of a row).
     const rowKeys = layout.keys.filter((q) => q.row === pos.row)
     const last = pos.x === Math.max(...rowKeys.map((q) => q.x))
-    for (const kid of ch.get(k.ref) ?? []) o.put1(kid, x + (last ? -1 : 1) * (pos.w * U) / 2, y, { rotation: 90 })
+    // That gap also holds the left neighbour's diode, so this one sits above it.
+    for (const kid of ch.get(k.ref) ?? []) o.put1(kid, x + (last ? -1 : 1) * (pos.w * U) / 2, y + (last && rowKeys.length > 1 ? 4.8 : 0), { rotation: 90 })
   })
   for (const [ledRef, keyRef] of ledFor) {
     const kp = o.list.find((p) => p.ref === keyRef)!

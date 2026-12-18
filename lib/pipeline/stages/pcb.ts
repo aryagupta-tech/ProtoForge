@@ -26,7 +26,8 @@ export interface PcbArtifact {
 function workerInput(net: Netlist, pl: Placement, route: boolean): WorkerInput {
   const byRef = new Map(net.components.map((c) => [c.ref, c]))
   return {
-    width: pl.width, height: pl.height, holes: pl.holes, route,
+    // Big boards (a keyboard's matrix) need the router to keep going past its quick preflight limit.
+    width: pl.width, height: pl.height, holes: pl.holes, route, routeRemaining: true,
     parts: pl.parts.map((p) => {
       const c = byRef.get(p.ref)!
       const part = getPart(c.catalog_id)
@@ -96,7 +97,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 7,
+  version: 8,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
@@ -110,7 +111,7 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
       attempts++
       try {
         ctx.log(`autorouting attempt ${attempts} on ${pl.width} x ${pl.height} mm`)
-        const r = await runPcbWorker(workerInput(net, pl, true), Math.max(Number(process.env.PCB_TIMEOUT_MS ?? 120_000), pl.parts.length * 1500))
+        const r = await runPcbWorker(workerInput(net, pl, true), Math.max(Number(process.env.PCB_TIMEOUT_MS ?? 120_000), pl.parts.length * 4000))
         const routeErrors = r.errors.filter((e) => /rout|not_connected/i.test(e))
         ctx.log(`routed ${r.routed.traces} traces in ${(r.ms / 1000).toFixed(1)} s, ${routeErrors.length} routing errors`)
         out = r
