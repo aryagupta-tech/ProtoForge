@@ -233,7 +233,8 @@ function Stl({ url, colorCss, stops, zTop = 1, finish = 'matte', edgeCss, z, opa
   const f = FINISH[finish] ?? FINISH.matte
   return (
     <mesh geometry={geom} position={[0, 0, z]}>
-      <meshPhysicalMaterial color={grad ? '#ffffff' : color(colorCss)} vertexColors={!!grad} roughness={f.roughness} metalness={f.metalness} clearcoat={f.clearcoat} clearcoatRoughness={0.2}
+      {/* Switching vertex colours changes the shader. Recreate it on solid/gradient transitions. */}
+      <meshPhysicalMaterial key={grad ? 'gradient' : 'solid'} color={grad ? '#ffffff' : color(colorCss)} vertexColors={!!grad} roughness={f.roughness} metalness={f.metalness} clearcoat={f.clearcoat} clearcoatRoughness={0.2}
         emissive={glow ? '#ffb33d' : '#000000'} emissiveIntensity={glow ? .35 : 0} side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} />
       <Edges threshold={25} color={color(edgeCss)} transparent opacity={glow ? .025 : .12} />
     </mesh>
