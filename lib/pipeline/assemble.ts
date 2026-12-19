@@ -29,7 +29,10 @@ export function choicesFor(role: string, spec: Spec): Part[] {
     fit = spec.form_factor === 'keypad' ? all.filter((p) => has(p, 'key_switch'))
       : spec.form_factor === 'mouse' ? all.filter((p) => has(p, 'mouse_click'))
       : all.filter((p) => !has(p, 'key_switch') && !has(p, 'mouse_click') && !has(p, 'side_button'))
+  else if (fns.includes('scroll_wheel')) fit = all.filter(p => p.mech.feature === (spec.form_factor === 'mouse' ? 'wheel' : 'knob'))
   else if (fns.includes('rgb_led') && spec.form_factor === 'keypad') fit = all.filter((p) => has(p, 'under_key'))
+  else if (fns.includes('rgb_led') && spec.power.source === 'lipo')
+    fit = all.filter(p => (p.supply_voltage_min ?? Infinity) <= 3.5 && (p.supply_voltage_max ?? 0) >= 4.2)
   return fit.length ? fit : all
 }
 

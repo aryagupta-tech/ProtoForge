@@ -20,11 +20,11 @@ export const GRADIENTS = {
 const HEX = /^#[0-9a-f]{6}$/i
 const GRAD = /^grad:#[0-9a-f]{6}(>#[0-9a-f]{6}){1,4}$/i
 /** A case colour is a filament name, any hex colour, or a gradient "grad:#from>#to". */
-export const isCaseColor = (v: string) => v in FILAMENTS || HEX.test(v) || GRAD.test(v)
+export const isCaseColor = (v: string) => Object.hasOwn(FILAMENTS, v) || HEX.test(v) || GRAD.test(v)
 /** The colour stops of a case colour (one for a solid colour), as hex. */
 export function caseStops(v: string | null | undefined): string[] {
   if (!v) return [FILAMENTS.black]
-  if (v in FILAMENTS) return [FILAMENTS[v as Filament]]
+  if (Object.hasOwn(FILAMENTS, v)) return [FILAMENTS[v as Filament]]
   if (HEX.test(v)) return [v.toLowerCase()]
   if (GRAD.test(v)) return v.slice(5).split('>').map((s) => s.toLowerCase())
   return [FILAMENTS.black]
@@ -32,7 +32,7 @@ export function caseStops(v: string | null | undefined): string[] {
 /** Human name for a case colour: "black", "#3a7bd5", "sunset gradient (#ff5f6d to #ffc371)". */
 export function caseColorName(v: string | null | undefined): string {
   if (!v) return 'black'
-  if (v in FILAMENTS) return v
+  if (Object.hasOwn(FILAMENTS, v)) return v
   const preset = Object.entries(GRADIENTS).find(([, g]) => g === v)?.[0]
   const stops = caseStops(v)
   if (stops.length === 1) return stops[0]

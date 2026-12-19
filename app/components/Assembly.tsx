@@ -60,7 +60,7 @@ export function buildSteps(spec: Spec, netlist: Netlist, pcb: Pick<PcbArtifact, 
     },
     {
       title: 'Print the case',
-      body: `Print enclosure_base.stl floor-down and enclosure_lid.stl ${shape === 'box' ? 'plate-down' : 'rim-down'} in ${enclosure.params.color} PLA or PETG: 0.2 mm layers, 3 walls, 20% infill, no supports. Outer size ${enclosure.outer.l.toFixed(0)} x ${enclosure.outer.w.toFixed(0)} x ${enclosure.outer.h.toFixed(0)} mm, about ${enclosure.volume_cm3} cm3 of filament.`,
+      body: `Print enclosure_base.stl floor-down and enclosure_lid.stl ${shape === 'box' ? 'plate-down' : 'rim-down'} in ${enclosure.params.color} PLA or PETG: 0.2 mm layers, 3 walls, 20% infill. Check supports in the slicer. ${enclosure.params.profile === 'lamp' && shape === 'puck' ? 'Use translucent filament for the dome. ' : ''}${enclosure.trim ? 'Print the bezel flat and glue it around the matching openings. ' : ''} Outer size ${enclosure.outer.l.toFixed(0)} x ${enclosure.outer.w.toFixed(0)} x ${enclosure.outer.h.toFixed(0)} mm, about ${enclosure.volume_cm3} cm3 of filament.`,
       refs: [], highlight: ['base', 'lid'], explode: 1, lid: true,
     },
     {

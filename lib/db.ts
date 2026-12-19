@@ -12,6 +12,7 @@ export function getDb(): DatabaseSync {
   mkdirSync(DATA_DIR, { recursive: true })
   db = new DatabaseSync(join(DATA_DIR, 'protoforge.db'))
   db.exec(`
+    PRAGMA busy_timeout = 5000;
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,

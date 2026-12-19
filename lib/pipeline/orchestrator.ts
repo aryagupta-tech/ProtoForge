@@ -5,10 +5,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readCache, stageKey, writeCache } from '@/lib/cache'
+import { caseDefaults } from '@/lib/enclosure/profile'
 import { getPart } from '@/lib/catalog'
 import { DATA_DIR, getDb, recordStage, setProjectStatus } from '@/lib/db'
 import { LlmError } from '@/lib/llm'
-import { Customization, STAGES, shapeFor, type CheckResult, type Firmware, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
+import { Customization, STAGES, type CheckResult, type Firmware, type PartChoiceLLM, type PartSelection, type Spec, type StageId } from '@/lib/schemas'
 import { compileCheck } from '@/lib/checks/run'
 import { compileKey, compileQueued } from '@/lib/firmware/compile'
 import { assembleParts } from './assemble'
@@ -191,8 +192,12 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
     const offBoard = netlist.components
       .filter((c) => getPart(c.catalog_id).mech.off_board)
       .map((c) => { const p = getPart(c.catalog_id); const d = p.dimensions_mm; return { ref: c.ref, l: d.l, w: d.w, h: d.h, feature: p.mech.feature } })
+    const options = { ...caseDefaults(spec), ...custom.enclosure }
+    if (pcb.board.layout === 'mouse') options.shape = 'mouse'
+    else if (pcb.board.layout === 'keyboard') options.shape = 'box'
+    else if (options.shape === 'mouse') options.shape = 'pebble'
     const enclosure = await attempt(() => runStage(projectId, enclosureStage, {
-      board: pcb.board, label: spec.name, off_board: offBoard, options: { ...shapeFor(spec.form_factor), ...custom.enclosure },
+      board: pcb.board, label: spec.name, off_board: offBoard, options,
     }))
     const firmware = await attempt(() => runStage(projectId, firmwareStage, { spec: built, netlist }))
     const checks = await runStage(projectId, checksStage, {

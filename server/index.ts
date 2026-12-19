@@ -18,6 +18,7 @@ import { getBlob } from '@/lib/blobs'
 import { customFromEdit, editSpec, specDiff } from '@/lib/pipeline/edit'
 import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import { artifactPath, replayFromDisk, runPipeline, type RunOptions } from '@/lib/pipeline/orchestrator'
+import { resolvedCustom } from '@/lib/enclosure/profile'
 import { Customization, PartChoiceLLM, Spec, STAGES, shapeFor, type Bom, type CheckResult, type Enclosure, caseColorName, isCaseColor, type PartSelection, type StageEvent, type StageId } from '@/lib/schemas'
 
 interface EditRecord { message: string; changes: string[]; diff: string[]; at: number; previous: unknown }
@@ -169,7 +170,7 @@ app.post('/projects/:id/orders', async (c) => {
     id: orderId, project_id: id, qty: o.qty,
     contact: JSON.stringify({ name: o.name, email: o.email, phone: o.phone, address: o.address, notes: o.notes }),
     quote: JSON.stringify(q),
-    snapshot: JSON.stringify({ name: spec.name, package_zip: pkg.zip, custom: JSON.parse(p.custom || '{}'), tiers: bom.tiers ?? [] }),
+    snapshot: JSON.stringify({ name: spec.name, package_zip: pkg.zip, custom: resolvedCustom(Customization.parse(JSON.parse(p.custom || '{}')), readArtifact<Enclosure>(id, 'enclosure')?.params), tiers: bom.tiers ?? [] }),
   })
   orderHits.set(ip, [...recent, Date.now()])
   console.log(`[order] ${orderId} ${o.qty} x ${spec.name} (project ${id}) total ${q.total_usd} USD`)
@@ -236,6 +237,12 @@ app.post('/projects/:id/customize', async (c) => {
   const body = Customization.safeParse(raw?.custom)
   if (!body.success) return c.json({ error: body.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }, 400)
   if (p.status === 'running') return c.json({ error: 'the design is still building; try again when it finishes' }, 409)
+  const shape = body.data.enclosure.shape
+  if (shape) {
+    const layout = readArtifact<PcbArtifact>(p.id, 'pcb')?.board.layout
+    if ((shape === 'mouse') !== (layout === 'mouse') || (layout === 'keyboard' && shape !== 'box'))
+      return c.json({ error: 'This shape does not fit the board layout.' }, 400)
+  }
   // A part swap must name a role this design has and a catalog part that does that job.
   const options = readArtifact<PartSelection>(p.id, 'parts')?.options
   if (options) for (const [role, id] of Object.entries(body.data.parts)) {
@@ -268,7 +275,7 @@ app.post('/projects/:id/assist', async (c) => {
   const pcb = readArtifact<PcbArtifact>(p.id, 'pcb')
   const enc = readArtifact<Enclosure>(p.id, 'enclosure')
   const input: AssistInput = {
-    spec: spec.data, parts: readArtifact<PartSelection>(p.id, 'parts'), custom, bom: readArtifact<Bom>(p.id, 'bom'),
+    spec: spec.data, parts: readArtifact<PartSelection>(p.id, 'parts'), custom: resolvedCustom(custom, enc?.params), bom: readArtifact<Bom>(p.id, 'bom'),
     checks: readArtifact<CheckResult[]>(p.id, 'checks'), board: pcb?.board.outline ?? null, caseSize: enc?.outer ?? null,
     shape: enc?.params.shape ?? custom.enclosure.shape ?? shapeFor(spec.data.form_factor).shape,
   }

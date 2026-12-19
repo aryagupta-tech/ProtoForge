@@ -4,12 +4,12 @@
  * 3D view of the real board and case. Units are mm, z up (rotated into three's y-up).
  * Board mode: the PCB outline with its mounting holes; parts drop onto it one after another.
  * Case mode: the generated base and lid STLs with the board inside, pulled apart by `explode`.
- * Colours come from CSS tokens (--model-*), never literals.
  * `highlight` (assembly steps) lights the named refs and fades everything else; "base", "lid"
  * and "offboard" name the case parts and the parts that sit on its floor.
  */
+import { FaceDetails } from './FaceDetails'
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
-import { Edges, OrbitControls } from '@react-three/drei'
+import { ContactShadows, Edges, OrbitControls } from '@react-three/drei'
 import { Suspense, useLayoutEffect, useMemo, useRef, useState, useEffect } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -181,7 +181,7 @@ function Board({ board, z, tokens, animate, mask, highlight, copper, onPick }: {
       ))}
       <group position={[0, 0, board.thickness]}>{board.edge_features.filter((f) => f.kind === 'key').map((f) => (
         <KeyCap key={`cap-${f.ref}`} x={f.center.x} y={f.center.y} u={f.key_u ?? 1} label={f.label}
-          cap={(f.key_u ?? 1) !== 1 || (f.label?.length ?? 1) > 1 ? tokens.capMod : tokens.cap} ink={tokens.ink} lit={lit(f.ref)} edge={tokens.edge} />
+          cap={f.label === '1' ? '#ff6938' : (f.key_u ?? 1) !== 1 || (f.label?.length ?? 1) > 1 ? tokens.capMod : tokens.cap} ink={tokens.ink} lit={lit(f.ref)} edge={tokens.edge} />
       ))}</group>
       {board.components.map((c, i) => {
         const k = kind(c.ref)
@@ -209,7 +209,7 @@ const FINISH: Record<string, { roughness: number; metalness: number; clearcoat: 
 }
 
 /** A case part. One stop: a solid colour; more: a gradient from the floor (z = 0) to the top (z = zTop). */
-function Stl({ url, colorCss, stops, zTop = 1, finish = 'matte', edgeCss, z, opacity = 1 }: { url: string; colorCss: string; stops?: string[]; zTop?: number; finish?: string; edgeCss: string; z: number; opacity?: number }) {
+function Stl({ url, colorCss, stops, zTop = 1, finish = 'matte', edgeCss, z, opacity = 1, glow = false }: { url: string; glow?: boolean; colorCss: string; stops?: string[]; zTop?: number; finish?: string; edgeCss: string; z: number; opacity?: number }) {
   const raw = useLoader(STLLoader, url)
   const grad = stops && stops.length > 1
   const geom = useMemo(() => {
@@ -234,8 +234,8 @@ function Stl({ url, colorCss, stops, zTop = 1, finish = 'matte', edgeCss, z, opa
   return (
     <mesh geometry={geom} position={[0, 0, z]}>
       <meshPhysicalMaterial color={grad ? '#ffffff' : color(colorCss)} vertexColors={!!grad} roughness={f.roughness} metalness={f.metalness} clearcoat={f.clearcoat} clearcoatRoughness={0.2}
-        side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} />
-      <Edges threshold={25} color={color(edgeCss)} transparent opacity={0.35} />
+        emissive={glow ? '#ffb33d' : '#000000'} emissiveIntensity={glow ? .35 : 0} side={THREE.DoubleSide} transparent={opacity < 1} opacity={opacity} depthWrite={opacity === 1} />
+      <Edges threshold={25} color={color(edgeCss)} transparent opacity={glow ? .025 : .12} />
     </mesh>
   )
 }
@@ -280,7 +280,7 @@ function Printed({ p, colorCss, rubber, edge, z }: { p: PrintedPart; colorCss: s
  * Orbit and manual zoom are left alone until the viewport or assembly size changes. */
 function Rig({ center, width, depth, height }: { center: [number, number, number]; width: number; depth: number; height: number }) {
   const { camera, size, gl, scene } = useThree()
-  const zoom = 0.83 * Math.min(size.width / (width * .95 + depth * .32), size.height / ((depth * .95 + width * .32) * .62 + height * .79))
+  const zoom = 0.79 * Math.min(size.width / (width * .95 + depth * .32), size.height / ((depth * .95 + width * .32) * .62 + height * .79))
   useLayoutEffect(() => {
     camera.zoom = zoom
     camera.updateProjectionMatrix()
@@ -305,6 +305,7 @@ export interface SceneProps {
   explode?: number
   showLid?: boolean
   /** User-chosen filament and solder-mask colours (data, from the customization). */
+  powered?: boolean
   caseColor?: string
   /** matte, silk or gloss */
   finish?: string
@@ -317,7 +318,7 @@ export interface SceneProps {
   highlight?: string[]
 }
 
-export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true, caseColor, finish, maskColor, highlight, copper, onPick }: SceneProps) {
+export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid = true, powered = true, caseColor, finish, maskColor, highlight, copper, onPick }: SceneProps) {
   const stops = caseColor ? caseStops(caseColor) : null
   const topCss = stops ? stops[stops.length - 1] : undefined
   const hl = useMemo(() => new Set(highlight ?? []), [highlight])
@@ -326,30 +327,40 @@ export default function Scene3D({ board, enclosure, mode, explode = 0.6, showLid
   const tokens = useTokens()
   const animate = !reduced()
   const inCase = mode === 'case' && enclosure
+  const diffuser = inCase && enclosure.params.profile === 'lamp' && enclosure.params.shape === 'puck'
   const off = inCase ? enclosure.board_offset : { x: 0, y: 0, z: 0 }
   const outer = inCase ? enclosure.outer : { l: board.outline.width, w: board.outline.height, h: 6 }
   const span = Math.max(outer.l, outer.w)
-  const center: [number, number, number] = [outer.l / 2, outer.w / 2, outer.h / 2]
+  const center: [number, number, number] = [outer.l / 2 + (inCase ? enclosure.origin_x ?? 0 : 0), outer.w / 2, outer.h / 2]
   const lift = inCase ? explode * (showLid ? 34 : 14) : 0
+  const faceForward = inCase && ['air', 'weather', 'instrument', 'range'].includes(enclosure.params.profile ?? '')
   const height = Math.max(outer.h, board.layout === 'keyboard' ? 24 : 12) + lift
   if (!tokens) return null
   return (
-    <Canvas orthographic camera={{ position: [center[0] + span * .64, center[1] - span * 1.9, center[2] + span * 1.58], up: [0, 0, 1], near: 1, far: 5000 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
-      <hemisphereLight args={[0xffffff, 0x222222, 1.5]} />
-      <directionalLight position={[span, -span, span * 1.5]} intensity={2.2} />
+    <Canvas orthographic camera={{ position: [center[0] + span * .64, center[1] - span * 1.9, center[2] + span * (faceForward ? 2.85 : diffuser ? 1.16 : 1.58)], up: [0, 0, 1], near: 1, far: 5000 }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
+      <hemisphereLight args={[0xffffff, 0x393329, 1.12]} />
+      <directionalLight position={[-span, -span, span * 1.5]} intensity={2} />
+      <directionalLight position={[span * .8, span * .6, span * .35]} intensity={1.25} />
       <directionalLight position={[-span, span, span]} intensity={0.5} />
       <Suspense fallback={null}>
         <group position={[0, 0, -lift / 2]}>
+          {inCase && <group position={[center[0], center[1], -.35]} rotation={[Math.PI / 2, 0, 0]}>
+            <ContactShadows frames={4} scale={span * 1.55} opacity={.42} blur={3} far={span * .4} resolution={384} color="#28211b"/>
+          </group>}
           {inCase && <Stl url={`/api/blobs/${enclosure.files.base_stl}`} colorCss={stops?.[0] ?? tokens.base} stops={stops ?? undefined} zTop={enclosure.outer.h} finish={finish} edgeCss={hl.has('base') ? tokens.edgeHot : tokens.edge} z={0} opacity={dimCase('base') ? 0.25 : 1} />}
           {inCase && enclosure.off_board?.map((o) => <Battery key={o.ref} o={o} tokens={tokens} lift={explode * 5} dim={focus && !hl.has('offboard') && !hl.has(o.ref)} />)}
           <group position={[off.x, off.y, 0]}>
             <Board board={board} z={off.z + (inCase ? explode * 14 : 0)} tokens={tokens} animate={animate && !inCase} mask={maskColor} highlight={hl} copper={copper} onPick={onPick} />
           </group>
           {inCase && enclosure.printed?.filter((p) => showLid || p.kind !== 'button_cap').map((p) => (
-            <Printed key={`${p.kind}-${p.ref}`} p={p} colorCss={topCss ?? tokens.lid} rubber={tokens.rubber} edge={tokens.edge}
+            <Printed key={`${p.kind}-${p.ref}`} p={p} colorCss={p.kind === 'button_cap' && inCase && enclosure.params.profile ? '#ff652c' : topCss ?? tokens.lid} rubber={tokens.rubber} edge={tokens.edge}
               z={p.kind === 'wheel' ? explode * 14 : p.kind === 'button_cap' ? explode * 34 : 0} />
           ))}
-          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={topCss ?? tokens.lid} stops={stops ?? undefined} zTop={enclosure.outer.h} finish={finish} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 1} />}
+          {inCase && showLid && <Stl url={`/api/blobs/${enclosure.files.lid_stl}`} colorCss={diffuser ? (powered ? '#ffb649' : '#e7e3d9') : topCss ?? tokens.lid} glow={!!diffuser && powered} stops={diffuser ? undefined : stops ?? undefined} zTop={enclosure.outer.h} finish={finish} edgeCss={hl.has('lid') ? tokens.edgeHot : tokens.edge} z={explode * 34} opacity={dimCase('lid') ? 0.2 : 1} />}
+          {inCase && showLid && enclosure.files.trim_stl && enclosure.trim && <Stl
+            url={`/api/blobs/${enclosure.files.trim_stl}`} colorCss={enclosure.trim.color} finish={enclosure.params.profile === 'range' ? 'silk' : 'matte'}
+            edgeCss={tokens.edge} z={enclosure.trim.z + explode * 41} opacity={dimCase('lid') ? .2 : 1}/>}
+          {inCase && showLid && !focus && explode === 0 && enclosure.params.profile && <FaceDetails enclosure={enclosure}/>}
         </group>
       </Suspense>
       <Rig center={center} width={outer.l} depth={outer.w} height={height} />

@@ -98,7 +98,7 @@ function geometry(pl: Placement): BoardGeometry {
 
 export const pcbStage: Stage<Netlist, PcbArtifact> = {
   id: 'pcb',
-  version: 10,
+  version: 12,
   async run(net, ctx) {
     let pl = place(net)
     ctx.log(`placed ${pl.parts.length} parts on a ${pl.width} x ${pl.height} mm board, 4 x M3 holes`)
@@ -106,6 +106,7 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
     if (approx.length) ctx.log(`approximate footprints, verify before fab: ${approx.join(', ')}`)
 
     let out: WorkerOutput | null = null
+    let renderedPlacement = pl
     let attempts = 0
     let note = ''
     for (let i = 0; i < 3; i++) {
@@ -115,22 +116,26 @@ export const pcbStage: Stage<Netlist, PcbArtifact> = {
         const r = await runPcbWorker(workerInput(net, pl, true), Math.max(Number(process.env.PCB_TIMEOUT_MS ?? 120_000), pl.parts.length * 4000))
         const routeErrors = r.errors.filter((e) => /rout|not_connected/i.test(e))
         ctx.log(`routed ${r.routed.traces} traces in ${(r.ms / 1000).toFixed(1)} s, ${routeErrors.length} routing errors`)
+        renderedPlacement = pl
         out = r
         if (!routeErrors.length) { note = 'fully autorouted'; break }
         note = `${routeErrors.length} connection(s) left unrouted`
       } catch (e) {
         ctx.log(`attempt ${attempts} failed: ${(e as Error).message.split('\n')[0]}`)
       }
+      if (i === 2) break
       // Keyboards and mice keep their layout (key pitch, click positions): no growing.
       if (pl.layout === 'keyboard' || pl.layout === 'mouse') break
       // Grow the board 10% and spread the parts with it.
       const k = 1.1
       pl = {
         ...pl, width: Math.ceil(pl.width * k), height: Math.ceil(pl.height * k),
-        parts: pl.parts.map((p) => ({ ...p, x: p.x * k, y: p.y * k })),
+        parts: pl.parts.map((p) => ({ ...p, x: p.edge === 'left' ? p.x : p.x * k, y: p.y * k })),
         holes: pl.holes.map((h) => ({ ...h, x: h.x === pl.width - 3.5 ? Math.ceil(pl.width * k) - 3.5 : h.x, y: h.y === pl.height - 3.5 ? Math.ceil(pl.height * k) - 3.5 : h.y })),
       }
     }
+    // The case, Gerbers and preview must refer to the same routing attempt.
+    if (out) pl = renderedPlacement
     if (!out) {
       ctx.log('routing did not finish; producing the placed, unrouted board so the rest of the package can build')
       note = 'placement only: autorouting did not complete'

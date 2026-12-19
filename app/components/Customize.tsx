@@ -6,7 +6,8 @@
  * draft until applied; applying rebuilds only what they touch.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { FINISHES, MASKS, shapeFor, type CaseShape, type Customization, type Mask, type PartOption, type Spec } from '@/lib/schemas'
+import { caseDefaults } from '@/lib/enclosure/profile'
+import { FINISHES, MASKS, type EnclosureParams, type CaseShape, type Customization, type Mask, type PartOption, type Spec } from '@/lib/schemas'
 import { ColorPicker } from './ColorPicker'
 
 const settingName = (key: string, unit: string) => {
@@ -34,10 +35,11 @@ function clean(c: Partial<Customization>): Customization {
 }
 const same = (a: Customization, b: Customization) => JSON.stringify(clean(a)) === JSON.stringify(clean(b))
 
-export function Customize({ options, spec, applied, busy, onApply }: {
+export function Customize({ options, spec, applied, builtCase, busy, onApply }: {
   options: PartOption[]
   spec: Spec
   applied: Customization | null
+  builtCase?: EnclosureParams
   busy: boolean
   onApply: (c: Customization) => Promise<void>
 }) {
@@ -79,8 +81,9 @@ export function Customize({ options, spec, applied, busy, onApply }: {
     try { await onApply(next) } catch (e) { setError((e as Error).message) } finally { setSaving(false) }
   }
 
-  const color = draft.enclosure.color ?? 'black'
-  const { shape: defaultShape, mount: defaultMount } = shapeFor(spec.form_factor)
+  const defaults = builtCase ?? caseDefaults(spec)
+  const color = draft.enclosure.color ?? defaults.color
+  const { shape: defaultShape, mount: defaultMount } = defaults
   const mask = draft.board.mask ?? 'green'
 
   return (

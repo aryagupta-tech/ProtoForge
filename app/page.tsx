@@ -16,6 +16,7 @@ import type { PcbArtifact } from '@/lib/pipeline/stages/pcb'
 import type { ExportArtifact } from '@/lib/pipeline/stages/export'
 import { BoardDrawing, type CopperLayers } from './components/BoardDrawing'
 import { PartCard } from './components/PartCard'
+import { resolvedCustom } from '@/lib/enclosure/profile'
 import { Logo } from './components/Logo'
 import { Schematic } from './components/Schematic'
 import { GOLDEN_PROMPTS } from './golden'
@@ -448,12 +449,12 @@ export default function Home() {
               answers={answers} setAnswers={setAnswers} sendAnswers={sendAnswers} answering={answering}
               chat={keptSpec ? <>
                 <Assistant projectId={projectId} form={keptSpec.form_factor} options={kept.current.options} params={keptSpec.parameters}
-                  custom={custom} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !kept.current.options.length} onAction={assistAction} />
+                  custom={resolvedCustom(custom ?? { parts: {}, parameters: {}, enclosure: {}, board: {} }, a.enclosure?.params)} shape={a.enclosure?.params.shape ?? custom?.enclosure?.shape ?? 'box'} busy={running || !kept.current.options.length} onAction={assistAction} />
                 <ChatEdit projectId={projectId} edits={edits} busy={running} onDone={onEdited} form={keptSpec.form_factor} />
               </> : null}
               order={keptSpec ? <OrderPanel projectId={projectId} name={keptSpec.name} ready={!disconnected && run.finished === 'ok' && !!a.export && !!a.bom} /> : null}
               customize={a.parts?.options && a.spec
-                ? <Customize options={a.parts.options} spec={a.spec} applied={custom} busy={running} onApply={applyCustom} />
+                ? <Customize options={a.parts.options} spec={a.spec} builtCase={a.enclosure?.params} applied={custom} busy={running} onApply={applyCustom} />
                 : null} />
           </div>
         </main>
@@ -539,6 +540,8 @@ const SHAPE_CAPTION: Record<string, string> = {
 function CaseView({ pcb, enclosure, caseHex, finish, maskHex }: { pcb: NonNullable<Artifacts['pcb']>; enclosure: Enclosure; caseHex: string; finish: string; maskHex: string }) {
   const [explode, setExplode] = useState(0)
   const [lid, setLid] = useState(true)
+  const [powered, setPowered] = useState(true)
+  const diffuser = enclosure.params.profile === 'lamp' && enclosure.params.shape === 'puck'
   return (
     <div className="view">
       <div className="view__sub view__sub--row">
@@ -547,14 +550,19 @@ function CaseView({ pcb, enclosure, caseHex, finish, maskHex }: { pcb: NonNullab
           <input type="range" min={0} max={1} step={0.01} value={explode} onChange={(e) => setExplode(+e.target.value)} aria-label="Pull the case apart" />
           <span className="num">{Math.round(explode * 100)}%</span>
         </label>
+        {diffuser && lid && <button type="button" className="btn btn--ghost btn--sm" aria-pressed={powered} onClick={() => setPowered(!powered)}>{powered ? 'Light off' : 'Light on'}</button>}
         <button type="button" className="btn btn--ghost btn--sm" aria-pressed={lid} onClick={() => setLid(!lid)}>{lid ? 'Hide lid' : 'Show lid'}</button>
       </div>
-      <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} caseColor={caseHex} finish={finish} maskColor={maskHex}
+      <div className="scene scene--case"><SafeScene board={pcb.board} enclosure={enclosure} mode="case" explode={explode} showLid={lid} powered={powered} caseColor={caseHex} finish={finish} maskColor={maskHex}
           files={<p className="view__files"><a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Download base STL</a> <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">Download lid STL</a></p>} /></div>
       <p className="view__caption">
-        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {pcb.board.layout === 'keyboard' ? 'keyboard case, the lid is the 1.5 mm switch plate' : SHAPE_CAPTION[enclosure.params.shape] ?? 'case'}, {caseColorName(enclosure.params.color)} {enclosure.params.finish ?? 'matte'} base and {enclosure.params.fit} snap-fit {pcb.board.layout === 'keyboard' ? 'plate' : 'lid'}, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings, prints without supports.{' '}
+        <span className="dim">{enclosure.outer.l.toFixed(0)} x {enclosure.outer.w.toFixed(0)} x {enclosure.outer.h.toFixed(1)} mm</span> {pcb.board.layout === 'keyboard' ? 'keyboard case, the lid is the 1.5 mm switch plate' : SHAPE_CAPTION[enclosure.params.shape] ?? 'case'}, {caseColorName(enclosure.params.color)} {enclosure.params.finish ?? 'matte'} base and {enclosure.params.fit} snap-fit {pcb.board.layout === 'keyboard' ? 'plate' : 'lid'}, {enclosure.params.wall} mm walls, {enclosure.cutouts.length} openings.{' '}
+        {diffuser && 'Use translucent filament for the diffuser. '}
+        {enclosure.params.profile && enclosure.cutouts.some(c => c.kind === 'display_window') && 'Screen shows sample data. '}
+        {enclosure.params.profile === 'plant' && 'Probe and pump connect externally. '}
         <a href={`/api/blobs/${enclosure.files.base_stl}`} download="enclosure_base.stl">Base STL</a>{' '}
         <a href={`/api/blobs/${enclosure.files.lid_stl}`} download="enclosure_lid.stl">{pcb.board.layout === 'keyboard' ? 'Plate STL' : 'Lid STL'}</a>
+        {enclosure.files.trim_stl && <>{' '}<a href={`/api/blobs/${enclosure.files.trim_stl}`} download="enclosure_trim.stl">Bezel STL</a></>}
         {enclosure.files.parts_stl && <>{' '}<a href={`/api/blobs/${enclosure.files.parts_stl}`} download="enclosure_parts.stl">Small parts STL</a></>}
       </p>
     </div>

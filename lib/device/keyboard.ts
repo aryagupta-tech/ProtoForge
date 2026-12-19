@@ -84,7 +84,7 @@ export function keyLayout(n: number): KeyLayout {
     rows = PLANCK
     name = '40% ortholinear (12 x 4)'
   } else if (n <= 20) {
-    const cols = n <= 3 ? n : n <= 6 ? 3 : n <= 8 ? 4 : n === 9 || n === 12 ? 3 : n <= 16 ? 4 : 5
+    const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n === 9 || n === 12 ? 3 : n <= 16 ? 4 : 5
     rows = grid(n, cols, n === 9 || n === 12 ? (i) => { const c = NUMPAD[i]; return [c, `'${c}'`] } : fill)
     name = `${cols} x ${Math.ceil(n / cols)} macropad`
   } else {

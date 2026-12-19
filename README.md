@@ -27,6 +27,10 @@ From one sentence (a gaming mouse, a macro pad, a game controller, a TV remote, 
 
 In the browser: follow the build live, ask the design assistant and apply its answers, change it in chat ("add a second button", "make it wireless"), customize every part, setting, colour and the case, try the device in a live simulation, follow a step-by-step build guide on the exploded 3D model, and inspect the Gerbers as manufactured.
 
+### Product previews
+
+The example cards show generated assemblies. Part selection can change their dimensions and aperture positions. New builds use the requested functions to select an enclosure and cut openings at the actual board coordinates. Use **Case** to hide the lid or separate the parts. A fitted bezel, when present, is included as `enclosure_trim.stl` in the ZIP. Print it flat and align it over the lid openings. Use translucent filament for a night-light dome. Display readings, illumination, lenses and knob caps illustrate the assembled product. Check sensor visibility, cap fit and slicer supports on a physical prototype. External probes and pumps connect separately.
+
 **Honest scope.** A laptop, monitor or TV contains sub-assemblies nobody designs from a sentence (display panels, multilayer mainboards). ProtoForge designs the parts a maker can build (control boards, inputs, power, case) and lists the bought modules separately. Requirements no catalog part can meet are reported, and the rest of the device is still built.
 
 ## Principles

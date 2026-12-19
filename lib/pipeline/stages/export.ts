@@ -47,8 +47,11 @@ function buildSteps(i: ExportInput): string[] {
   const printed = i.enclosure.printed ?? []
   const wheel = i.enclosure.fit.find((f) => f.id.startsWith('wheel.'))
   const steps = [
-    'Order the boards assembled: upload the gerbers folder to a PCB fab (2 layers, 1.6 mm) and add BOM.csv and pick_place.csv for machine assembly.',
-    `Print the case in PLA without supports: enclosure_base.stl on its floor, enclosure_lid.stl ${layout === 'keyboard' ? '(the switch plate) top-down' : 'upside down'}${printed.length ? ', and enclosure_parts.stl as laid out (button caps, thumb buttons, scroll wheel)' : ''}.`,
+    `Review routing and footprints before sending the gerbers folder to a PCB fab (2 layers, ${i.pcb.board.thickness} mm). Add BOM.csv and pick_place.csv for machine assembly.`,
+    `Check overhangs and supports in the slicer. Print enclosure_base.stl on its floor, enclosure_lid.stl ${layout === 'keyboard' ? '(the switch plate) top-down' : 'rim-down'}${printed.length ? ', and enclosure_parts.stl as laid out (button caps, thumb buttons, scroll wheel)' : ''}.`,
+    ...(i.enclosure.params.profile === 'lamp' && i.enclosure.params.shape === 'puck' ? ['Print the dome in translucent filament to diffuse the LED. Check motion and ambient-light sensing with the lid in place.'] : []),
+    ...(i.enclosure.trim ? [`Print enclosure_trim.stl flat in ${i.enclosure.trim.color}. Align it on top of the lid with the openings and glue it in place. Keep all apertures clear.`] : []),
+    ...(i.enclosure.params.profile === 'plant' ? ['Connect the external soil probe and low-voltage pump separately. Keep the controller dry.'] : []),
     i.enclosure.params.boss_style === 'heat_set_insert' ? 'Press M3 heat-set inserts into the bosses with a soldering iron.' : 'Drive M3 self-tapping screws into the bosses.',
   ]
   if (layout === 'keyboard') {
@@ -75,7 +78,7 @@ function buildSteps(i: ExportInput): string[] {
 
 export const exportStage: Stage<ExportInput, ExportArtifact> = {
   id: 'export',
-  version: 3,
+  version: 4,
   async run(i, ctx) {
     const zip = new JSZip()
     const name = i.spec.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'protoforge'
@@ -96,6 +99,11 @@ export const exportStage: Stage<ExportInput, ExportArtifact> = {
     const lid = getBlob(i.enclosure.files.lid_stl)
     if (base) root.file('enclosure_base.stl', base)
     if (lid) root.file('enclosure_lid.stl', lid)
+    if (i.enclosure.files.trim_stl) {
+      const trim = getBlob(i.enclosure.files.trim_stl)
+      if (!trim) throw new Error('The bezel file is missing. Rebuild the enclosure.')
+      root.file('enclosure_trim.stl', trim)
+    }
     const small = i.enclosure.files.parts_stl ? getBlob(i.enclosure.files.parts_stl) : null
     if (small) root.file('enclosure_parts.stl', small)
     for (const f of i.firmware.files) root.file(`firmware/${f.path}`, f.content)

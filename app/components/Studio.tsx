@@ -82,6 +82,7 @@ export function StudioNav({ onOpen, onStart }: { onOpen: (id: string) => void; o
   )
 }
 
+// Captured from the assembled Case view of each generated example.
 const samples = ['air','plant','light','parking','weather','pad']
 export function Examples({ onChoose, disabled }: { onChoose: (prompt: string) => void; disabled: boolean }) {
   const [start, setStart] = useState(0)

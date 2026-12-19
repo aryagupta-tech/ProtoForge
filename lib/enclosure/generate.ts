@@ -45,6 +45,9 @@ const WHEEL_W = 7
 export interface Printed { kind: 'button_cap' | 'side_cap' | 'wheel'; ref: string; x: number; y: number; z: number; d: number; h: number; w?: number }
 
 export interface EnclosureResult {
+  origin_x: number
+  trim?: { z: number; thickness: number; color: string }
+  trimStl?: Uint8Array
   base: Uint8Array; lid: Uint8Array; parts: Uint8Array | null
   outer: { l: number; w: number; h: number }; inner: { l: number; w: number; h: number }
   board_offset: { x: number; y: number; z: number }; lid_z: number; lid_t: number
@@ -90,7 +93,9 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   const mouse = shape === 'mouse'
   /** Soft convex shells: the outline is a curve, the board is fitted inside it. */
   const curvy = shape === 'puck' || shape === 'pebble' || shape === 'capsule'
-  const LID = keyboard ? PLATE_T : 2.0
+  const profile = params.profile
+  const diffuser = profile === 'lamp' && shape === 'puck'
+  const LID = keyboard ? PLATE_T : diffuser ? 1.6 : 2.0
   const LIP_GAP = LIP_GAPS[params.fit ?? 'standard']
   const bw = board.outline.width, bh = board.outline.height
   const keyRefs = new Set(board.edge_features.filter((f) => f.kind === 'key').map((f) => f.ref))
@@ -158,7 +163,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   } else if (curvy) {
     const S = shape === 'puck' ? ellipse : shape === 'pebble' ? squircle : stadium
     // A near-square board gets a round puck; a long one an oval.
-    const round = shape === 'puck' && Math.max(ix, iy) / Math.min(ix, iy) < 1.5
+    const round = shape === 'puck' && (diffuser || profile === 'plant' || profile === 'tracker' || Math.max(ix, iy) / Math.min(ix, iy) < 1.5)
     // A connector on the board's left edge gets a flat face in the shell right in front of it,
     // so a plug reaches it (6.5 mm); the board itself sits centred.
     const toWall = board.edge_features.some((e) => e.edge === 'left')
@@ -175,7 +180,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       if (offOk && contains(inner, CrossSection.square([bw, bh]).translate([centred, by]))) { bx = centred; break }
       ox *= 1.025; oy *= 1.025
     }
-    const flat = toWall ? Math.max(0, bx - (wall + clr) - 2.5) : 0
+    const flat = toWall ? Math.max(0, bx - Math.min(wall + clr + 2, 6)) : 0
     flatCut = flat
     const E = flat > 0 ? S(ox, oy).intersect(CrossSection.square([ox + 2, oy + 2]).translate([flat, -1])) : S(ox, oy)
     outline = (d: number) => (d <= 0 ? E : E.offset(-d, 'Round', 2, 48))
@@ -186,6 +191,11 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       const ri = Math.max(0.3, radiusFor(ixv + 2 * wall, iyv + 2 * wall) - wall)
       const dy = Math.max(0, bh / 2 + clr - (iyv / 2 - ri))
       return dy >= ri ? Infinity : ri - Math.sqrt(ri * ri - dy * dy)
+    }
+    // Make space across the board first. Widening alone can bury the
+    // connector behind a rounded corner, out of reach of the plug.
+    if (!keyboard && board.edge_features.some(e => e.edge === 'left')) {
+      for (let k = 0; k < 100 && wall + cornerInset(ix, iy) > 6; k++) iy += 1
     }
     for (let k = 0; k < 40; k++) {
       const inset = cornerInset(ix, iy)
@@ -199,7 +209,7 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     outline = (d: number) => roundedRect(ox - 2 * d, oy - 2 * d, r - d).translate([d, d])
     // The board sits against the front wall (its connectors face out) and centred across.
     bx = wall + Math.max(clr, frontInset)
-    by = shape === 'box' ? wall + clr : (oy - bh) / 2
+    by = keyboard ? wall + clr : (oy - bh) / 2
   }
 
   // ---- heights ----
@@ -217,6 +227,8 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
   // Extra height of a domed lid above its rim.
   const small = Math.min(ox, oy)
   const dome = mouse ? Math.max(12, MOUSE_HEIGHT - baseH - LID)
+    : diffuser ? small * 0.42
+    : profile === 'plant' && shape === 'puck' ? 4
     : shape === 'rounded' ? Math.min(8, Math.max(3, small * 0.1))
     : shape === 'puck' ? Math.min(7, Math.max(3, small * 0.11))
     : shape === 'pebble' ? Math.min(12, Math.max(4, small * 0.16))
@@ -235,6 +247,11 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     ])
     : outline(0).extrude(baseH)
   base = base.subtract(outline(wall).extrude(innerH + 1).translate([0, 0, floor]))
+  // A shallow reveal separates the two halves and protects the lid seam.
+  if (profile && soft && !mouse) {
+    const groove = outline(0).subtract(outline(.38)).extrude(.72).translate([0, 0, baseH - .72])
+    base = base.subtract(groove)
+  }
   // snap groove: 0.5 mm deep band inside the wall, 1.5 mm below the rim
   const grooveZ = baseH - 1.5 - 0.8
   base = base.subtract(outline(wall - 0.5).extrude(0.8).translate([0, 0, grooveZ]))
@@ -352,6 +369,8 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
 
   // ---- lid (modelled in place, sitting on the rim) ----
   const lidZ = baseH
+  const inset = diffuser ? small * .42 : profile && !mouse && dome && ['air', 'range', 'weather', 'instrument'].includes(profile)
+    ? Math.min(dome * 1.1, small * .16) : Math.min(dome * (curvy ? 2.2 : 1.6), small * (curvy ? 0.3 : 0.28))
   let lid: M
   let outerSolid: M | null = null
   let innerSolid: M | null = null
@@ -362,7 +381,6 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     lid = outline(0).extrude(LID).translate([0, 0, lidZ])
   } else if (!mouse) {
     // Elliptical dome profile: vertical at the rim, flat on top (hull of 21 offset layers).
-    const inset = Math.min(dome * (curvy ? 2.2 : 1.6), small * (curvy ? 0.3 : 0.28))
     const solid = (grow: number, z0: number) => Manifold.hull(Array.from({ length: 21 }, (_, k) => {
       const t = (k / 20) * Math.PI / 2
       return outline(grow + inset * (1 - Math.cos(t))).extrude(0.01).translate([0, 0, z0 + (dome + LID - grow) * Math.sin(t)])
@@ -452,6 +470,15 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       fit.push({ id: `wheel.${f.ref}`, passed: ok, message: ok
         ? `scroll wheel ${d.toFixed(0)} mm across, 3 mm proud of the shell: use the ${shaft.toFixed(0)} mm shaft-height wheel encoder`
         : `the scroll wheel needs a ${shaft.toFixed(1)} mm shaft height; mouse encoders come in 5 to 13 mm`, measured: shaft })
+    } else if (diffuser && f.kind === 'led') {
+      // The translucent dome itself spreads the light. Keep the LED covered.
+      continue
+    } else if (f.kind === 'vent' && profile && w >= 5 && h >= 5) {
+      const vents: M[] = []
+      const nx = Math.floor(w / 2.5), ny = Math.floor(h / 2.5)
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++)
+        vents.push(Manifold.cylinder(cutH, .83, .83, 16, true).translate([cx + (i - (nx - 1) / 2) * 2.5, cy + (j - (ny - 1) / 2) * 2.5, zMid]))
+      cut = Manifold.union(vents)
     } else if (f.kind === 'vent') {
       // slots 1.2 mm wide on 2.4 mm pitch across the sensor's footprint
       const n = Math.max(2, Math.floor(w / 2.4))
@@ -472,6 +499,8 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
       const lidTopHere = outerSolid ? surfaceZ(outerSolid, cx, cy) : lidZ + LID
       const z0 = boardTop + f.z_center + 0.2
       printed.push({ kind: 'button_cap', ref: f.ref, x: cx, y: cy, z: z0, d: holeD - 0.6, h: lidTopHere + 1.2 - z0 })
+    } else if (f.kind === 'display_window') {
+      cut = roundedRect(w, h, 1.1).extrude(cutH).translate([cx - w / 2, cy - h / 2, lidZ - 1])
     } else if (['buzzer', 'led', 'pir', 'ir', 'knob', 'stick'].includes(f.kind)) {
       cut = Manifold.cylinder(cutH, w / 2, w / 2, 48, true).translate([cx, cy, zMid])
     } else {
@@ -482,6 +511,44 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
     fit.push({ id: `cutout.${f.ref}`, passed: true, message: `${f.kind.replace('_', ' ')} opening ${w.toFixed(1)} x ${h.toFixed(1)} mm in the ${keyboard ? 'plate' : 'lid'} over ${f.ref}`, measured: 0 })
   }
   for (const c of lidCuts) lid = lid.subtract(c)
+
+  // An optional contrasting, glue-on bezel. Clip its footprint to the flat
+  // crown and clear every opening, including vents overlapping a screen surround.
+  let trim: EnclosureResult['trim']
+  let trimStl: Uint8Array | undefined
+  let trimVolume = 0
+  if (profile && !keyboard && !mouse && !diffuser) {
+    const face = cutouts.filter(c => c.face === 'lid')
+    const panels: CS[] = []
+    const clearances: CS[] = []
+    for (const { kind, center: { x, y }, size: { w, h } } of face) {
+      const circle = (r: number) => CrossSection.circle(r, 72).translate([x, y])
+      const rect = (ww: number, hh: number, r: number) => roundedRect(ww, hh, r).translate([x - ww / 2, y - hh / 2])
+      if (kind === 'display_window') {
+        panels.push(profile === 'plant' ? circle(Math.min(small * .24, Math.max(w, h) * 1.02)) : rect(w + 17, h + 13, 5))
+      } else if (profile === 'range' && (kind === 'optical' || kind === 'buzzer')) {
+        panels.push(circle(Math.max(9.2, w / 2 + 3)))
+      } else if (['pir', 'knob', 'stick', 'buzzer', 'button'].includes(kind)) {
+        panels.push(circle(w / 2 + (kind === 'button' ? 1.45 : 3.2)))
+      }
+      clearances.push(['buzzer', 'led', 'button', 'pir', 'ir', 'knob', 'stick'].includes(kind)
+        ? circle(w / 2 + .45) : rect(w + 1, h + 1, kind === 'display_window' ? 1.3 : .5))
+    }
+    if (panels.length) {
+      const crown = outline(inset + 1.2)
+      const footprint = CrossSection.union(panels).intersect(crown).subtract(CrossSection.union(clearances))
+      // Erode narrow slivers and round the remaining exposed corners.
+      const plate = footprint.offset(-.45, 'Round').offset(.45, 'Round')
+      if (plate.area() > 12) {
+        const color = profile === 'plant' ? '#35755e' : profile === 'range' ? '#717b83'
+          : profile === 'controls' || profile === 'alarm' ? '#ff6632' : '#22282d'
+        trim = { z: lidZ + dome + LID + (dome ? .01 : 0), thickness: .8, color }
+        const solid = plate.extrude(trim.thickness)
+        trimStl = toStl(solid).stl
+        trimVolume = solid.volume()
+      }
+    }
+  }
 
   // ---- fit checks (computed, not judged) ----
   for (const [i, h] of board.mounting_holes.entries()) {
@@ -547,11 +614,11 @@ export async function generateEnclosure(board: BoardGeometry, params: EnclosureP
 
   const b = toStl(base), l = toStl(lid)
   return {
-    base: b.stl, lid: l.stl, parts: partsStl,
-    outer: { l: +(ox - flatCut).toFixed(2), w: +oy.toFixed(2), h: +(baseH + LID + dome).toFixed(2) },
+    base: b.stl, lid: l.stl, parts: partsStl, trimStl, trim, origin_x: flatCut,
+    outer: { l: +(ox - flatCut).toFixed(2), w: +oy.toFixed(2), h: +(baseH + LID + dome + (trim?.thickness ?? 0)).toFixed(2) },
     inner: { l: +ix.toFixed(2), w: +iy.toFixed(2), h: +innerH.toFixed(2) },
     board_offset: { x: bx, y: by, z: bz }, lid_z: lidZ, lid_t: LID, off_board: placedOff,
     bosses, cutouts, fit, printed, triangles: { base: b.tris, lid: l.tris },
-    volume_cm3: +((base.volume() + lid.volume()) / 1000).toFixed(1),
+    volume_cm3: +((base.volume() + lid.volume() + trimVolume) / 1000).toFixed(1),
   }
 }

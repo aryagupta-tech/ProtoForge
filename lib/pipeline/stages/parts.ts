@@ -2,7 +2,7 @@ import { keyPins } from '@/lib/device/keyboard'
 import { candidatesFor, freePins, getPart, MCU_FUNCTIONS, mcuCandidates, mcuNeeds, partSummary, signalCount } from '@/lib/catalog'
 import { generateStructured } from '@/lib/llm'
 import { PartChoiceLLM, type FunctionId, type Part, type PartSelection, type Spec } from '@/lib/schemas'
-import { assembleParts } from '../assemble'
+import { assembleParts, choicesFor } from '../assemble'
 import type { Stage } from '../types'
 
 export interface PartsInput {
@@ -46,23 +46,29 @@ export function pinsNeeded(choices: PartChoiceLLM['choices']): number {
   return n + keyPins(keys) + (i2c ? 2 : 0) + (spi ? 3 : 0)
 }
 
-/** Deterministic pick when no model is reachable: cheapest MCU that fits, cheapest part per function. */
+/** Deterministic fallback prioritizes shared sensors, electrical fit and cost. */
 function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId, Part[]>, mcus: Part[]): PartChoiceLLM {
   const cheap = (ps: Part[]) => [...ps].sort((a, b) => a.price_usd[0].unit_usd - b.price_usd[0].unit_usd)[0]
-  // Buttons follow the product: mouse clicks for a mouse, key switches for a keyboard.
-  const wantTag = spec.form_factor === 'mouse' ? 'mouse_click' : spec.form_factor === 'keypad' ? 'key_switch' : null
-  const choices = needed.map((fn) => {
-    const pool = candidates.get(fn)!
-    const fit = fn === 'button_input' && wantTag ? pool.filter((p) => p.capability_tags.includes(wantTag)) : []
-    const p = cheap(fit.length ? fit : pool)
+  // Cover related readings with one sensor. Prefer the most capable part for
+  // this request, then price. A second copy often has the same fixed I2C address.
+  const remaining = new Set(needed)
+  const choices: PartChoiceLLM['choices'] = []
+  while (remaining.size) {
+    const pool = [...remaining].flatMap(fn => candidates.get(fn)!)
+    const covers = (p: Part) => [...remaining].filter(fn => candidates.get(fn)!.includes(p))
+    const most = Math.max(...pool.map(p => covers(p).length))
+    const p = cheap(pool.filter(p => covers(p).length === most))
+    const functions = covers(p)
+    for (const id of functions) remaining.delete(id)
+    const fn = functions[0]
     const param = (re: RegExp) => spec.parameters.find((q) => re.test(q.key))?.value
     const keys = Math.round(param(/^key_?count|^keys$/i) ?? 12)
     // An asked-for button count holds for any product (a remote's buttons, a gamepad's), capped at 16.
     const buttons = param(/button_?count/i)
     const qty = fn === 'button_input' ? (spec.form_factor === 'keypad' ? keys : Math.max(1, Math.min(16, Math.round(buttons ?? (spec.form_factor === 'mouse' ? 3 : 1)))))
       : fn === 'rgb_led' && spec.form_factor === 'keypad' ? keys : 1
-    return { functions: [fn], catalog_id: p.id, qty, rationale: `Catalog part that provides ${fn.replace(/_/g, ' ')} for a ${spec.form_factor} (${p.mpn})` }
-  })
+    choices.push({ functions, catalog_id: p.id, qty, rationale: `${p.mpn} covers ${functions.join(', ').replace(/_/g, ' ')}` })
+  }
   const need = pinsNeeded(choices)
   // On a battery, a low-power MCU when one has the required capabilities.
   const pool = spec.power.source === 'lipo' && mcus.some((m) => m.capability_tags.includes('low_power')) ? mcus.filter((m) => m.capability_tags.includes('low_power')) : mcus
@@ -72,7 +78,7 @@ function ruleChoice(spec: Spec, needed: FunctionId[], candidates: Map<FunctionId
 
 export const partsStage: Stage<PartsInput, PartSelection> = {
   id: 'parts',
-  version: 15,
+  version: 16,
   async run({ spec, previous }, ctx) {
     const unmet: PartSelection['unmet'] = []
 
@@ -84,7 +90,8 @@ export const partsStage: Stage<PartsInput, PartSelection> = {
     const required = spec.functions.map((f) => f.id).filter((f) => !MCU_FUNCTIONS.includes(f))
     const candidates = new Map<FunctionId, Part[]>()
     for (const fn of required) {
-      const c = candidatesFor(fn)
+      const compatible = choicesFor(fn, spec)
+      const c = candidatesFor(fn).filter(p => compatible.some(q => p.id === q.id))
       if (c.length) candidates.set(fn, c)
       else unmet.push({ requirement: fn, reason: 'no catalog part provides this function yet' })
     }
@@ -131,6 +138,10 @@ export const partsStage: Stage<PartsInput, PartSelection> = {
               continue
             }
             const tags = getPart(c.catalog_id).capability_tags
+            if (c.functions.some(fn => !candidates.get(fn)?.some(p => p.id === c.catalog_id)))
+              errs.push(`Choose a listed candidate for each requested function of ${c.catalog_id}`)
+            if (getPart(c.catalog_id).i2c_addresses.length && (c.qty > 1 || d.choices.some(other => other !== c && other.catalog_id === c.catalog_id)))
+              errs.push(`Use one ${c.catalog_id} for all its readings to avoid an I2C address conflict`)
             for (const fn of c.functions)
               if (!tags.includes(fn)) errs.push(`choices: ${c.catalog_id} cannot provide "${fn}" (capabilities: ${tags.join(', ')})`)
           }

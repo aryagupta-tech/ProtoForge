@@ -4,6 +4,7 @@ import { CASE_SHAPES, FINISHES } from './custom'
 
 /** Parameters the enclosure generator renders from (Stage 5). */
 export const EnclosureParams = z.object({
+  profile: z.enum(['air', 'weather', 'plant', 'lamp', 'range', 'controls', 'tracker', 'alarm', 'instrument']).optional(),
   wall: z.number().positive(),
   floor: z.number().positive(),
   clearance: z.number().nonnegative(),
@@ -22,6 +23,8 @@ export type EnclosureParams = z.infer<typeof EnclosureParams>
 
 export const Enclosure = z.object({
   params: EnclosureParams,
+  origin_x: z.number().optional(),
+  trim: z.object({ z: z.number(), thickness: z.number(), color: z.string() }).optional(),
   outer: z.object({ l: z.number(), w: z.number(), h: z.number() }),
   inner: z.object({ l: z.number(), w: z.number(), h: z.number() }),
   bosses: z.array(z.object({ center: Vec2, outer_d: z.number(), hole_d: z.number(), height: z.number() })),
@@ -36,7 +39,7 @@ export const Enclosure = z.object({
     }),
   ),
   /** parts_stl: small printed parts (button caps, thumb buttons, a scroll wheel), laid flat for printing. */
-  files: z.object({ base_stl: z.string(), lid_stl: z.string(), parts_stl: z.string().optional() }),
+  files: z.object({ base_stl: z.string(), lid_stl: z.string(), parts_stl: z.string().optional(), trim_stl: z.string().optional() }),
   /** Where each printed part sits in the assembled device (for the 3D view), mm in case coordinates. */
   printed: z.array(z.object({
     kind: z.enum(['button_cap', 'side_cap', 'wheel']), ref: z.string(),

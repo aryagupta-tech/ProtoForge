@@ -15,9 +15,10 @@ import { getPart } from '@/lib/catalog'
 import { keyLayout, U } from '@/lib/device/keyboard'
 import type { Netlist, NetlistComponent, Part } from '@/lib/schemas'
 
-export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow3: 3, pinrow4: 4, pinrow5: 5, pinrow7: 7, dfn4: 4, soic8: 8, msop8: 8, tssop16: 16 }
-/** Footprint-generator strings with datasheet land patterns (wired by pad number in the worker). */
-export const REAL_FOOTPRINT = /^(qfn\d+_|dfn\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$|sot223$)/
+export const BUILTIN_FOOTPRINTS: Record<string, number> = { '0603': 2, sot23: 3, sot23_5: 5, sod123: 2, pinrow3: 3, pinrow4: 4, pinrow5: 5, pinrow7: 7, soic8: 8, msop8: 8, tssop16: 16 }
+/** The generated 1.5 mm DFN4 has overlapping pads. Use the worker's spaced
+ * approximation and mark it for datasheet review until a verified layout is available. */
+export const REAL_FOOTPRINT = /^(qfn\d+_|dfn(?!4_w1\.5_)\d+_w|jst_ph_\d|crystal$|tssop\d+$|msop\d+$|soic\d+$|pinrow\d+$|sot223$)/
 /** Land patterns the worker draws itself from the datasheet (not approximations). */
 export const DRAWN_FOOTPRINTS = new Set(['custom:mx_switch', 'custom:usb_c_16p_hro'])
 export const MARGIN = 6 // keeps parts clear of the M3 holes in the corners
@@ -116,6 +117,32 @@ function shelf(groups: Group[], target: number) {
   return { w, h, at }
 }
 
+/** Reserve a row for the visible instruments so an OLED and its grille, or
+ * a rangefinder and buzzer, sit side by side. Keep support parts with their owner. */
+function instrumentRow(groups: Group[], parts: Map<string, Part>, target: number) {
+  const main = (g: Group) => parts.get(g.refs[0])!
+  const screen = groups.find(g => main(g).mech.feature === 'display_window')
+  const sensor = groups.find(g => main(g).capability_tags.includes('sense_distance'))
+  const sound = groups.find(g => main(g).mech.feature === 'buzzer')
+  const vents = groups.filter(g => main(g).mech.feature === 'vent')
+  const row = screen && vents.length && vents.length <= 2 ? [screen, ...vents]
+    : sensor && sound ? [sensor, sound] : []
+  if (!row.length) return shelf(groups, target)
+  const cells = row.map(g => ({ g, width: Math.max(g.w + 4, screen ? 16 : 23) }))
+  const width = cells.reduce((n, cell) => n + cell.width, 0)
+  const rest = shelf(groups.filter(g => !row.includes(g)), Math.max(width, target))
+  const w = Math.max(width, rest.w)
+  const at = rest.at.map(item => ({ ...item, x: item.x + (w - rest.w) / 2 }))
+  const centerY = rest.h + (rest.h ? GAP : 0) + Math.max(...row.map(g => g.layout[0].dy + g.layout[0].h / 2))
+  let x = (w - width) / 2
+  for (const cell of cells) {
+    const g = cell.g
+    at.push({ g, x: x + (cell.width - g.w) / 2, y: centerY - g.layout[0].dy - g.layout[0].h / 2 })
+    x += cell.width
+  }
+  return { at, w, h: centerY + Math.max(...row.map(g => g.layout[0].h / 2)) }
+}
+
 /** Pack into a band of fixed height: widen the shelves until the stack fits. */
 function shelfInHeight(groups: Group[], maxH: number) {
   const minW = Math.max(0, ...groups.map((g) => g.w))
@@ -178,7 +205,7 @@ function placeGeneric(comps: NetlistComponent[], parts: Map<string, Part>): Plac
 
   const area = middle.reduce((s, g) => s + (g.w + GAP) * (g.h + GAP), 0)
   const target = Math.max(28, Math.sqrt(area) * 1.05, ...middle.map((g) => g.w))
-  const mid = shelf(middle, target)
+  const mid = instrumentRow(middle, parts, target)
   const leftW = Math.max(0, ...left.map((g) => g.w))
   const rightW = Math.max(0, ...right.map((g) => g.w))
   // Edge groups stack along their edge, so a side needs the sum of its groups' heights.
