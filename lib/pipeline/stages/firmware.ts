@@ -7,7 +7,7 @@ export interface FirmwareInput { spec: Spec; netlist: Netlist }
 
 export const firmwareStage: Stage<FirmwareInput, Firmware> = {
   id: 'firmware',
-  version: 7,
+  version: 8,
   async run({ spec, netlist }, ctx) {
     const g = generateFirmware(spec, netlist)
     ctx.log(`generated ${g.files.length} files; libraries: ${g.libraries.map((l) => `${l.name} ${l.version}`).join(', ') || 'none'}`)

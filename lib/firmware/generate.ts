@@ -50,7 +50,7 @@ export function alarmRules(spec: Spec, readings: string[]): AlarmRule[] {
   const rules: AlarmRule[] = []
   for (const p of spec.parameters) {
     // Margins, hysteresis and timing settings are not thresholds.
-    if (/interval|period|duration|timeout|count|brightness|delay|hold|hyster|margin|offset|delta|repeat|band|step|calib|dpi|cpi|rate_hz|polling/i.test(p.key)) continue
+    if (/interval|period|duration|timeout|count|brightness|delay|(?:^|_)hold(?:_|$)|hyster|margin|offset|delta|repeat|band|step|calib|dpi|cpi|rate_hz|polling/i.test(p.key)) continue
     const reading = readings.find((r) => READING_KEYS[r]?.test(p.key))
     if (!reading) continue
     // Distances alarm when something comes closer, unless the setting says otherwise.

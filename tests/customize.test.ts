@@ -64,6 +64,16 @@ describe('assembleParts', () => {
 })
 
 describe('alarmRules', () => {
+  it('keeps distance thresholds in millimetres while excluding hold times', () => {
+    const parameters = [
+      { key: 'distance_threshold_cm', value: 30, unit: 'cm', rationale: 'cue light' },
+      { key: 'distance_hold_ms', value: 100, unit: 'ms', rationale: 'timing' },
+    ]
+    expect(alarmRules({ ...spec, parameters }, ['distanceMM'])).toEqual([
+      { reading: 'distanceMM', op: '<', constant: 'DISTANCE_THRESHOLD_CM', value: 300, source: 'distance_threshold_cm' },
+    ])
+  })
+
   it('turns thresholds into rules and skips hysteresis and timing settings', () => {
     const rules = alarmRules(spec, ['co2ppm', 'soilPercent', 'distanceMM'])
     expect(rules.map((r) => `${r.reading} ${r.op} ${r.value}`)).toEqual(['co2ppm > 1000', 'soilPercent < 30', 'distanceMM < 300'])
