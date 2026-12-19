@@ -17,7 +17,7 @@ import { emit, resetRun, touchedStages } from './bus'
 import { bomStage } from './stages/bom'
 import { checksStage } from './stages/checks'
 import { enclosureStage } from './stages/enclosure'
-import { exportStage } from './stages/export'
+import { exportStage, type ExportInput, type ExportArtifact } from './stages/export'
 import { firmwareStage } from './stages/firmware'
 import { netlistStage } from './stages/netlist'
 import { partsStage } from './stages/parts'
@@ -107,22 +107,37 @@ function customizedSelection(sel: PartSelection, spec: Spec, custom: Customizati
  * Compile in the background after the run; when the build finishes (and the design has not
  * changed meanwhile), store the result and announce the updated firmware and check.
  */
-async function compileAfter(projectId: string, firmware: Firmware) {
+async function compileAfter(projectId: string, input: ExportInput, currentRun: () => boolean) {
+  const { firmware } = input
   const key = compileKey(firmware.files, firmware.board_fqbn)
   emit(projectId, { type: 'stage_log', stage: 'firmware', at: Date.now(), message: 'compiling with arduino-cli (queued, one build at a time)' })
   const r = await compileQueued(firmware.files, firmware.board_fqbn)
+  if (!currentRun()) return
   const path = artifactPath(projectId, 'firmware')
   if (!existsSync(path)) return
   const current = JSON.parse(readFileSync(path, 'utf8')) as Firmware
   if (compileKey(current.files, current.board_fqbn) !== key) return
   const status = r.ok ? 'ok' as const : r.available ? 'failed' as const : 'unavailable' as const
   const next: Firmware = { ...current, compile: { ok: r.ok, log: r.log, binary_path: null, attempts: r.available ? 1 : 0, status, size: r.size } }
-  writeFileSync(path, JSON.stringify(next))
   const result = compileCheck(next.compile)
+  const replace = (c: CheckResult) => c.id === 'firmware.compile' ? result : c
+  // The initial download is usable while compiling. Refresh its report and checks
+  // together, retaining any unmet requirements included only in the export.
+  const updated = { ...input, firmware: next, checks: input.checks.map(replace) }
+  const keyExport = stageKey(exportStage.id, exportStage.version, updated)
+  let pkg = readCache<ExportArtifact>('export', keyExport)
+  if (!pkg) {
+    pkg = (await exportStage.run(updated, { log() {} })).artifact
+    writeCache('export', keyExport, pkg)
+  }
+  // A colour or part change can start during ZIP compression, even with identical firmware.
+  if (!currentRun()) return
+  writeFileSync(artifactPath(projectId, 'export'), JSON.stringify(pkg))
+  writeFileSync(path, JSON.stringify(next))
   const checksPath = artifactPath(projectId, 'checks')
   if (existsSync(checksPath)) {
     const checks = JSON.parse(readFileSync(checksPath, 'utf8')) as CheckResult[]
-    writeFileSync(checksPath, JSON.stringify(checks.map((c) => (c.id === 'firmware.compile' ? result : c))))
+    writeFileSync(checksPath, JSON.stringify(checks.map(replace)))
   }
   emit(projectId, { type: 'stage_log', stage: 'firmware', at: Date.now(), message: r.ok ? `compiled in ${(r.ms / 1000).toFixed(0)} s${r.size ? `: ${r.size}` : ''}` : r.available ? 'compile failed' : 'not compiled here' })
   emit(projectId, { type: 'stage_completed', stage: 'firmware', at: Date.now(), duration_ms: r.ms, cached: false, provider: null, artifact: next })
@@ -139,7 +154,7 @@ export interface RunOptions {
 
 export async function runPipeline(projectId: string, input: SpecInput, customInput: unknown = {}, opts: RunOptions = {}): Promise<void> {
   const custom = Customization.parse(customInput ?? {})
-  resetRun(projectId)
+  const currentRun = resetRun(projectId)
   setProjectStatus(projectId, 'running')
   const finish = (status: 'ok' | 'failed' | 'needs_input') => {
     setProjectStatus(projectId, status)
@@ -220,9 +235,12 @@ export async function runPipeline(projectId: string, input: SpecInput, customInp
       skip('export', `not packaged: the ${!enclosure ? 'enclosure' : 'firmware'} stage failed`)
       return finish('failed')
     }
-    await runStage(projectId, exportStage, { spec: built, selection, netlist, pcb, enclosure, firmware, checks: [...unmetChecks, ...checks], bom, custom })
+    const bundle = { spec: built, selection, netlist, pcb, enclosure, firmware, checks: [...unmetChecks, ...checks], bom, custom }
+    await runStage(projectId, exportStage, bundle)
     finish('ok')
-    if (firmware.compile.status === 'pending') void compileAfter(projectId, firmware)
+    if (firmware.compile.status === 'pending') void compileAfter(projectId, bundle, currentRun).catch(error => {
+      console.error('Background firmware update failed', projectId, error)
+    })
   } catch {
     // Only the spec, parts, netlist, checks or BOM stages can end here; mark the rest as not built.
     const done = touchedStages(projectId)

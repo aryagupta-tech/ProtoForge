@@ -17,10 +17,13 @@ export function emit(projectId: string, event: StageEvent): void {
   for (const l of e.listeners) l(event)
 }
 
-export function resetRun(projectId: string): void {
+/** A background job may only publish results for the run that queued it. */
+export function resetRun(projectId: string): () => boolean {
   const e = entry(projectId)
-  e.events = []
+  const events: StageEvent[] = []
+  e.events = events
   e.done = false
+  return () => e.events === events
 }
 
 export function subscribe(projectId: string, listener: Listener): { history: StageEvent[]; done: boolean; unsubscribe: () => void } {

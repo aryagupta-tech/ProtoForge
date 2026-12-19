@@ -26,7 +26,7 @@ function report(i: ExportInput): string {
     `- Enclosure: ${i.enclosure.outer.l} x ${i.enclosure.outer.w} x ${i.enclosure.outer.h} mm, ${i.enclosure.params.fit} snap-fit lid, ${i.enclosure.params.wall} mm walls, ${i.enclosure.params.boss_style.replace(/_/g, ' ')} bosses, print in ${caseColorName(i.enclosure.params.color)} ${i.enclosure.params.finish ?? 'matte'} filament${caseStops(i.enclosure.params.color).length > 1 ? ' (bottom to top: use a gradient spool, or pause at layer heights to change filament)' : ''}`,
     `- PCB order options: ${i.pcb.board.thickness} mm thick, ${i.custom?.board.mask ?? 'green'} solder mask, 2 layers`,
     ...(i.selection.parts.some((p) => p.source === 'user') ? [`- Your part choices: ${i.selection.parts.filter((p) => p.source === 'user').map((p) => `${p.ref} ${p.catalog_id}`).join(', ')}`] : []),
-    `- Firmware: ${i.firmware.compile.ok ? 'compiles' : 'generated, not compiled'}`,
+    `- Firmware: ${i.firmware.compile.ok ? 'compiles' : i.firmware.compile.status === 'pending' ? 'compilation pending at download time. Download again after the check finishes.' : i.firmware.compile.status === 'failed' ? 'compilation failed' : 'generated, not compiled'}`,
     `- Checks: ${i.checks.filter((c) => c.passed).length} pass, ${sev('error').length} errors, ${sev('warn').length} warnings`,
     `- Parts: $${i.bom.parts_total_usd} per unit (estimate); total with estimates $${i.bom.grand_total_usd}`,
     '', '## Before you order', '',
@@ -78,7 +78,7 @@ function buildSteps(i: ExportInput): string[] {
 
 export const exportStage: Stage<ExportInput, ExportArtifact> = {
   id: 'export',
-  version: 4,
+  version: 5,
   async run(i, ctx) {
     const zip = new JSZip()
     const name = i.spec.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'protoforge'
